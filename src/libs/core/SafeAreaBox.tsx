@@ -46,14 +46,13 @@ export const SafeAreaBox: React.FC<SafeAreaBoxProps> = ({
 
   return (
     <div
+      data-safe-area-box={safeArea ?? stage.safeArea}
       style={{
         width: '100%',
         height: '100%',
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
-        alignItems: mapFlexAlign(align),
-        justifyContent: mapFlexJustify(justify),
         paddingTop: insets.top + extraPadding,
         paddingRight: insets.right + extraPadding,
         paddingBottom: insets.bottom + extraPadding,
@@ -63,7 +62,22 @@ export const SafeAreaBox: React.FC<SafeAreaBoxProps> = ({
         ...style,
       }}
     >
-      {children}
+      <div
+        data-safe-area-content=""
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: mapFlexAlign(align),
+          justifyContent: mapFlexJustify(justify),
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React from 'react';
 import {useRenderCapabilities} from '../../RenderCapabilitiesContext';
+import {STAGE_Z_LAYERS} from '../../StageLayout';
 import {useVideoTheme} from '../../ThemeContext';
 import {
   resolveTimingFrames,
@@ -39,7 +40,7 @@ export const DotGridBackdrop: React.FC<DotGridBackdropProps> = ({
   periodFrames,
   periodSec,
   bandWidth = 170,
-  zIndex = 0,
+  zIndex = STAGE_Z_LAYERS.backdrop,
   delayFrames,
   delaySec,
   intensity = 1,

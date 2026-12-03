@@ -12,6 +12,26 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {LIBRARY_GROUPS, LIBRARY_SUBGROUPS, SHOWCASE_ITEMS, ShowcaseItem} from './showcase/registry';
 
 type ShowcaseThemeId = 'dark' | 'light' | 'paper' | 'high-contrast';
+type ShowcaseAspectId = '16:9' | '9:16' | '1:1';
+
+const ASPECT_PRESETS: Record<
+  ShowcaseAspectId,
+  {label: string; width: number; height: number; frameClass: string}
+> = {
+  '16:9': {label: '16:9', width: 1920, height: 1080, frameClass: 'w-full aspect-video'},
+  '9:16': {
+    label: '9:16',
+    width: 1080,
+    height: 1920,
+    frameClass: 'w-full max-w-[360px] mx-auto aspect-[9/16]',
+  },
+  '1:1': {
+    label: '1:1',
+    width: 1080,
+    height: 1080,
+    frameClass: 'w-full max-w-[540px] mx-auto aspect-square',
+  },
+};
 
 const THEME_PRESETS: Record<
   ShowcaseThemeId,
@@ -28,6 +48,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [previewTheme, setPreviewTheme] = useState<ShowcaseThemeId>('dark');
+  const [previewAspect, setPreviewAspect] = useState<ShowcaseAspectId>('16:9');
   const [renderMode, setRenderMode] = useState<'player' | 'static'>('player');
   const [staticFrame, setStaticFrame] = useState<number>(120);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
@@ -47,6 +68,18 @@ export default function App() {
 
   const supportsStaticMode = activeItem.libraryId !== 'examples';
   const effectiveRenderMode = supportsStaticMode ? renderMode : 'player';
+  const effectiveAspect: ShowcaseAspectId = activeItem.supportsMultiAspect
+    ? previewAspect
+    : '16:9';
+  const previewWidth = activeItem.supportsMultiAspect
+    ? ASPECT_PRESETS[effectiveAspect].width
+    : activeItem.width;
+  const previewHeight = activeItem.supportsMultiAspect
+    ? ASPECT_PRESETS[effectiveAspect].height
+    : activeItem.height;
+  const previewFrameClass = activeItem.supportsMultiAspect
+    ? ASPECT_PRESETS[effectiveAspect].frameClass
+    : 'w-full aspect-video';
 
   useEffect(() => {
     const el = staticContainerRef.current;
@@ -60,7 +93,7 @@ export default function App() {
     const observer = new ResizeObserver(updateSize);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [effectiveRenderMode, activeItem.id]);
+  }, [effectiveRenderMode, activeItem.id, effectiveAspect]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -309,7 +342,7 @@ export default function App() {
               <span>{activeItem.filePath}</span>
               <span aria-hidden="true">·</span>
               <span>
-                {activeItem.width}×{activeItem.height}
+                {previewWidth}×{previewHeight}
               </span>
               <span aria-hidden="true">·</span>
               <span>{activeItem.fps} fps</span>
@@ -327,6 +360,31 @@ export default function App() {
                   : 'Static React Preview (No Remotion Player)'}
               </h2>
               <div className="flex flex-wrap items-center gap-2">
+                {activeItem.supportsMultiAspect && (
+                  <div
+                    role="group"
+                    aria-label="Preview Aspect Ratio"
+                    className="inline-flex items-center rounded-md border border-slate-200 bg-white overflow-hidden"
+                  >
+                    {(['16:9', '9:16', '1:1'] as const).map((ratioId) => {
+                      const active = effectiveAspect === ratioId;
+                      return (
+                        <button
+                          key={ratioId}
+                          type="button"
+                          onClick={() => setPreviewAspect(ratioId)}
+                          className={`px-2.5 py-1.5 text-xs font-mono font-medium transition-colors whitespace-nowrap ${
+                            active
+                              ? 'bg-sky-700 text-white'
+                              : 'text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {ratioId}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 {supportsStaticMode && (
                   <button
                     type="button"
@@ -418,19 +476,19 @@ export default function App() {
 
             <div
               ref={staticContainerRef}
-              className={`relative w-full aspect-video rounded-xl overflow-hidden border border-slate-200 ${
+              className={`relative ${previewFrameClass} rounded-xl overflow-hidden border border-slate-200 ${
                 THEME_PRESETS[previewTheme].containerClass
               }`}
             >
               <VideoThemeProvider theme={THEME_PRESETS[previewTheme].theme}>
                 {effectiveRenderMode === 'player' ? (
                   <Player
-                    key={activeItem.id}
+                    key={`${activeItem.id}-${effectiveAspect}`}
                     ref={playerRef}
                     component={activeItem.demoComponent}
                     durationInFrames={activeItem.durationInFrames}
-                    compositionWidth={activeItem.width}
-                    compositionHeight={activeItem.height}
+                    compositionWidth={previewWidth}
+                    compositionHeight={previewHeight}
                     fps={activeItem.fps}
                     controls
                     loop
@@ -440,16 +498,16 @@ export default function App() {
                 ) : (
                   <StaticFrameProvider
                     frame={Math.min(staticFrame, activeItem.durationInFrames - 1)}
-                    width={activeItem.width}
-                    height={activeItem.height}
+                    width={previewWidth}
+                    height={previewHeight}
                     fps={activeItem.fps}
                     durationInFrames={activeItem.durationInFrames}
                   >
                     <div
                       style={{
-                        width: activeItem.width,
-                        height: activeItem.height,
-                        transform: `scale(${staticContainerWidth / activeItem.width})`,
+                        width: previewWidth,
+                        height: previewHeight,
+                        transform: `scale(${staticContainerWidth / previewWidth})`,
                         transformOrigin: 'top left',
                       }}
                     >

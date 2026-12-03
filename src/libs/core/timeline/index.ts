@@ -4,12 +4,14 @@ export {
   useSafeVideoConfig,
   useSafeTime,
   resolveTimingFrames,
+  computeSubTimelineFrame,
   DEFAULT_STATIC_FRAME,
   DEFAULT_STATIC_VIDEO_CONFIG,
 } from '../TimelineContext';
 export type {
   StaticFrameProviderProps,
   StaticFrameContextValue,
+  SubTimelineTransform,
   SafeVideoConfig,
   SafeTimeInfo,
   ResolveTimingFramesOptions,

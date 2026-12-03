@@ -13,10 +13,14 @@ import {
   DotGridBackdrop,
   Fade,
   FilmGrainOverlay,
+  getThemeFontSpecs,
   HIGH_CONTRAST_THEME,
   HighlighterSweep,
+  KATEX_DOM_BACKEND,
   Latex,
   LIGHT_THEME,
+  MathBackendProvider,
+  type MathRenderBackend,
   MotionBlurTrail,
   ParticleField,
   pickReadableTextColor,
@@ -31,12 +35,14 @@ import {
   StageLayout,
   StaggerGroup,
   StaticFrameProvider,
+  SvgLatex,
   SvgPulseWave,
   TiltCard3D,
   useMotionProgress,
   useRenderCapabilities,
   useSafeFrame,
   useSafeTime,
+  useSafeVideoConfig,
   useStageContext,
   useVideoTheme,
   VideoThemeProvider,
@@ -203,6 +209,8 @@ export interface ShowcaseItem {
   usageCode: string;
   props: PropDoc[];
   scenes?: ShowcaseScene[];
+  /** Enables live 16:9 / 9:16 / 1:1 viewport switching in the Showcase preview bar. */
+  supportsMultiAspect?: boolean;
 }
 
 type RawShowcaseItem = Omit<ShowcaseItem, 'subgroupId' | 'subgroupLabel'>;
@@ -210,23 +218,224 @@ type RawShowcaseItem = Omit<ShowcaseItem, 'subgroupId' | 'subgroupLabel'>;
 const LatexDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
-    <StageLayout>
-      <div style={{display: 'flex', flexDirection: 'column', gap: 36, alignItems: 'center'}}>
+    <StageLayout padding={64}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 36, alignItems: 'center', width: '100%'}}>
         <Fade inFrames={16}>
           <Latex
             latex="\int_0^2 x^2 \, dx = \left[ \frac{x^3}{3} \right]_0^2 = \frac{8}{3}"
             displayMode
-            fontSize={64}
-            color={theme.colors.accent}
+            fontSize={66}
+            color={theme.colors.textPrimary}
+            colorMap={{
+              'x^2': 0,
+              'dx': 1,
+              '\\frac{x^3}{3}': 'accent',
+              '\\frac{8}{3}': 'success',
+            }}
+            spokenLabel="Tích phân xác định từ 0 đến 2 của x bình phương dx bằng tám phần ba"
           />
         </Fade>
-        <Fade delayFrames={16} inFrames={16}>
+        <Fade delayFrames={14} inFrames={16}>
           <Latex
-            latex="E = mc^2, \quad \vec{F} = m\vec{a}, \quad \Delta H^\circ = -285.8\text{ kJ/mol}"
+            latex="E = m c^2, \quad \vec{F} = m\vec{a}, \quad \Delta H^\circ = -285.8\text{ kJ/mol}"
             fontSize={38}
-            color={theme.colors.textMuted}
+            color={theme.colors.textSecondary}
+            colorMap={{
+              E: 0,
+              m: 1,
+              'c^2': 'warning',
+              '\\vec{F}': 0,
+              '\\vec{a}': 2,
+              '-285.8': 'danger',
+            }}
+            spokenLabel="Công thức năng lượng Einstein, định luật II Newton và biến thiên enthalpy chuẩn"
           />
         </Fade>
+        <Fade delayFrames={26} inFrames={16}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 18,
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              padding: '14px 24px',
+              borderRadius: theme.layout.radiusMd,
+              backgroundColor: theme.colors.surface,
+              border: `1px solid ${theme.colors.border}`,
+              fontSize: 22,
+              fontFamily: theme.typography.monoFamily,
+              color: theme.colors.textMuted,
+            }}
+          >
+            <span>colorMap synced to theme.colors.seriesPalette</span>
+            <span style={{color: theme.colors.seriesPalette[0], fontWeight: 700}}>series:0</span>
+            <span style={{color: theme.colors.seriesPalette[1], fontWeight: 700}}>series:1</span>
+            <span style={{color: theme.colors.success, fontWeight: 700}}>success</span>
+            <span style={{color: theme.colors.warning, fontWeight: 700}}>warning</span>
+            <span style={{color: theme.colors.accent, fontWeight: 700}}>role=&quot;math&quot; + spokenLabel</span>
+          </div>
+        </Fade>
+      </div>
+    </StageLayout>
+  );
+};
+
+const DEMO_PURE_SVG_MATH_BACKEND: MathRenderBackend = {
+  id: 'demo-vector-svg',
+  supportsPureSvg: true,
+  render: ({latex, color, theme}) => {
+    const cleanText = latex
+      .replace(/\\textcolor\{[^}]*\}\{([^}]*)\}/g, '$1')
+      .replace(/\\vec\{([^}]*)\}/g, '$1⃗')
+      .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1 / $2');
+    return {
+      kind: 'svg',
+      viewBox: '0 0 420 96',
+      widthPx: 420,
+      heightPx: 96,
+      svgMarkup: `<g>
+        <rect x="6" y="8" width="408" height="80" rx="14" fill="${theme.colors.surfaceElevated}" stroke="${color}" stroke-width="2" />
+        <text x="210" y="56" text-anchor="middle" fill="${color}" font-size="30" font-weight="700" font-family="serif">${cleanText}</text>
+      </g>`,
+    };
+  },
+};
+
+const MathBackendProviderDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const fontSpecs = getThemeFontSpecs(theme, true);
+  const uniqueFamilies = Array.from(new Set(fontSpecs.map((s) => s.family)));
+
+  return (
+    <StageLayout padding={56}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 28, width: '100%'}}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: 28,
+            width: '100%',
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: theme.colors.surface,
+              border: `1px solid ${theme.colors.border}`,
+              borderRadius: theme.layout.radiusLg,
+              padding: 28,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 16,
+            }}
+          >
+            <div style={{fontSize: 22, fontWeight: 700, color: theme.colors.accent, fontFamily: theme.typography.monoFamily}}>
+              1. Default: KATEX_DOM_BACKEND (&lt;foreignObject&gt;)
+            </div>
+            <div style={{fontSize: 20, color: theme.colors.textMuted}}>
+              Backend ID: <strong style={{color: theme.colors.textPrimary}}>{KATEX_DOM_BACKEND.id}</strong> · supportsPureSvg: false
+            </div>
+            <svg viewBox="0 0 560 150" style={{width: '100%', height: 'auto', display: 'block'}}>
+              <rect
+                x={8}
+                y={8}
+                width={544}
+                height={134}
+                rx={theme.layout.radiusMd}
+                fill={theme.colors.background}
+                stroke={theme.colors.border}
+              />
+              <SvgLatex
+                latex="\vec{F} = m\vec{a} \implies a = \frac{F}{m}"
+                x={280}
+                y={75}
+                boxWidth={500}
+                boxHeight={100}
+                fontSize={38}
+                colorMap={{'\\vec{F}': 0, 'm': 1, '\\vec{a}': 2}}
+                spokenLabel="Lực bằng khối lượng nhân gia tốc"
+              />
+            </svg>
+          </div>
+
+          <MathBackendProvider backend={DEMO_PURE_SVG_MATH_BACKEND}>
+            <div
+              style={{
+                backgroundColor: theme.colors.surface,
+                border: `1px solid ${theme.colors.accent}`,
+                borderRadius: theme.layout.radiusLg,
+                padding: 28,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 16,
+              }}
+            >
+              <div style={{fontSize: 22, fontWeight: 700, color: theme.colors.success, fontFamily: theme.typography.monoFamily}}>
+                2. Custom Pure-SVG Backend (Zero &lt;foreignObject&gt;)
+              </div>
+              <div style={{fontSize: 20, color: theme.colors.textMuted}}>
+                Backend ID: <strong style={{color: theme.colors.textPrimary}}>{DEMO_PURE_SVG_MATH_BACKEND.id}</strong> · supportsPureSvg: true
+              </div>
+              <svg viewBox="0 0 560 150" style={{width: '100%', height: 'auto', display: 'block'}}>
+                <rect
+                  x={8}
+                  y={8}
+                  width={544}
+                  height={134}
+                  rx={theme.layout.radiusMd}
+                  fill={theme.colors.background}
+                  stroke={theme.colors.border}
+                />
+                <SvgLatex
+                  latex="a = \frac{F}{m}"
+                  x={280}
+                  y={75}
+                  fontSize={34}
+                  color={theme.colors.success}
+                  spokenLabel="Gia tốc bằng lực chia khối lượng dạng vector SVG thuần"
+                />
+              </svg>
+            </div>
+          </MathBackendProvider>
+        </div>
+
+        <div
+          style={{
+            backgroundColor: theme.colors.surface,
+            border: `1px solid ${theme.colors.border}`,
+            borderRadius: theme.layout.radiusLg,
+            padding: '22px 28px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <div style={{fontSize: 22, fontWeight: 700, color: theme.colors.warning, fontFamily: theme.typography.monoFamily}}>
+            Headless Font Readiness Guard · waitForCoreFonts() &amp; useWaitForCoreFonts()
+          </div>
+          <div style={{fontSize: 20, color: theme.colors.textSecondary}}>
+            Auto-tracks <strong>{fontSpecs.length}</strong> font faces (Vietnamese UI + Mono + KaTeX) via Remotion{' '}
+            <code style={{fontFamily: theme.typography.monoFamily}}>delayRender()</code> to prevent FOUT on frame 0:
+          </div>
+          <div style={{display: 'flex', gap: 12, flexWrap: 'wrap'}}>
+            {uniqueFamilies.map((family) => (
+              <span
+                key={family}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: theme.layout.radiusSm,
+                  backgroundColor: theme.colors.background,
+                  border: `1px solid ${theme.colors.border}`,
+                  color: theme.colors.textPrimary,
+                  fontSize: 18,
+                  fontFamily: theme.typography.monoFamily,
+                }}
+              >
+                {family}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
     </StageLayout>
   );
@@ -318,82 +527,107 @@ const StageInfoBadge: React.FC = () => {
   );
 };
 
-const StageLayoutDemo: React.FC = () => (
-  <StageLayout safeArea="broadcast-title" applySafeInsets showSafeGuides align="start">
-    <StageInfoBadge />
-  </StageLayout>
-);
+const StageLayoutDemo: React.FC = () => {
+  const {width, height} = useSafeVideoConfig();
+  const preset = height > width ? 'social-vertical' : 'broadcast-title';
+  return (
+    <StageLayout safeArea={preset} applySafeInsets showSafeGuides align="start">
+      <StageInfoBadge />
+    </StageLayout>
+  );
+};
 
 const SafeAreaBoxDemo: React.FC = () => {
   const theme = useVideoTheme();
+  const landscapeScale = 0.56;
+  const portraitScale = 0.45;
   return (
-    <StageLayout padding={56}>
+    <StageLayout padding={48}>
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: '1.45fr 0.72fr',
-          gap: 36,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 48,
           width: '100%',
           height: '100%',
-          alignItems: 'center',
         }}
       >
         <div
           style={{
             position: 'relative',
-            aspectRatio: '16 / 9',
-            width: '100%',
-            borderRadius: 16,
+            width: Math.round(1920 * landscapeScale),
+            height: Math.round(1080 * landscapeScale),
+            borderRadius: theme.layout.radiusLg,
             overflow: 'hidden',
             border: `1px solid ${theme.colors.border}`,
+            flexShrink: 0,
           }}
         >
-          <StaticFrameProvider frame={120} width={1920} height={1080} fps={30}>
-            <StageLayout safeArea="broadcast-title" showSafeGuides>
-              <AuroraMeshBackdrop intensity={0.7} />
-              <SafeAreaBox>
-                <CalloutBox label="16:9 Broadcast Title Safe">
-                  Full-bleed backdrop stays edge-to-edge while SafeAreaBox pads foreground copy cleanly inside TV/Player safe margins.
-                </CalloutBox>
-              </SafeAreaBox>
-            </StageLayout>
-          </StaticFrameProvider>
+          <div
+            style={{
+              width: 1920,
+              height: 1080,
+              transform: `scale(${landscapeScale})`,
+              transformOrigin: 'top left',
+            }}
+          >
+            <StaticFrameProvider frame={120} width={1920} height={1080} fps={30}>
+              <StageLayout safeArea="broadcast-title" showSafeGuides>
+                <AuroraMeshBackdrop intensity={0.7} />
+                <SafeAreaBox>
+                  <CalloutBox label="16:9 Broadcast Title Safe">
+                    Full-bleed backdrop stays edge-to-edge while SafeAreaBox pads foreground copy cleanly inside TV/Player safe margins.
+                  </CalloutBox>
+                </SafeAreaBox>
+              </StageLayout>
+            </StaticFrameProvider>
+          </div>
         </div>
 
         <div
           style={{
             position: 'relative',
-            aspectRatio: '9 / 16',
-            height: 760,
-            margin: '0 auto',
-            borderRadius: 20,
+            width: Math.round(1080 * portraitScale),
+            height: Math.round(1920 * portraitScale),
+            borderRadius: theme.layout.radiusLg + 4,
             overflow: 'hidden',
             border: `1px solid ${theme.colors.border}`,
+            flexShrink: 0,
           }}
         >
-          <StaticFrameProvider frame={120} width={1080} height={1920} fps={30}>
-            <StageLayout safeArea="social-vertical" showSafeGuides>
-              <DotGridBackdrop variant="pattern" />
-              <SafeAreaBox justify="center">
-                <SplitFrame
-                  padding={24}
-                  gap={24}
-                  left={
-                    <StepBadge
-                      step="9:16"
-                      label="Auto Portrait Stack"
-                      description="Avoids Shorts/Reels HUD"
-                    />
-                  }
-                  right={
-                    <CalloutBox label="Vertical Safe">
-                      <Latex latex="\int_a^b f(x)\,dx" fontSize={36} />
-                    </CalloutBox>
-                  }
-                />
-              </SafeAreaBox>
-            </StageLayout>
-          </StaticFrameProvider>
+          <div
+            style={{
+              width: 1080,
+              height: 1920,
+              transform: `scale(${portraitScale})`,
+              transformOrigin: 'top left',
+            }}
+          >
+            <StaticFrameProvider frame={120} width={1080} height={1920} fps={30}>
+              <StageLayout safeArea="social-vertical" showSafeGuides>
+                <DotGridBackdrop variant="pattern" />
+                <SafeAreaBox justify="center">
+                  <SplitFrame
+                    padding={24}
+                    gap={28}
+                    left={
+                      <StepBadge
+                        step="9:16"
+                        label="Auto Portrait Stack"
+                        description="Avoids Shorts/Reels HUD"
+                      />
+                    }
+                    right={
+                      <CalloutBox label="Vertical Safe">
+                        <Latex latex="\int_a^b f(x)\,dx = F(b) - F(a)" fontSize={36} />
+                      </CalloutBox>
+                    }
+                  />
+                </SafeAreaBox>
+              </StageLayout>
+            </StaticFrameProvider>
+          </div>
         </div>
       </div>
     </StageLayout>
@@ -484,6 +718,53 @@ const VideoThemeProviderDemo: React.FC = () => (
   </StageLayout>
 );
 
+const SubTimelineReadout: React.FC<{label: string; accent: string}> = ({label, accent}) => {
+  const theme = useVideoTheme();
+  const localFrame = useSafeFrame();
+  const progress = Math.min(1, Math.max(0, localFrame / 45));
+
+  return (
+    <div
+      style={{
+        backgroundColor: theme.colors.surface,
+        border: `1px solid ${theme.colors.border}`,
+        borderRadius: theme.layout.radiusMd,
+        padding: 20,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+      }}
+    >
+      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+        <span style={{fontSize: 20, fontWeight: 700, color: accent, fontFamily: theme.typography.monoFamily}}>
+          {label}
+        </span>
+        <span style={{fontSize: 20, fontWeight: 700, color: theme.colors.textPrimary, fontFamily: theme.typography.monoFamily}}>
+          f = {localFrame.toFixed(1)}
+        </span>
+      </div>
+      <div
+        style={{
+          height: 16,
+          width: '100%',
+          borderRadius: 999,
+          backgroundColor: theme.colors.background,
+          overflow: 'hidden',
+          border: `1px solid ${theme.colors.border}`,
+        }}
+      >
+        <div
+          style={{
+            height: '100%',
+            width: `${Math.round(progress * 100)}%`,
+            backgroundColor: accent,
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
 const StaticFrameProviderDemo: React.FC = () => {
   const theme = useVideoTheme();
   const sampleBars = [
@@ -493,47 +774,66 @@ const StaticFrameProviderDemo: React.FC = () => {
     {label: 'Q4', value: 95},
   ];
   return (
-    <StageLayout padding={56}>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: 28,
-          width: '100%',
-        }}
-      >
-        {[
-          {frame: 6, label: 'frame={6} (Entering)'},
-          {frame: 22, label: 'frame={22} (Mid-spring)'},
-          {frame: 120, label: 'frame={120} (Settled)'},
-        ].map((snap) => (
-          <div
-            key={snap.frame}
-            style={{
-              backgroundColor: theme.colors.surface,
-              border: `1px solid ${theme.colors.border}`,
-              borderRadius: 14,
-              padding: 24,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
-          >
+    <StageLayout padding={44}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 24, width: '100%'}}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: 24,
+            width: '100%',
+          }}
+        >
+          {[
+            {frame: 6, label: 'Pinned: frame={6}'},
+            {frame: 22, label: 'Pinned: frame={22}'},
+            {frame: 120, label: 'Pinned: frame={120}'},
+          ].map((snap) => (
             <div
+              key={snap.frame}
               style={{
-                fontSize: 22,
-                fontWeight: 700,
-                color: theme.colors.accent,
-                fontFamily: theme.typography.monoFamily,
+                backgroundColor: theme.colors.surface,
+                border: `1px solid ${theme.colors.border}`,
+                borderRadius: theme.layout.radiusMd,
+                padding: 20,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
               }}
             >
-              {snap.label}
+              <div
+                style={{
+                  fontSize: 20,
+                  fontWeight: 700,
+                  color: theme.colors.accent,
+                  fontFamily: theme.typography.monoFamily,
+                }}
+              >
+                {snap.label}
+              </div>
+              <StaticFrameProvider frame={snap.frame} fps={30}>
+                <BarChart data={sampleBars} width={520} height={300} showValues />
+              </StaticFrameProvider>
             </div>
-            <StaticFrameProvider frame={snap.frame} fps={30}>
-              <BarChart data={sampleBars} width={520} height={360} showValues />
-            </StaticFrameProvider>
-          </div>
-        ))}
+          ))}
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: 24,
+            width: '100%',
+          }}
+        >
+          <SubTimelineReadout label="Root timeline (1.0x)" accent={theme.colors.accent} />
+          <StaticFrameProvider playbackRate={0.5}>
+            <SubTimelineReadout label="Sub-timeline: playbackRate={0.5}" accent={theme.colors.warning} />
+          </StaticFrameProvider>
+          <StaticFrameProvider offsetFrames={12} loopFrames={45}>
+            <SubTimelineReadout label="Sub-timeline: offset=12 loop=45" accent={theme.colors.success} />
+          </StaticFrameProvider>
+        </div>
       </div>
     </StageLayout>
   );
@@ -1221,99 +1521,116 @@ const TitleCardDemo: React.FC = () => (
   </StageLayout>
 );
 
-const SplitFrameDemo: React.FC = () => (
-  <StageLayout>
-    <SplitFrame
-      ratio={[1.2, 1]}
-      left={
-        <div
-          style={{
-            width: '100%',
-            height: 460,
-            borderRadius: 16,
-            border: '2px solid #334155',
-            backgroundColor: '#1e293b',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 38,
-            fontWeight: 700,
-            color: '#38bdf8',
-          }}
-        >
-          Visual Pane (ratio 1.2)
-        </div>
-      }
-      right={
-        <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-          <div style={{fontSize: 46, fontWeight: 700, color: '#f8fafc'}}>
-            Adaptive SplitFrame
+const SplitFrameDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const {width, height} = useSafeVideoConfig();
+  const isPortrait = height > width;
+  return (
+    <StageLayout safeArea={isPortrait ? 'social-vertical' : 'broadcast-action'} showSafeGuides={isPortrait}>
+      <SplitFrame
+        ratio={[1.2, 1]}
+        respectSafeArea={isPortrait}
+        left={
+          <div
+            style={{
+              width: '100%',
+              height: isPortrait ? 380 : 460,
+              borderRadius: theme.layout.radiusLg,
+              border: `${theme.layout.strokeThin}px solid ${theme.colors.border}`,
+              backgroundColor: theme.colors.surface,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 36,
+              fontWeight: 700,
+              color: theme.colors.accent,
+            }}
+          >
+            Visual Pane (ratio 1.2)
           </div>
-          <div style={{fontSize: 28, color: '#94a3b8', lineHeight: 1.5}}>
-            Automatically switches between horizontal row (16:9) and vertical stack (9:16).
+        }
+        right={
+          <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+            <div style={{fontSize: 44, fontWeight: 700, color: theme.colors.textPrimary}}>
+              Adaptive SplitFrame
+            </div>
+            <div style={{fontSize: 28, color: theme.colors.textMuted, lineHeight: theme.typography.lineHeightRatio}}>
+              Automatically switches between horizontal row (16:9) and vertical stack (9:16) via useStageContext().
+            </div>
           </div>
-        </div>
-      }
-    />
-  </StageLayout>
-);
+        }
+      />
+    </StageLayout>
+  );
+};
 
-const CalloutBoxDemo: React.FC = () => (
-  <StageLayout padding={140}>
-    <CalloutBox label="Key Definition" delayFrames={8} width={960}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
-        <span>The definite integral</span>
-        <Latex latex="\int_a^b f(x)\,dx" fontSize={32} color="#38bdf8" />
-        <span>measures the signed area bounded by the curve on</span>
-        <Latex latex="[a, b]" fontSize={32} color="#38bdf8" />
-        <span>.</span>
+const CalloutBoxDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={140}>
+      <CalloutBox label="Key Definition" delayFrames={8} width={960}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
+          <span>The definite integral</span>
+          <Latex latex="\int_a^b f(x)\,dx" fontSize={32} color={theme.colors.accent} />
+          <span>measures the signed area bounded by the curve on</span>
+          <Latex latex="[a, b]" fontSize={32} color={theme.colors.accent} />
+          <span>.</span>
+        </div>
+      </CalloutBox>
+    </StageLayout>
+  );
+};
+
+const LowerThirdDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const {width, height} = useSafeVideoConfig();
+  const isPortrait = height > width;
+  return (
+    <StageLayout safeArea={isPortrait ? 'social-vertical' : 'broadcast-title'} showSafeGuides={isPortrait}>
+      <div style={{fontSize: 42, fontWeight: 600, color: theme.colors.textMuted}}>
+        Main Video Canvas
       </div>
-    </CalloutBox>
-  </StageLayout>
-);
+      <LowerThird
+        heading="Definite Integrals"
+        subheading="Section 02 · Fundamental Theorem of Calculus"
+        position="bottom-left"
+        delayFrames={8}
+        outFrames={12}
+        totalFrames={90}
+      />
+    </StageLayout>
+  );
+};
 
-const LowerThirdDemo: React.FC = () => (
-  <StageLayout>
-    <div style={{fontSize: 42, fontWeight: 600, color: '#475569'}}>
-      Main Video Canvas
-    </div>
-    <LowerThird
-      heading="Definite Integrals"
-      subheading="Section 02 · Fundamental Theorem of Calculus"
-      position="bottom-left"
-      delayFrames={8}
-      outFrames={12}
-      totalFrames={90}
-    />
-  </StageLayout>
-);
-
-const StepBadgeDemo: React.FC = () => (
-  <StageLayout align="start" padding={160}>
-    <div style={{display: 'flex', flexDirection: 'column', gap: 40}}>
-      <StepBadge
-        step={1}
-        label="Define the interval"
-        description="Set integration bounds from x = 0 to x = 2."
-        delayFrames={4}
-      />
-      <StepBadge
-        step={2}
-        label="Compute the antiderivative"
-        description="Apply the power rule to find F(x) = x³/3."
-        delayFrames={24}
-        accentColor="#fbbf24"
-      />
-      <StepBadge
-        step={3}
-        label="Evaluate the bounds"
-        description="Subtract F(0) from F(2) to obtain 8/3."
-        delayFrames={44}
-        accentColor="#34d399"
-      />
-    </div>
-  </StageLayout>
-);
+const StepBadgeDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout align="start" padding={160}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 40}}>
+        <StepBadge
+          step={1}
+          label="Define the interval"
+          description="Set integration bounds from x = 0 to x = 2."
+          delayFrames={4}
+        />
+        <StepBadge
+          step={2}
+          label="Compute the antiderivative"
+          description="Apply the power rule to find F(x) = x³/3."
+          delayFrames={24}
+          accentColor={theme.colors.warning}
+        />
+        <StepBadge
+          step={3}
+          label="Evaluate the bounds"
+          description="Subtract F(0) from F(2) to obtain 8/3."
+          delayFrames={44}
+          accentColor={theme.colors.success}
+        />
+      </div>
+    </StageLayout>
+  );
+};
 
 const CoordinatePlaneDemo: React.FC = () => (
   <StageLayout>
@@ -3608,7 +3925,7 @@ const RAW_SHOWCASE_ITEMS: RawShowcaseItem[] = [
     packageName: '@lib/core',
     name: 'Latex',
     filePath: 'src/libs/core/Latex.tsx',
-    summary: 'Deterministic KaTeX LaTeX renderer for HTML and inline SVG (<SvgLatex>) math notation.',
+    summary: 'Deterministic LaTeX renderer for HTML and inline SVG (<SvgLatex>) with colorMap / colorizeLatex() theme-synced coloring, spokenLabel accessibility, and pluggable MathRenderBackend.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -3622,7 +3939,8 @@ export const Example = () => (
       latex="\\int_0^2 x^2 \\, dx = \\left[ \\frac{x^3}{3} \\right]_0^2 = \\frac{8}{3}"
       displayMode
       fontSize={64}
-      color="#38bdf8"
+      colorMap={{'x^2': 0, dx: 1, '\\\\frac{8}{3}': 'success'}}
+      spokenLabel="Tích phân xác định từ 0 đến 2 của x bình phương dx bằng tám phần ba"
     />
   </StageLayout>
 );`,
@@ -3631,7 +3949,55 @@ export const Example = () => (
       {name: 'displayMode', type: 'boolean', defaultValue: 'false', description: 'Render block-level display math.'},
       {name: 'fontSize', type: "number | 'inherit'", defaultValue: 'theme.typography.bodySize', description: 'Base math font size in pixels or inherit from parent text.'},
       {name: 'inlineScale', type: 'number', defaultValue: '0.85', description: 'Inline height multiplier compensating KaTeX 1.21em magnification when displayMode is false.'},
-      {name: 'color', type: 'string', defaultValue: 'theme.colors.textPrimary', description: 'Rendered glyph color.'},
+      {name: 'color', type: 'string', defaultValue: 'theme.colors.textPrimary', description: 'Default rendered glyph color.'},
+      {name: 'colorMap', type: 'Record<string, string | number>', defaultValue: 'undefined', description: 'Maps LaTeX sub-terms to theme seriesPalette indices (0, 1, "series:2"), semantic keys ("accent", "success", "warning", "danger"), or hex/rgb colors via colorizeLatex().'},
+      {name: 'spokenLabel', type: 'string', defaultValue: 'latex', description: 'Natural-language aria-label announced by screen readers (paired with role="math" / role="img").'},
+      {name: 'backend', type: 'MathRenderBackend', defaultValue: 'useMathBackend()', description: 'Optional per-instance math renderer backend override (e.g. pure-SVG MathJax/Typst backend).'},
+    ],
+  },
+  {
+    id: 'core-math-backend-provider',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'MathBackendProvider & Fonts',
+    filePath: 'src/libs/core/MathBackendContext.tsx',
+    summary: 'Pluggable MathRenderBackend context (enabling pure-SVG math without <foreignObject>) paired with waitForCoreFonts() / useWaitForCoreFonts() headless FOUT guard.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: MathBackendProviderDemo,
+    usageCode: `import {
+  MathBackendProvider,
+  type MathRenderBackend,
+  StageLayout,
+  SvgLatex,
+  useWaitForCoreFonts,
+} from '@lib/core';
+
+const myVectorBackend: MathRenderBackend = {
+  id: 'typst-svg',
+  supportsPureSvg: true,
+  render: ({latex}) => ({kind: 'svg', viewBox: '0 0 300 60', svgMarkup: \`<text y="40">\${latex}</text>\`}),
+};
+
+export const Example = () => {
+  useWaitForCoreFonts(); // Holds Remotion delayRender until UI + KaTeX fonts load
+  return (
+    <MathBackendProvider backend={myVectorBackend}>
+      <StageLayout>
+        <svg viewBox="0 0 600 120">
+          <SvgLatex latex="E = mc^2" x={300} y={60} spokenLabel="E equals m c squared" />
+        </svg>
+      </StageLayout>
+    </MathBackendProvider>
+  );
+};`,
+    props: [
+      {name: 'backend', type: 'MathRenderBackend', defaultValue: 'KATEX_DOM_BACKEND', description: 'Renderer implementing {id, supportsPureSvg, render(req)}. Pure-SVG backends bypass <foreignObject> in <SvgLatex>.'},
+      {name: 'waitForCoreFonts(opts)', type: 'Promise<CoreFontsReadinessResult>', defaultValue: 'async helper', description: 'Loads UI + Vietnamese diacritics + Mono + KaTeX font faces with timeout safety; resolves immediately in SSR/Node.'},
+      {name: 'useWaitForCoreFonts(opts)', type: 'CoreFontsReadinessResult', defaultValue: 'React hook', description: 'Calls Remotion delayRender()/continueRender() automatically inside compositions to eliminate frame-0 FOUT.'},
     ],
   },
   {
@@ -3737,6 +4103,7 @@ export const Example = () => (
     fps: 30,
     width: 1920,
     height: 1080,
+    supportsMultiAspect: true,
     demoComponent: StageLayoutDemo,
     usageCode: `import {SafeAreaBox, StageLayout, useStageContext} from '@lib/core';
 
@@ -3852,31 +4219,35 @@ export const Example = () => (
     packageName: '@lib/core',
     name: 'StaticFrameProvider',
     filePath: 'src/libs/core/TimelineContext.tsx',
-    summary: 'Timeline abstraction enabling rendering outside Remotion <Player> (defaults to settled frame 120, 1920×1080 @ 30fps) with optional frame pinning.',
+    summary: 'Timeline abstraction enabling static web rendering (defaults to frame 120) plus composable sub-timeline transforms (offsetFrames, playbackRate, loopFrames) without Remotion <Sequence>.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
     height: 1080,
     demoComponent: StaticFrameProviderDemo,
-    usageCode: `// Once at app root (Next.js / Vite / MDX):
-import '@lib/core/katex.css';
-import {LIGHT_THEME, StaticFrameProvider, VideoThemeProvider} from '@lib/core';
+    usageCode: `import {LIGHT_THEME, StaticFrameProvider, VideoThemeProvider} from '@lib/core';
 import {BarChart} from '@lib/charts';
 
-export const StaticArticleWidget = () => (
+export const SubTimelineExample = () => (
   <VideoThemeProvider theme={LIGHT_THEME}>
+    {/* Pinned static snapshot */}
     <StaticFrameProvider frame={120} fps={30}>
+      <BarChart data={[{label: 'A', value: 40}, {label: 'B', value: 85}]} />
+    </StaticFrameProvider>
+
+    {/* Live sub-timeline: 0.5x slow-motion, shifted by 12 frames, looping every 45 frames */}
+    <StaticFrameProvider offsetFrames={12} playbackRate={0.5} loopFrames={45}>
       <BarChart data={[{label: 'A', value: 40}, {label: 'B', value: 85}]} />
     </StaticFrameProvider>
   </VideoThemeProvider>
 );`,
     props: [
-      {name: 'frame', type: 'number', defaultValue: 'undefined', description: 'Explicit frame to pin animations to (overrides Remotion timeline when set).'},
+      {name: 'frame', type: 'number', defaultValue: 'undefined', description: 'Explicit frame to pin animations to (overrides Remotion timeline and parent sub-timeline transforms when set).'},
+      {name: 'offsetFrames', type: 'number', defaultValue: '0', description: 'Sub-timeline frame shift subtracted from the base frame (equivalent to a lightweight <Sequence from={offsetFrames}>).'},
+      {name: 'playbackRate', type: 'number', defaultValue: '1', description: 'Sub-timeline speed multiplier (e.g. 0.5 for slow-motion, 2 for 2x fast-forward).'},
+      {name: 'loopFrames', type: 'number', defaultValue: 'undefined', description: 'When > 0, wraps transformed local frame cyclically within [0, loopFrames).'},
       {name: 'defaultFrame', type: 'number', defaultValue: '120', description: 'Settled fallback frame when rendered outside Remotion without explicit frame.'},
-      {name: 'fps', type: 'number', defaultValue: '30', description: 'Fallback frame rate outside Remotion.'},
-      {name: 'width', type: 'number', defaultValue: '1920', description: 'Fallback canvas width outside Remotion.'},
-      {name: 'height', type: 'number', defaultValue: '1080', description: 'Fallback canvas height outside Remotion.'},
-      {name: 'durationInFrames', type: 'number', defaultValue: '180', description: 'Fallback total frame count outside Remotion.'},
+      {name: 'fps / width / height / durationInFrames', type: 'number', defaultValue: '30 / 1920 / 1080 / 180', description: 'Fallback video config outside Remotion.'},
     ],
   },
   {
@@ -4293,18 +4664,19 @@ export const Example = () => (
     packageName: '@lib/general',
     name: 'TitleCard',
     filePath: 'src/libs/general/TitleCard.tsx',
-    summary: 'Responsive opening or chapter title screen scaled dynamically from composition width.',
+    summary: 'Responsive opening or chapter title screen scaled dynamically from StageContext (scaleFrom1080p & safeInsets).',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
     height: 1080,
+    supportsMultiAspect: true,
     demoComponent: TitleCardDemo,
     usageCode: `import {Sequence} from 'remotion';
 import {StageLayout} from '@lib/core';
 import {TitleCard} from '@lib/general';
 
 export const Example = () => (
-  <StageLayout>
+  <StageLayout safeArea="broadcast-title">
     <Sequence from={0} durationInFrames={90}>
       <TitleCard
         title="Chapter 1: Calculus"
@@ -4322,7 +4694,7 @@ export const Example = () => (
       {name: 'align', type: "'center' | 'left'", defaultValue: "'center'", description: 'Horizontal text alignment.'},
       {name: 'fadeInFrames', type: 'number', defaultValue: '20', description: 'Fade-in duration in frames.'},
       {name: 'fadeOutEndFrames', type: 'number', defaultValue: '0', description: 'Fade-out duration before totalFrames.'},
-      {name: 'totalFrames', type: 'number', defaultValue: 'useVideoConfig()', description: 'Sequence frame count for fade-out.'},
+      {name: 'totalFrames', type: 'number', defaultValue: 'useSafeVideoConfig()', description: 'Sequence frame count for fade-out.'},
     ],
   },
   {
@@ -4332,19 +4704,21 @@ export const Example = () => (
     packageName: '@lib/general',
     name: 'SplitFrame',
     filePath: 'src/libs/general/SplitFrame.tsx',
-    summary: 'Two-pane layout switching automatically between row (16:9) and column (9:16) via useVideoConfig.',
+    summary: 'Two-pane layout switching automatically between row (16:9) and column (9:16) via useStageContext().orientation.',
     durationInFrames: 60,
     fps: 30,
     width: 1920,
     height: 1080,
+    supportsMultiAspect: true,
     demoComponent: SplitFrameDemo,
     usageCode: `import {StageLayout} from '@lib/core';
 import {SplitFrame} from '@lib/general';
 
 export const Example = () => (
-  <StageLayout>
+  <StageLayout safeArea="social-vertical">
     <SplitFrame
       ratio={[1.2, 1]}
+      respectSafeArea
       left={<VisualContent />}
       right={<FormulaContent />}
     />
@@ -4354,8 +4728,10 @@ export const Example = () => (
       {name: 'left', type: 'ReactNode', defaultValue: 'required', description: 'Primary visual or graph slot.'},
       {name: 'right', type: 'ReactNode', defaultValue: 'required', description: 'Explanation or formula slot.'},
       {name: 'ratio', type: '[number, number]', defaultValue: '[1.3, 1]', description: 'Flex ratio between left and right panes.'},
-      {name: 'gap', type: 'number', defaultValue: '64', description: 'Space between panes in pixels.'},
-      {name: 'padding', type: 'number', defaultValue: '80', description: 'Outer safe padding in pixels.'},
+      {name: 'direction', type: "'row' | 'column'", defaultValue: 'auto (stage.orientation)', description: 'Optional explicit stack direction overriding automatic portrait/landscape switching.'},
+      {name: 'respectSafeArea', type: 'boolean', defaultValue: 'false', description: 'Adds StageContext safeInsets around outer padding.'},
+      {name: 'gap', type: 'number', defaultValue: '64 (36 portrait)', description: 'Space between panes in pixels.'},
+      {name: 'padding', type: 'number', defaultValue: '80 (1.5×panelPadding portrait)', description: 'Outer safe padding in pixels.'},
     ],
   },
   {
@@ -4365,7 +4741,7 @@ export const Example = () => (
     packageName: '@lib/general',
     name: 'CalloutBox',
     filePath: 'src/libs/general/CalloutBox.tsx',
-    summary: 'Highlighted definition or takeaway box animated with Fade and left-to-right ClipWipe.',
+    summary: 'Highlighted definition or takeaway box styled by theme.layout tokens and animated with Fade + ClipWipe.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4384,8 +4760,8 @@ export const Example = () => (
     props: [
       {name: 'label', type: 'string', defaultValue: 'undefined', description: 'Header label above body.'},
       {name: 'children', type: 'ReactNode', defaultValue: 'required', description: 'Body content or inline Latex.'},
-      {name: 'accentColor', type: 'string', defaultValue: "'#38bdf8'", description: 'Left accent bar and label color.'},
-      {name: 'delayFrames', type: 'number', defaultValue: '0', description: 'Delay before wipe starts.'},
+      {name: 'accentColor', type: 'string', defaultValue: 'theme.colors.accent', description: 'Left accent bar and label color.'},
+      {name: 'delayFrames / delaySec', type: 'number', defaultValue: '0', description: 'Delay before wipe starts (frames or FPS-independent seconds).'},
       {name: 'wipeDurationFrames', type: 'number', defaultValue: '26', description: 'ClipWipe duration in frames.'},
     ],
   },
@@ -4396,18 +4772,19 @@ export const Example = () => (
     packageName: '@lib/general',
     name: 'LowerThird',
     filePath: 'src/libs/general/LowerThird.tsx',
-    summary: 'Corner overlay label anchored to safe viewport margins with horizontal SpringSlide.',
+    summary: 'Corner overlay label anchored to StageContext safeInsets on STAGE_Z_LAYERS.hud with horizontal SpringSlide.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
     height: 1080,
+    supportsMultiAspect: true,
     demoComponent: LowerThirdDemo,
     usageCode: `import {Sequence} from 'remotion';
 import {StageLayout} from '@lib/core';
 import {LowerThird} from '@lib/general';
 
 export const Example = () => (
-  <StageLayout>
+  <StageLayout safeArea="broadcast-title">
     <Sequence from={0} durationInFrames={90}>
       <LowerThird
         heading="Definite Integrals"
@@ -4424,7 +4801,7 @@ export const Example = () => (
       {name: 'subheading', type: 'string', defaultValue: 'undefined', description: 'Optional subtitle below heading.'},
       {name: 'position', type: "'bottom-left' | 'bottom-right'", defaultValue: "'bottom-left'", description: 'Corner placement inside safe area.'},
       {name: 'outFrames', type: 'number', defaultValue: '0', description: 'Fade-out duration at end of sequence.'},
-      {name: 'totalFrames', type: 'number', defaultValue: 'useVideoConfig()', description: 'Sequence frame count for fade-out.'},
+      {name: 'totalFrames', type: 'number', defaultValue: 'useSafeVideoConfig()', description: 'Sequence frame count for fade-out.'},
     ],
   },
   {
@@ -4457,8 +4834,8 @@ export const Example = () => (
       {name: 'step', type: 'number | string', defaultValue: 'required', description: 'Step number or short marker.'},
       {name: 'label', type: 'string', defaultValue: 'required', description: 'Step title text.'},
       {name: 'description', type: 'string', defaultValue: 'undefined', description: 'Optional explanation below label.'},
-      {name: 'accentColor', type: 'string', defaultValue: "'#38bdf8'", description: 'Circular badge fill color.'},
-      {name: 'delayFrames', type: 'number', defaultValue: '0', description: 'Local delay before step appears.'},
+      {name: 'accentColor', type: 'string', defaultValue: 'theme.colors.accent', description: 'Circular badge fill color.'},
+      {name: 'delayFrames / delaySec', type: 'number', defaultValue: '0', description: 'Local delay before step appears.'},
     ],
   },
   {

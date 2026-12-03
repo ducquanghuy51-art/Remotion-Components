@@ -17,24 +17,33 @@ import {
   clipLineToBox,
   clipPolygonHalfPlane,
   ClipWipe,
+  colorizeLatex,
   computeHistogramBins,
   computeLinearRegression,
   computeQuadraticRegression,
   computeQuartiles,
   computeStageSafeInsets,
+  computeSubTimelineFrame,
   DARK_THEME,
+  DEFAULT_KATEX_FONT_SPECS,
   DotGridBackdrop,
+  extractPrimaryFontFamily,
   Fade,
   FilmGrainOverlay,
+  type FontFaceSetLike,
   generatePolygonVertices,
   getContrastRatio,
   getRelativeLuminance,
+  getThemeFontSpecs,
   HIGH_CONTRAST_THEME,
   HighlighterSweep,
   isBrightColor,
+  KATEX_DOM_BACKEND,
   Latex,
   lerpRgbColor,
   LIGHT_THEME,
+  MathBackendProvider,
+  type MathRenderBackend,
   MotionBlurTrail,
   niceTickValues,
   parseHexRgb,
@@ -59,6 +68,7 @@ import {
   StageLayout,
   StaggerGroup,
   StaticFrameProvider,
+  SvgLatex,
   SvgPulseWave,
   TiltCard3D,
   toRgba,
@@ -68,9 +78,11 @@ import {
   useRenderCapabilities,
   useSafeFrame,
   useSafeTime,
+  useSafeVideoConfig,
   useStageContext,
   useSvgId,
   VideoThemeProvider,
+  waitForCoreFonts,
 } from '@lib/core';
 import {CalloutBox, LowerThird, SplitFrame, StepBadge, TitleCard} from '@lib/general';
 import {
@@ -3144,8 +3156,30 @@ describe('Phase F2: Multi-Aspect StageContext, Safe Zones, Layout Tokens, Preset
 
     expect(landscapeHtml).toContain('flex-direction:row');
     expect(landscapeHtml).toContain('data-stage-safe-guides="broadcast-title"');
+    expect(landscapeHtml).toContain('data-safe-area-box="broadcast-title"');
+    expect(landscapeHtml).toContain('data-safe-area-content=""');
     expect(portraitHtml).toContain('flex-direction:column');
     expect(portraitHtml).toContain('data-stage-safe-guides="social-vertical"');
+
+    let squareStage: ReturnType<typeof useStageContext> | null = null;
+    const SquareProbe: React.FC = () => {
+      squareStage = useStageContext();
+      return null;
+    };
+    const squareHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={60} width={1080} height={1080} fps={30}>
+        <StageLayout safeArea="broadcast-action">
+          <SquareProbe />
+          <SplitFrame direction="column" respectSafeArea left={<span>A</span>} right={<span>B</span>} />
+        </StageLayout>
+      </StaticFrameProvider>
+    );
+    expect(squareStage!.orientation).toBe('square');
+    expect(squareStage!.isSquare).toBe(true);
+    expect(squareStage!.safeInsets).toEqual(
+      computeStageSafeInsets(1080, 1080, 'broadcast-action')
+    );
+    expect(squareHtml).toContain('flex-direction:column');
   });
 
   it('provides VideoTheme.layout tokens, deep partial merging, and WCAG AA contrast across all 4 theme presets', () => {
@@ -3183,15 +3217,26 @@ describe('Phase F2: Multi-Aspect StageContext, Safe Zones, Layout Tokens, Preset
 
     const calloutHtml = renderToStaticMarkup(
       <StaticFrameProvider frame={60} fps={30}>
-        <VideoThemeProvider theme={{...ACADEMIC_PAPER_THEME, layout: {radiusMd: 4, strokeBold: 5}}}>
-          <CalloutBox label="Proof">
-            <span>Merged layout override</span>
-          </CalloutBox>
+        <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+          <VideoThemeProvider theme={{layout: {radiusMd: 4, strokeBold: 5}}}>
+            <CalloutBox label="Proof">
+              <span>Merged layout override</span>
+            </CalloutBox>
+            <SpotlightMask targets={[{atFrame: 0, x: 400, y: 300, width: 220, height: 120}]} />
+            <HighlighterSweep variant="underline">
+              <span>Layout token stroke</span>
+            </HighlighterSweep>
+          </VideoThemeProvider>
         </VideoThemeProvider>
       </StaticFrameProvider>
     );
     expect(calloutHtml).toContain('border-radius:4px');
     expect(calloutHtml).toContain('border-left:5px solid');
+    // SpotlightMask inherits ACADEMIC_PAPER_THEME.layout.radiusLg (10) & strokeBase (2.2)
+    expect(calloutHtml).toContain('rx="10"');
+    expect(calloutHtml).toContain('stroke-width="2.2"');
+    // HighlighterSweep honors merged layout.strokeBold (5)
+    expect(calloutHtml).toContain('stroke-width="5"');
   });
 
   it('produces distinct yet reproducible seeds for sibling SeedProvider / ParticleField / HighlighterSweep instances', () => {
@@ -3211,6 +3256,12 @@ describe('Phase F2: Multi-Aspect StageContext, Safe Zones, Layout Tokens, Preset
             <SeedProbe />
             <ParticleField count={6} />
             <ParticleField count={6} />
+            <HighlighterSweep variant="underline">
+              <span>First formula</span>
+            </HighlighterSweep>
+            <HighlighterSweep variant="underline">
+              <span>Second formula</span>
+            </HighlighterSweep>
           </SeedProvider>
         </StaticFrameProvider>
       );
@@ -3221,6 +3272,10 @@ describe('Phase F2: Multi-Aspect StageContext, Safe Zones, Layout Tokens, Preset
     const secondHtml = renderTree();
     const secondSeeds = [...siblingSeeds];
 
+    const highlightPaths = Array.from(firstHtml.matchAll(/<path d="([^"]+)"/g)).map((m) => m[1]);
+    expect(highlightPaths.length).toBe(2);
+    expect(highlightPaths[0]).not.toBe(highlightPaths[1]);
+
     expect(firstSeeds.length).toBe(2);
     expect(firstSeeds[0]).not.toBe(firstSeeds[1]);
     expect(firstSeeds[0]).toContain('scene-1:');
@@ -3228,3 +3283,202 @@ describe('Phase F2: Multi-Aspect StageContext, Safe Zones, Layout Tokens, Preset
     expect(firstHtml).toBe(secondHtml);
   });
 });
+
+describe('Phase F3: Scientific Math Backend, Colorized LaTeX, Headless Font Guard & Sub-Timeline', () => {
+  it('colorizes LaTeX safely with theme seriesPalette/semantic keys without clobbering commands or unsafe colors', () => {
+    const out = colorizeLatex(
+      '\\text{max} + \\exp(x) + x^2 + \\textcolor{#111}{y} + x',
+      {
+        'x^2': 0,
+        x: 'accent',
+        y: 'danger',
+        '\\text{max}': 'red; background:url(javascript:alert(1))',
+      },
+      DARK_THEME
+    );
+
+    expect(out).toContain(`\\textcolor{${DARK_THEME.colors.seriesPalette[0]}}{x^2}`);
+    expect(out).toContain(`\\textcolor{${DARK_THEME.colors.accent}}{x}`);
+    // Existing \textcolor must stay intact and not be re-wrapped
+    expect(out).toContain('\\textcolor{#111}{y}');
+    // Command names like \text{max} and \exp must remain intact
+    expect(out).toContain('\\text{max}');
+    expect(out).toContain('\\exp(');
+    expect(out).not.toContain('javascript:');
+
+    const seriesIndexed = colorizeLatex('a + b', {a: 'series:1', b: 'success'}, LIGHT_THEME);
+    expect(seriesIndexed).toBe(
+      `\\textcolor{${LIGHT_THEME.colors.seriesPalette[1]}}{a} + \\textcolor{${LIGHT_THEME.colors.success}}{b}`
+    );
+
+    const html = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <Latex
+          latex="\int_0^2 x^2 \, dx"
+          colorMap={{'x^2': 0, dx: 'success'}}
+          spokenLabel="Integral of x squared from 0 to 2"
+        />
+      </VideoThemeProvider>
+    );
+    expect(html).toContain('role="math"');
+    expect(html).toContain('aria-label="Integral of x squared from 0 to 2"');
+    expect(html).toContain('data-math-backend="katex-dom"');
+    expect(html).toContain(`color:${DARK_THEME.colors.seriesPalette[0]}`);
+    expect(html).toContain(`color:${DARK_THEME.colors.success}`);
+  });
+
+  it('supports pluggable pure-SVG MathRenderBackend via MathBackendProvider without <foreignObject>', () => {
+    const pureSvgBackend: MathRenderBackend = {
+      id: 'mock-mathjax-svg',
+      supportsPureSvg: true,
+      render: ({latex, color}) => ({
+        kind: 'svg',
+        viewBox: '0 0 200 48',
+        widthPx: 200,
+        heightPx: 48,
+        svgMarkup: `<path data-latex="${latex}" fill="${color}" d="M0 0 L10 10" />`,
+      }),
+    };
+
+    const defaultSvgHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <svg viewBox="0 0 400 120">
+          <SvgLatex latex="E = mc^2" x={200} y={60} spokenLabel="E equals m c squared" />
+        </svg>
+      </VideoThemeProvider>
+    );
+    expect(defaultSvgHtml).toContain('<foreignObject');
+    expect(defaultSvgHtml).toContain(`data-math-backend="${KATEX_DOM_BACKEND.id}"`);
+    expect(defaultSvgHtml).toContain('aria-label="E equals m c squared"');
+
+    const pureSvgHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <MathBackendProvider backend={pureSvgBackend}>
+          <svg viewBox="0 0 400 120">
+            <SvgLatex latex="E = mc^2" x={200} y={60} spokenLabel="E equals m c squared" />
+          </svg>
+        </MathBackendProvider>
+      </VideoThemeProvider>
+    );
+    expect(pureSvgHtml).not.toContain('<foreignObject');
+    expect(pureSvgHtml).toContain('role="img"');
+    expect(pureSvgHtml).toContain('aria-label="E equals m c squared"');
+    expect(pureSvgHtml).toContain('data-math-backend="mock-mathjax-svg"');
+    expect(pureSvgHtml).toContain('viewBox="0 0 200 48"');
+    expect(pureSvgHtml).toContain('data-latex="E = mc^2"');
+  });
+
+  it('provides headless font readiness helpers safely across SSR, ready, missing, and timeout scenarios', async () => {
+    expect(extractPrimaryFontFamily("'Plus Jakarta Sans', 'DM Sans', sans-serif")).toBe(
+      'Plus Jakarta Sans'
+    );
+    expect(extractPrimaryFontFamily('system-ui, sans-serif')).toBeNull();
+
+    const fullSpecs = getThemeFontSpecs(DARK_THEME, true);
+    const noKatexSpecs = getThemeFontSpecs(DARK_THEME, false);
+    expect(fullSpecs.length).toBe(noKatexSpecs.length + DEFAULT_KATEX_FONT_SPECS.length);
+    expect(fullSpecs.some((s) => s.family === 'KaTeX_Main')).toBe(true);
+    expect(noKatexSpecs.some((s) => s.family === 'KaTeX_Main')).toBe(false);
+
+    // SSR/Node safe immediate resolution
+    const ssrRes = await waitForCoreFonts({fontSet: null});
+    expect(ssrRes).toEqual({
+      ready: true,
+      environment: 'ssr',
+      loaded: [],
+      missing: [],
+      timedOut: false,
+    });
+
+    // Mock browser FontFaceSet where every font loads
+    const readyFontSet: FontFaceSetLike = {
+      ready: Promise.resolve(),
+      load: async () => [],
+      check: () => true,
+    };
+    const readyRes = await waitForCoreFonts({theme: DARK_THEME, fontSet: readyFontSet});
+    expect(readyRes.ready).toBe(true);
+    expect(readyRes.environment).toBe('browser');
+    expect(readyRes.missing).toEqual([]);
+    expect(readyRes.loaded).toContain('KaTeX_Main');
+
+    // Mock FontFaceSet with missing KaTeX face
+    const partialFontSet: FontFaceSetLike = {
+      ready: Promise.resolve(),
+      load: async () => [],
+      check: (descriptor) => !descriptor.includes('KaTeX_Math'),
+    };
+    const partialRes = await waitForCoreFonts({theme: DARK_THEME, fontSet: partialFontSet});
+    expect(partialRes.ready).toBe(false);
+    expect(partialRes.missing).toContain('KaTeX_Math');
+
+    // Mock hanging FontFaceSet guarded by timeoutMs
+    const hangingFontSet: FontFaceSetLike = {
+      ready: new Promise(() => {}),
+      load: () => new Promise(() => {}),
+      check: () => false,
+    };
+    const timedOutRes = await waitForCoreFonts({
+      theme: DARK_THEME,
+      fontSet: hangingFontSet,
+      timeoutMs: 25,
+    });
+    expect(timedOutRes.timedOut).toBe(true);
+    expect(timedOutRes.ready).toBe(false);
+  });
+
+  it('transforms sub-timelines via offsetFrames, playbackRate, and loopFrames without double-transforming pinned frames', () => {
+    expect(computeSubTimelineFrame(40, {offsetFrames: 10})).toBe(30);
+    expect(computeSubTimelineFrame(40, {offsetFrames: 10, playbackRate: 0.5})).toBe(15);
+    expect(computeSubTimelineFrame(60, {offsetFrames: 10, loopFrames: 30})).toBe(20);
+    expect(computeSubTimelineFrame(5, {offsetFrames: 10, loopFrames: 30})).toBe(25);
+
+    const readings: Record<string, {frame: number; isStatic: boolean}> = {};
+    const FrameProbe: React.FC<{id: string}> = ({id}) => {
+      const frame = useSafeFrame();
+      const {isStatic} = useSafeVideoConfig();
+      readings[id] = {frame, isStatic};
+      return <span>{`${id}:${frame}`}</span>;
+    };
+
+    renderToStaticMarkup(
+      <StaticFrameProvider frame={60} fps={30}>
+        <FrameProbe id="root" />
+        <StaticFrameProvider offsetFrames={10} playbackRate={0.5}>
+          <FrameProbe id="slow" />
+          <StaticFrameProvider loopFrames={20}>
+            <FrameProbe id="nested-loop" />
+          </StaticFrameProvider>
+          {/* Explicit pinned frame (e.g. MotionBlurTrail ghost) must NOT be double-transformed */}
+          <StaticFrameProvider frame={12}>
+            <FrameProbe id="pinned-inner" />
+          </StaticFrameProvider>
+        </StaticFrameProvider>
+      </StaticFrameProvider>
+    );
+
+    expect(readings['root']).toEqual({frame: 60, isStatic: true});
+    expect(readings['slow']).toEqual({frame: 25, isStatic: true}); // (60 - 10) * 0.5
+    expect(readings['nested-loop']).toEqual({frame: 5, isStatic: true}); // 25 % 20
+    expect(readings['pinned-inner']).toEqual({frame: 12, isStatic: true});
+
+    // Inside a real Remotion <Thumbnail>, sub-timeline preserves isStatic: false while transforming frame
+    const RemotionSubScene: React.FC = () => (
+      <StaticFrameProvider offsetFrames={10} playbackRate={0.5}>
+        <FrameProbe id="remotion-sub" />
+      </StaticFrameProvider>
+    );
+    renderToStaticMarkup(
+      <Thumbnail
+        component={RemotionSubScene}
+        compositionWidth={640}
+        compositionHeight={360}
+        durationInFrames={120}
+        fps={30}
+        frameToDisplay={50}
+      />
+    );
+    expect(readings['remotion-sub']).toEqual({frame: 20, isStatic: false}); // (50 - 10) * 0.5
+  });
+});
+

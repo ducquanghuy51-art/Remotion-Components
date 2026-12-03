@@ -65,7 +65,7 @@ export const ITEM_SUBGROUP_ID_MAP: Record<string, string> = {
   'example-probability-statistics': 'examples-presentations',
   'example-definite-integral': 'examples-concepts',
 
-  // Core Primitives (22)
+  // Core Primitives (23)
   'core-theme-provider': 'core-foundation',
   'core-static-frame-provider': 'core-foundation',
   'core-render-capabilities-provider': 'core-foundation',
@@ -73,6 +73,7 @@ export const ITEM_SUBGROUP_ID_MAP: Record<string, string> = {
   'core-stage-layout': 'core-foundation',
   'core-safe-area-box': 'core-foundation',
   'core-latex': 'core-foundation',
+  'core-math-backend-provider': 'core-foundation',
   'core-use-motion-progress': 'core-foundation',
   'core-fade': 'core-motion',
   'core-spring-slide': 'core-motion',

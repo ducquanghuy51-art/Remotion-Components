@@ -61,7 +61,8 @@ const resolveTargetBox = (
   unit: 'px' | 'percent',
   anchor: 'center' | 'top-left',
   canvasWidth: number,
-  canvasHeight: number
+  canvasHeight: number,
+  defaultRectRadius: number
 ): ResolvedBox => {
   const w =
     unit === 'percent' ? (target.width / 100) * canvasWidth : target.width;
@@ -78,7 +79,7 @@ const resolveTargetBox = (
       ? Math.min(w, h) / 2
       : shape === 'circle'
         ? Math.max(w, h) / 2
-        : 16;
+        : defaultRectRadius;
 
   return {
     cx,
@@ -111,7 +112,7 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
   dimOpacity = 1,
   featherPx = 12,
   ringColor,
-  ringWidth = 2.5,
+  ringWidth,
   showRing = true,
   transitionFrames,
   transitionSec,
@@ -195,13 +196,16 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
   let activeBox: ResolvedBox;
   let fadeOpacity = 1;
 
+  const defaultRectRadius = theme.layout.radiusLg;
+
   if (isStatic && !hasExplicitFrame) {
     activeBox = resolveTargetBox(
       sortedTargets[sortedTargets.length - 1],
       unit,
       anchor,
       canvasWidth,
-      canvasHeight
+      canvasHeight,
+      defaultRectRadius
     );
   } else {
     if (localFrame < 0) {
@@ -239,7 +243,8 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
       unit,
       anchor,
       canvasWidth,
-      canvasHeight
+      canvasHeight,
+      defaultRectRadius
     );
 
     for (let i = 0; i < sortedTargets.length - 1; i++) {
@@ -252,7 +257,8 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
           unit,
           anchor,
           canvasWidth,
-          canvasHeight
+          canvasHeight,
+          defaultRectRadius
         );
       } else if (!capabilities.reducedMotion) {
         const transitionStart = Math.max(
@@ -267,8 +273,22 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
               : 1;
           const easedT = applyEasing(rawT, 'easeInOut');
           activeBox = interpolateBoxes(
-            resolveTargetBox(curr, unit, anchor, canvasWidth, canvasHeight),
-            resolveTargetBox(next, unit, anchor, canvasWidth, canvasHeight),
+            resolveTargetBox(
+              curr,
+              unit,
+              anchor,
+              canvasWidth,
+              canvasHeight,
+              defaultRectRadius
+            ),
+            resolveTargetBox(
+              next,
+              unit,
+              anchor,
+              canvasWidth,
+              canvasHeight,
+              defaultRectRadius
+            ),
             easedT
           );
           break;
@@ -287,6 +307,7 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
     dimColor ?? theme.effects?.spotlightBackdrop ?? 'rgba(2, 6, 23, 0.76)';
   const resolvedRingColor =
     ringColor ?? theme.effects?.spotlightRing ?? theme.colors.accent;
+  const resolvedRingWidth = ringWidth ?? theme.layout.strokeBase;
   const clampedIntensity = Math.max(0, Math.min(1, intensity));
 
   const xPos = activeBox.cx - activeBox.width / 2;
@@ -372,7 +393,7 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
             r={circleRadius}
             fill="none"
             stroke={resolvedRingColor}
-            strokeWidth={ringWidth}
+            strokeWidth={resolvedRingWidth}
             strokeOpacity={0.9 * clampedIntensity}
           />
         ) : (
@@ -385,7 +406,7 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
             ry={rectRadius}
             fill="none"
             stroke={resolvedRingColor}
-            strokeWidth={ringWidth}
+            strokeWidth={resolvedRingWidth}
             strokeOpacity={0.9 * clampedIntensity}
           />
         ))}

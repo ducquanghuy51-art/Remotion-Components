@@ -15,7 +15,9 @@ src/libs/core/
 ├── colorUtils.ts                      # parseHexRgb, parseRgbColor, toRgba, lerpRgbColor, isBrightColor, getRelativeLuminance, getContrastRatio, pickReadableTextColor
 ├── useSvgId.ts                        # Selector-safe SVG <defs> ID hook
 ├── katex.css                          # Explicit stylesheet entry (@lib/core/katex.css)
-├── Latex.tsx                          # Render công thức & ký hiệu chuẩn LaTeX qua KaTeX (<Latex>, <SvgLatex>)
+├── MathBackendContext.tsx             # MathBackendProvider, useMathBackend, KATEX_DOM_BACKEND, MathRenderBackend
+├── Latex.tsx                          # Render công thức chuẩn LaTeX (<Latex>, <SvgLatex>, colorizeLatex, spokenLabel, pure-SVG backend)
+├── fonts.ts                           # waitForCoreFonts, getThemeFontSpecs, useWaitForCoreFonts (headless FOUT guard)
 ├── Fade.tsx                           # Hiệu ứng mờ dần vào/ra theo frame hoặc giây tương đối
 ├── SpringSlide.tsx                    # Trượt + nảy bằng spring(), tôn trọng reducedMotion
 ├── ClipWipe.tsx                       # Quét hiện nội dung theo hướng (ltr/rtl/ttb/btt)
@@ -82,4 +84,11 @@ src/libs/core/
 - **`StageLayout` & `useStageContext()`**: Cung cấp ngữ cảnh kích thước, `orientation` (`landscape | portrait | square`), `scaleFrom1080p`, chuẩn tầng `STAGE_Z_LAYERS`, và `safeInsets` cho `'none' | 'broadcast-action' | 'broadcast-title' | 'social-vertical'` kèm `showSafeGuides`.
 - **`SafeAreaBox`**: Bọc nội dung tiền cảnh để tránh mép cắt TV/giao diện Shorts/TikTok/Reels.
 - **`SeedProvider` & `useDeterministicSeed()`**: Phân tách seed tự động theo phân cấp cây React khi nhiều `ParticleField`, `AuroraMeshBackdrop`, `FilmGrainOverlay`, hoặc `HighlighterSweep` dùng chung trang.
+
+### 7. `MathBackendProvider`, `colorizeLatex`, `waitForCoreFonts` & Sub-Timeline (`Giai đoạn F3`)
+- **`colorizeLatex(latex, tokenColors, theme)` & `colorMap`**: Tô màu từng hạng tử trong công thức đồng bộ với `theme.colors.seriesPalette` qua `\textcolor` (an toàn `trust: false`).
+- **`MathBackendProvider` & `MathRenderBackend`**: Giao diện trừu tượng mặc định dùng `KATEX_DOM_BACKEND` và hỗ trợ backend vector thuần (`supportsPureSvg: true`) giúp `<SvgLatex>` xuất SVG không cần `<foreignObject>`.
+- **`waitForCoreFonts()` & `useWaitForCoreFonts()`**: Đảm bảo sẵn sàng font KaTeX + tiếng Việt trên Linux headless / Lambda để không xảy ra FOUT ở frame đầu tiên.
+- **`StaticFrameProvider` Sub-Timeline (`offsetFrames`, `playbackRate`, `loopFrames`)**: Hỗ trợ dịch thời gian, tua chậm/nhanh và lặp vòng cục bộ trong cả React tĩnh lẫn Remotion `<Player>`.
+
 

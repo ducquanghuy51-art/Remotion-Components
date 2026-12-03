@@ -4,6 +4,15 @@ import {
   useRemotionVideoConfig,
 } from './timeline/remotionBridge';
 
+export interface SubTimelineTransform {
+  /** Frame offset subtracted from the parent frame before scaling (default: 0). */
+  offsetFrames?: number;
+  /** Playback speed multiplier applied to the shifted frame (e.g. 0.5 for half-speed, 2 for double-speed; default: 1). */
+  playbackRate?: number;
+  /** Optional positive loop length in frames; wraps local frames cyclically into `[0, loopFrames)`. */
+  loopFrames?: number;
+}
+
 export interface StaticFrameContextValue {
   frame?: number;
   defaultFrame: number;
@@ -11,9 +20,11 @@ export interface StaticFrameContextValue {
   width: number;
   height: number;
   durationInFrames: number;
+  /** Optional chained sub-timeline transform applied to the active base frame (Remotion or parent static). */
+  transformFrame?: (rawFrame: number) => number;
 }
 
-export interface StaticFrameProviderProps {
+export interface StaticFrameProviderProps extends SubTimelineTransform {
   children: React.ReactNode;
   /**
    * Explicit frame to pin animations to. When set, overrides the Remotion timeline
@@ -66,13 +77,41 @@ export interface ResolveTimingFramesOptions {
 
 export const DEFAULT_STATIC_FRAME = 120;
 
-export const DEFAULT_STATIC_VIDEO_CONFIG: Omit<StaticFrameContextValue, 'frame'> = {
+export const DEFAULT_STATIC_VIDEO_CONFIG: Omit<
+  StaticFrameContextValue,
+  'frame' | 'transformFrame'
+> = {
   defaultFrame: DEFAULT_STATIC_FRAME,
   fps: 30,
   width: 1920,
   height: 1080,
   durationInFrames: 180,
 };
+
+/**
+ * Pure closed-form sub-timeline frame mapper supporting `offsetFrames`, `playbackRate`,
+ * and cyclic `loopFrames` without depending on Remotion `<Sequence>`.
+ */
+export function computeSubTimelineFrame(
+  baseFrame: number,
+  {offsetFrames = 0, playbackRate = 1, loopFrames}: SubTimelineTransform
+): number {
+  const safeBase = Number.isFinite(baseFrame) ? baseFrame : 0;
+  const safeOffset = Number.isFinite(offsetFrames) ? offsetFrames : 0;
+  const safeRate = Number.isFinite(playbackRate) ? playbackRate : 1;
+  const scaled = (safeBase - safeOffset) * safeRate;
+
+  if (
+    typeof loopFrames === 'number' &&
+    Number.isFinite(loopFrames) &&
+    loopFrames > 0
+  ) {
+    const wrapped = ((scaled % loopFrames) + loopFrames) % loopFrames;
+    return Object.is(wrapped, -0) ? 0 : wrapped;
+  }
+
+  return Math.max(0, scaled);
+}
 
 const StaticFrameContext = createContext<StaticFrameContextValue | null>(null);
 
@@ -84,12 +123,60 @@ export const StaticFrameProvider: React.FC<StaticFrameProviderProps> = ({
   width,
   height,
   durationInFrames,
+  offsetFrames,
+  playbackRate,
+  loopFrames,
 }) => {
   const parent = useContext(StaticFrameContext);
 
-  const value = useMemo<StaticFrameContextValue>(
-    () => ({
-      frame: frame ?? parent?.frame,
+  const hasLocalTransform =
+    offsetFrames !== undefined ||
+    playbackRate !== undefined ||
+    loopFrames !== undefined;
+
+  const value = useMemo<StaticFrameContextValue>(() => {
+    const applyLocal = (raw: number) =>
+      computeSubTimelineFrame(raw, {offsetFrames, playbackRate, loopFrames});
+
+    // When an explicit `frame` is pinned on this provider (e.g. MotionBlurTrail ghosts),
+    // start a fresh pinned timeline without re-applying parent sub-timeline transforms.
+    if (frame !== undefined) {
+      const resolvedFrame = hasLocalTransform ? applyLocal(frame) : frame;
+      return {
+        frame: resolvedFrame,
+        defaultFrame: defaultFrame ?? parent?.defaultFrame ?? DEFAULT_STATIC_FRAME,
+        fps: fps ?? parent?.fps ?? DEFAULT_STATIC_VIDEO_CONFIG.fps,
+        width: width ?? parent?.width ?? DEFAULT_STATIC_VIDEO_CONFIG.width,
+        height: height ?? parent?.height ?? DEFAULT_STATIC_VIDEO_CONFIG.height,
+        durationInFrames:
+          durationInFrames ??
+          parent?.durationInFrames ??
+          DEFAULT_STATIC_VIDEO_CONFIG.durationInFrames,
+        transformFrame: undefined,
+      };
+    }
+
+    // Inherit parent pinned frame if present, applying any local sub-timeline transform on top
+    const inheritedFrame =
+      parent?.frame !== undefined
+        ? hasLocalTransform
+          ? applyLocal(parent.frame)
+          : parent.frame
+        : undefined;
+
+    // Compose live/default frame transform chain when no explicit frame is pinned
+    const parentTransform = parent?.transformFrame;
+    const composedTransform =
+      inheritedFrame !== undefined
+        ? undefined
+        : hasLocalTransform
+          ? parentTransform
+            ? (raw: number) => applyLocal(parentTransform(raw))
+            : applyLocal
+          : parentTransform;
+
+    return {
+      frame: inheritedFrame,
       defaultFrame: defaultFrame ?? parent?.defaultFrame ?? DEFAULT_STATIC_FRAME,
       fps: fps ?? parent?.fps ?? DEFAULT_STATIC_VIDEO_CONFIG.fps,
       width: width ?? parent?.width ?? DEFAULT_STATIC_VIDEO_CONFIG.width,
@@ -98,11 +185,27 @@ export const StaticFrameProvider: React.FC<StaticFrameProviderProps> = ({
         durationInFrames ??
         parent?.durationInFrames ??
         DEFAULT_STATIC_VIDEO_CONFIG.durationInFrames,
-    }),
-    [parent, frame, defaultFrame, fps, width, height, durationInFrames]
-  );
+      transformFrame: composedTransform,
+    };
+  }, [
+    parent,
+    frame,
+    defaultFrame,
+    fps,
+    width,
+    height,
+    durationInFrames,
+    hasLocalTransform,
+    offsetFrames,
+    playbackRate,
+    loopFrames,
+  ]);
 
-  return <StaticFrameContext.Provider value={value}>{children}</StaticFrameContext.Provider>;
+  return (
+    <StaticFrameContext.Provider value={value}>
+      {children}
+    </StaticFrameContext.Provider>
+  );
 };
 
 /**
@@ -133,7 +236,8 @@ export function resolveTimingFrames({
 /**
  * Safe drop-in replacement for Remotion's `useCurrentFrame()`.
  * Tracks the active Remotion timeline inside `<Composition>` / `<Player>`,
- * and safely falls back to `StaticFrameProvider` or a settled frame outside Remotion.
+ * applies any enclosing `StaticFrameProvider` sub-timeline transforms (`offsetFrames`,
+ * `playbackRate`, `loopFrames`), and safely falls back outside Remotion.
  */
 export function useSafeFrame(fallbackFrame?: number): number {
   const staticCtx = useContext(StaticFrameContext);
@@ -144,10 +248,16 @@ export function useSafeFrame(fallbackFrame?: number): number {
   }
 
   if (remotionSnapshot.isRemotionActive && remotionSnapshot.frame !== null) {
-    return remotionSnapshot.frame;
+    return staticCtx?.transformFrame
+      ? staticCtx.transformFrame(remotionSnapshot.frame)
+      : remotionSnapshot.frame;
   }
 
-  return fallbackFrame ?? staticCtx?.defaultFrame ?? DEFAULT_STATIC_FRAME;
+  const baseFallback =
+    fallbackFrame ?? staticCtx?.defaultFrame ?? DEFAULT_STATIC_FRAME;
+  return staticCtx?.transformFrame
+    ? staticCtx.transformFrame(baseFallback)
+    : baseFallback;
 }
 
 /**

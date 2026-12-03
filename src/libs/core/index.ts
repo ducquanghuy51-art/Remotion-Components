@@ -31,6 +31,7 @@ export {
   useSafeVideoConfig,
   useSafeTime,
   resolveTimingFrames,
+  computeSubTimelineFrame,
   DEFAULT_STATIC_FRAME,
   DEFAULT_STATIC_VIDEO_CONFIG,
   useMotionProgress,
@@ -40,6 +41,7 @@ export {
 export type {
   StaticFrameProviderProps,
   StaticFrameContextValue,
+  SubTimelineTransform,
   SafeVideoConfig,
   SafeTimeInfo,
   ResolveTimingFramesOptions,
@@ -151,8 +153,38 @@ export type {
 } from './StageLayout';
 export {SafeAreaBox} from './SafeAreaBox';
 export type {SafeAreaBoxProps} from './SafeAreaBox';
-export {Latex, SvgLatex} from './Latex';
-export type {LatexProps, SvgLatexProps} from './Latex';
+export {Latex, SvgLatex, colorizeLatex} from './Latex';
+export type {
+  LatexProps,
+  SvgLatexProps,
+  LatexColorMap,
+  LatexColorValue,
+} from './Latex';
+export {
+  MathBackendProvider,
+  useMathBackend,
+  KATEX_DOM_BACKEND,
+} from './MathBackendContext';
+export type {
+  MathBackendProviderProps,
+  MathRenderBackend,
+  MathRenderRequest,
+  MathRenderOutput,
+} from './MathBackendContext';
+export {
+  DEFAULT_KATEX_FONT_SPECS,
+  extractPrimaryFontFamily,
+  getThemeFontSpecs,
+  waitForCoreFonts,
+  useWaitForCoreFonts,
+} from './fonts';
+export type {
+  CoreFontSpec,
+  FontFaceSetLike,
+  WaitForCoreFontsOptions,
+  UseWaitForCoreFontsOptions,
+  CoreFontsReadinessResult,
+} from './fonts';
 export {useSvgId} from './useSvgId';
 export {
   parseHexRgb,

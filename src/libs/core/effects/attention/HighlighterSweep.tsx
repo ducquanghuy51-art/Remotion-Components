@@ -29,7 +29,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
   children,
   variant = 'underline',
   color,
-  strokeWidth = 4,
+  strokeWidth,
   organicRoughness = 0.35,
   padding = 6,
   delayFrames,
@@ -94,7 +94,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
             position: 'absolute',
             inset: `${Math.round(-padding * 0.25)}px 0px`,
             backgroundColor: markerBg,
-            borderRadius: 6,
+            borderRadius: theme.layout.radiusSm,
             transform: `rotate(${tiltDeg}deg)`,
             clipPath: `inset(0% ${hiddenRightPct}% 0% 0%)`,
             opacity: clampedIntensity,
@@ -110,6 +110,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
 
   const strokeColor =
     color ?? theme.effects?.highlightStroke ?? theme.colors.warning;
+  const resolvedStrokeWidth = strokeWidth ?? theme.layout.strokeBold;
 
   const underlinePath = `M 2 ${(94 + j1 * 0.4).toFixed(2)} Q 50 ${(88 + j2).toFixed(2)} 98 ${(93 + j3 * 0.4).toFixed(2)}`;
   const doubleLine1 = `M 2 ${(89 + j1 * 0.3).toFixed(2)} Q 50 ${(85 + j2 * 0.5).toFixed(2)} 98 ${(88 + j3 * 0.3).toFixed(2)}`;
@@ -157,7 +158,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
             d={underlinePath}
             fill="none"
             stroke={strokeColor}
-            strokeWidth={strokeWidth}
+            strokeWidth={resolvedStrokeWidth}
             strokeLinecap="round"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
@@ -174,7 +175,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
               d={doubleLine1}
               fill="none"
               stroke={strokeColor}
-              strokeWidth={Math.max(2, strokeWidth * 0.8)}
+              strokeWidth={Math.max(2, resolvedStrokeWidth * 0.8)}
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
               pathLength={1}
@@ -186,7 +187,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
               d={doubleLine2}
               fill="none"
               stroke={strokeColor}
-              strokeWidth={Math.max(2, strokeWidth * 0.8)}
+              strokeWidth={Math.max(2, resolvedStrokeWidth * 0.8)}
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
               pathLength={1}
@@ -202,7 +203,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
             d={circlePath}
             fill="none"
             stroke={strokeColor}
-            strokeWidth={strokeWidth}
+            strokeWidth={resolvedStrokeWidth}
             strokeLinecap="round"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
@@ -219,7 +220,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
               d={bracketLeft}
               fill="none"
               stroke={strokeColor}
-              strokeWidth={strokeWidth}
+              strokeWidth={resolvedStrokeWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
@@ -232,7 +233,7 @@ export const HighlighterSweep: React.FC<HighlighterSweepProps> = ({
               d={bracketRight}
               fill="none"
               stroke={strokeColor}
-              strokeWidth={strokeWidth}
+              strokeWidth={resolvedStrokeWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
