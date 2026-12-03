@@ -8,3 +8,63 @@ export {PieDonutChart} from './PieDonutChart';
 export type {PieDonutChartProps, PieSlice} from './PieDonutChart';
 export {ComparisonMatrix} from './ComparisonMatrix';
 export type {ComparisonMatrixProps, ComparisonItem} from './ComparisonMatrix';
+export {HistogramChart} from './HistogramChart';
+export type {HistogramChartProps, HistogramMetric} from './HistogramChart';
+export {BoxPlotChart} from './BoxPlotChart';
+export type {
+  BoxPlotChartProps,
+  BoxPlotGroup,
+  BoxPlotStatsInput,
+  BoxPlotReferenceLine,
+} from './BoxPlotChart';
+export {ScatterRegressionChart} from './ScatterRegressionChart';
+export type {
+  ScatterRegressionChartProps,
+  ScatterPoint,
+  ScatterSeries,
+  RegressionType,
+} from './ScatterRegressionChart';
+export {TraceTruthTable} from './TraceTruthTable';
+export type {
+  TraceTruthTableProps,
+  TraceTableColumn,
+  TraceTableRow,
+  TraceColumnGroup,
+  TraceCellState,
+} from './TraceTruthTable';
+export {HeatmapMatrix} from './HeatmapMatrix';
+export type {
+  HeatmapMatrixProps,
+  HeatmapColorScale,
+  HeatmapAxisItem,
+  HeatmapHighlightCell,
+} from './HeatmapMatrix';
+export {ComboChart} from './ComboChart';
+export type {
+  ComboChartProps,
+  ComboBarSeries,
+  ComboLineSeries,
+  ComboAxisConfig,
+} from './ComboChart';
+export {RadarChart} from './RadarChart';
+export type {
+  RadarChartProps,
+  RadarAxis,
+  RadarSeries,
+} from './RadarChart';
+export {WaterfallChart} from './WaterfallChart';
+export type {
+  WaterfallChartProps,
+  WaterfallItem,
+  WaterfallItemKind,
+} from './WaterfallChart';
+export {FunnelChart} from './FunnelChart';
+export type {
+  FunnelChartProps,
+  FunnelStage,
+} from './FunnelChart';
+export {KpiStatCard} from './KpiStatCard';
+export type {KpiStatCardProps} from './KpiStatCard';
+
+
+

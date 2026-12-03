@@ -4,10 +4,15 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {describe, expect, it} from 'vitest';
 import {
+  binNumericValues,
   buildSpringCoilPath,
   clipLineToBox,
   clipPolygonHalfPlane,
   ClipWipe,
+  computeHistogramBins,
+  computeLinearRegression,
+  computeQuadraticRegression,
+  computeQuartiles,
   DARK_THEME,
   Fade,
   generatePolygonVertices,
@@ -96,29 +101,61 @@ import {
 import {
   BeakerVessel,
   BohrAtom,
+  CrystalLattice3D,
   ElectrochemicalCell,
   EnergyProfile,
+  EquilibriumShiftLab,
+  HessCycleDiagram,
+  LabApparatus,
   MoleculeDiagram,
   OrbitalDiagram,
   OrganicStructureBuilder,
   PeriodicTableHighlight,
+  PhaseDiagramPT,
   ReactionEquation,
+  ReactionKineticsView,
+  SpectrumAnalyzer,
   TitrationBench,
 } from '@lib/chemistry';
 import {
   BarChart,
+  BoxPlotChart,
+  ComboChart,
   ComparisonMatrix,
   DataTable,
+  FunnelChart,
+  HeatmapMatrix,
+  HistogramChart,
+  KpiStatCard,
   LineChart,
   PieDonutChart,
+  RadarChart,
+  ScatterRegressionChart,
+  TraceTruthTable,
+  WaterfallChart,
 } from '@lib/charts';
 import {
   CodeAnnotation,
   CodeDiff,
   CodeReveal,
+  CodeStepPlayer,
   CodeToken,
   CodeWindow,
+  ExecutionWatchPanel,
+  FileTreeExplorer,
+  HttpApiPlayground,
+  inferCodeLanguage,
   LineHighlighter,
+  NotebookCodeCell,
+  PseudocodeBlock,
+  sliceTokensToLength,
+  TerminalConsole,
+  tokenizeCodeLine,
+  tokenizeCpp,
+  tokenizeHtml,
+  tokenizeJsTs,
+  tokenizePython,
+  tokenizeSql,
 } from '@lib/code';
 
 const DOMAIN_LIBS = ['general', 'math', 'physics', 'chemistry', 'charts', 'code'] as const;
@@ -183,6 +220,82 @@ const renderFullShowcaseTree = () => (
         highlightColumn={1}
         items={[{feature: 'Deterministic', values: [false, true]}]}
       />
+
+      <HistogramChart
+        showPolygon
+        showOgive
+        bins={[
+          {from: 0, to: 5, count: 4},
+          {from: 5, to: 10, count: 8},
+        ]}
+      />
+
+      <BoxPlotChart
+        groups={[{id: 'g1', label: 'Class A', values: [4, 5, 6, 7, 8, 9, 15]}]}
+        showIqrBracket
+      />
+
+      <ScatterRegressionChart
+        regression="linear"
+        points={[
+          {x: 1, y: 2, xErr: 0.1, yErr: 0.2},
+          {x: 2, y: 4.1, xErr: 0.1, yErr: 0.2},
+          {x: 3, y: 5.9, xErr: 0.1, yErr: 0.2},
+        ]}
+      />
+
+      <TraceTruthTable
+        mode="trace"
+        columns={[
+          {key: 'i', label: 'i', role: 'pointer'},
+          {key: 's', label: 'sum', role: 'state'},
+        ]}
+        rows={[
+          {stepLabel: '1', values: {i: 0, s: 1}, cellStates: {i: 'read', s: 'write'}},
+        ]}
+      />
+
+      <HeatmapMatrix
+        rowLabels={['A', 'B']}
+        colLabels={['A', 'B']}
+        colorScale="confusion"
+        values={[
+          [10, 1],
+          [2, 12],
+        ]}
+      />
+
+      <ComboChart
+        categories={['T1', 'T2', 'T3']}
+        barSeries={[{id: 'b', label: 'Rain', values: [20, 80, 50]}]}
+        lineSeries={[{id: 'l', label: 'Temp', values: [18, 28, 24], smooth: true}]}
+      />
+
+      <RadarChart
+        axes={[
+          {key: 'a', label: 'A'},
+          {key: 'b', label: 'B'},
+          {key: 'c', label: 'C'},
+        ]}
+        series={[{id: 's1', label: 'S1', values: [70, 85, 60]}]}
+      />
+
+      <WaterfallChart
+        items={[
+          {id: 's', label: 'Start', value: 100, kind: 'start'},
+          {id: 'd1', label: '+25', value: 25, kind: 'delta'},
+          {id: 't', label: 'Total', kind: 'total'},
+        ]}
+      />
+
+      <FunnelChart
+        stages={[
+          {id: 'a', label: 'Top', value: 1000},
+          {id: 'b', label: 'Mid', value: 450},
+        ]}
+      />
+
+      <KpiStatCard label="Revenue" value={125} suffix="B" delta={12.5} sparkline={[80, 95, 110, 125]} />
 
       <LowerThird heading="Section 1" subheading="Overview" />
       <StepBadge step={1} label="Setup" description="Verify step badge" />
@@ -400,6 +513,16 @@ const renderFullShowcaseTree = () => (
       <PeriodicTableHighlight />
       <TitrationBench />
       <ElectrochemicalCell />
+      <PhaseDiagramPT />
+      <ReactionKineticsView />
+      <EquilibriumShiftLab />
+      <SpectrumAnalyzer
+        mode="atomic-line"
+        peaks={[{position: 656.3, intensity: 95, labelLatex: 'H_\\alpha'}]}
+      />
+      <CrystalLattice3D latticeType="fcc" />
+      <HessCycleDiagram />
+      <LabApparatus preset="distillation" />
 
       <CodeWindow filename="script.py" languageLabel="Python">
         <CodeReveal lines={['def area(x):', '  return x ** 3 / 3']} />
@@ -1196,4 +1319,809 @@ describe('P1 Vietnamese THPT & HSG Chemistry Contracts', () => {
     }
   });
 });
+
+describe('P2 Vietnamese THPT & HSG Chemistry Contracts', () => {
+  it('renders PhaseDiagramPT, ReactionKineticsView, EquilibriumShiftLab, and all SpectrumAnalyzer modes cleanly at frame 0 and 120', () => {
+    for (const frame of [0, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={LIGHT_THEME}>
+            <PhaseDiagramPT
+              substance="H2O"
+              showRegions
+              showSpecialPoints
+              stateTrajectory={[
+                {p: 0.004, t: 260, label: 'A'},
+                {p: 1.0, t: 273, label: 'B'},
+                {p: 1.0, t: 373, label: 'C'},
+              ]}
+              animateTracer
+            />
+            <PhaseDiagramPT substance="CO2" />
+            <ReactionKineticsView
+              temperatureK={480}
+              compareTemperatureK={300}
+              activationEnergyKJ={50}
+              catalystActivationKJ={36}
+            />
+            <EquilibriumShiftLab disturbance="increase-pressure" />
+            <EquilibriumShiftLab disturbance="increase-temp" enthalpySign="exothermic" />
+            <EquilibriumShiftLab disturbance="catalyst" />
+            <SpectrumAnalyzer
+              mode="ir"
+              peaks={[
+                {position: 3340, intensity: 78, width: 240, labelLatex: '\\text{O-H}'},
+                {position: 1715, intensity: 88, width: 45, labelLatex: '\\text{C=O}'},
+              ]}
+            />
+            <SpectrumAnalyzer
+              mode="ms"
+              molecularIonMz={60}
+              peaks={[
+                {position: 15, intensity: 28},
+                {position: 43, intensity: 100, labelLatex: '43'},
+                {position: 60, intensity: 45, labelLatex: 'M^+ = 60'},
+              ]}
+            />
+            <SpectrumAnalyzer
+              mode="atomic-line"
+              lineKind="emission"
+              peaks={[
+                {position: 656.3, intensity: 95, labelLatex: 'H_\\alpha'},
+                {position: 486.1, intensity: 78, labelLatex: 'H_\\beta'},
+              ]}
+            />
+            <SpectrumAnalyzer
+              mode="atomic-line"
+              lineKind="absorption"
+              peaks={[{position: 589.0, intensity: 90, labelLatex: 'Na_D'}]}
+            />
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('Pressure-temperature phase diagram');
+      expect(html).toContain('Reaction kinetics collision chamber and Maxwell-Boltzmann distribution');
+      expect(html).toContain('Le Chatelier chemical equilibrium shift concentration lab');
+      expect(html).toContain('Infrared spectroscopy analyzer');
+      expect(html).toContain('Mass spectrometry analyzer');
+      expect(html).toContain('Atomic optical line spectrum analyzer');
+    }
+  });
+});
+
+describe('P3 Vietnamese HSG VChO & Solid-State Chemistry Contracts', () => {
+  it('renders CrystalLattice3D presets, HessCycleDiagram variants, and LabApparatus presets cleanly at frame 0 and 120', () => {
+    for (const frame of [0, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={LIGHT_THEME}>
+            <CrystalLattice3D latticeType="sc" atomRadiiMode="space-filling" />
+            <CrystalLattice3D latticeType="bcc" highlightUnitSlice />
+            <CrystalLattice3D latticeType="fcc" highlightUnitSlice />
+            <CrystalLattice3D latticeType="nacl" highlightUnitSlice />
+            <CrystalLattice3D latticeType="diamond" highlightUnitSlice />
+            <HessCycleDiagram variant="hess" />
+            <HessCycleDiagram variant="born-haber" highlightRoute="auto" />
+            <LabApparatus preset="distillation" />
+            <LabApparatus preset="separatory-extraction" />
+            <LabApparatus preset="gas-collection" collectionMethod="water-displacement" />
+            <LabApparatus preset="gas-collection" collectionMethod="upward-air" />
+            <LabApparatus preset="gas-collection" collectionMethod="downward-air" />
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('3D crystal unit cell lattice visualization');
+      expect(html).toContain('Thermochemical Hess and Born-Haber cycle diagram');
+      expect(html).toContain('Modular laboratory chemistry apparatus');
+    }
+  });
+});
+
+describe('P1 STEM Charts & Tables Contracts', () => {
+  it('computes histogram bins, quartiles/outliers, linear regression, and quadratic regression accurately', () => {
+    const bins = computeHistogramBins([
+      {from: 0, to: 5, count: 4},
+      {from: 5, to: 15, count: 6},
+    ]);
+    expect(bins.length).toBe(2);
+    expect(bins[0].relativeFrequency).toBeCloseTo(0.4, 5);
+    expect(bins[1].density).toBeCloseTo(0.6, 5);
+    expect(bins[1].cumulativeCount).toBe(10);
+
+    const autoBins = binNumericValues([1, 2, 3, 4, 5, 6], {min: 0, max: 6, step: 2});
+    expect(autoBins.map((b) => b.count)).toEqual([1, 2, 3]);
+
+    const q = computeQuartiles([2, 4, 5, 6, 7, 8, 9, 25]);
+    expect(q.median).toBeCloseTo(6.5, 5);
+    expect(q.q1).toBeCloseTo(4.5, 5);
+    expect(q.q3).toBeCloseTo(8.5, 5);
+    expect(q.iqr).toBeCloseTo(4, 5);
+    expect(q.outliers).toEqual([25]);
+
+    const lin = computeLinearRegression([
+      {x: 1, y: 3},
+      {x: 2, y: 5},
+      {x: 3, y: 7},
+    ]);
+    expect(lin.slope).toBeCloseTo(2, 5);
+    expect(lin.intercept).toBeCloseTo(1, 5);
+    expect(lin.r2).toBeCloseTo(1, 5);
+
+    const quad = computeQuadraticRegression([
+      {x: 0, y: 1},
+      {x: 1, y: 2},
+      {x: 2, y: 5},
+      {x: 3, y: 10},
+    ]);
+    expect(quad.a).toBeCloseTo(1, 4);
+    expect(quad.b).toBeCloseTo(0, 4);
+    expect(quad.c).toBeCloseTo(1, 4);
+    expect(quad.r2).toBeCloseTo(1, 4);
+  });
+
+  it('renders HistogramChart, BoxPlotChart, ScatterRegressionChart, and TraceTruthTable (both modes) cleanly at frame 0 and 120', () => {
+    for (const frame of [0, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={LIGHT_THEME}>
+            <HistogramChart
+              title="Histogram"
+              showPolygon
+              showOgive
+              bins={[
+                {from: 0, to: 2, count: 4},
+                {from: 2, to: 6, count: 8},
+              ]}
+            />
+            <HistogramChart values={[1, 2, 3, 4, 5, 6, 7, 8]} intervalNotation />
+            <BoxPlotChart
+              orientation="vertical"
+              showIqrBracket
+              referenceLine={{value: 5, label: 'Target'}}
+              groups={[
+                {id: 'a', label: 'A', values: [2, 4, 5, 6, 7, 8, 20]},
+                {id: 'b', label: 'B', stats: {min: 3, q1: 4.5, median: 6, q3: 7.5, max: 9}},
+              ]}
+            />
+            <BoxPlotChart
+              orientation="horizontal"
+              groups={[{id: 'h', labelLatex: 'X_1', values: [1, 2, 3, 4, 5]}]}
+            />
+            <ScatterRegressionChart
+              regression="quadratic"
+              showResiduals
+              showConfidenceBand
+              xLabelLatex="x"
+              yLabelLatex="y"
+              points={[
+                {x: 0, y: 1.1, xErr: 0.1, yErr: 0.2},
+                {x: 1, y: 2.0, xErr: 0.1, yErr: 0.2},
+                {x: 2, y: 4.9, xErr: 0.1, yErr: 0.2},
+                {x: 3, y: 10.1, xErr: 0.1, yErr: 0.2},
+              ]}
+            />
+            <ScatterRegressionChart
+              series={[
+                {
+                  id: 'exp',
+                  label: 'Decay',
+                  regression: 'exponential',
+                  points: [
+                    {x: 0, y: 10},
+                    {x: 1, y: 5},
+                    {x: 2, y: 2.5},
+                  ],
+                },
+              ]}
+            />
+            <TraceTruthTable
+              mode="trace"
+              title="Binary Search Trace"
+              columns={[
+                {key: 'low', label: 'low', role: 'pointer'},
+                {key: 'mid', label: 'mid', role: 'pointer'},
+              ]}
+              rows={[
+                {
+                  stepLabel: 'S1',
+                  values: {low: 0, mid: 3},
+                  cellStates: {mid: 'write'},
+                  note: 'Update mid',
+                },
+              ]}
+            />
+            <TraceTruthTable
+              mode="truth"
+              title="XOR Gate Truth Table"
+              columnGroups={[
+                {label: 'Inputs', colSpan: 2, accent: 'input'},
+                {label: 'Output', colSpan: 1, accent: 'output'},
+              ]}
+              columns={[
+                {key: 'a', label: 'A', role: 'input'},
+                {key: 'b', label: 'B', role: 'input'},
+                {key: 'out', label: <Latex latex="A \oplus B" fontSize={18} />, role: 'output'},
+              ]}
+              rows={[
+                {values: {a: 0, b: 0, out: 0}},
+                {values: {a: 0, b: 1, out: 1}, rowState: 'match'},
+              ]}
+            />
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('Grouped frequency histogram chart');
+      expect(html).toContain('Box and whisker quartile distribution chart');
+      expect(html).toContain('Experimental scatter and regression chart');
+      expect(html).toContain('Algorithm execution trace table');
+      expect(html).toContain('Logic truth table');
+    }
+  });
+});
+
+describe('P2 Multidimensional Charts Contracts', () => {
+  it('renders HeatmapMatrix scales, ComboChart dual-axis bars+lines, and RadarChart polygon/circle cleanly at frame 0 and 120', () => {
+    for (const frame of [0, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={LIGHT_THEME}>
+            <HeatmapMatrix
+              title="Confusion Matrix"
+              colorScale="confusion"
+              rowLabels={[{label: 'C0', labelLatex: 'C_0'}, 'C1']}
+              colLabels={[{label: 'C0', labelLatex: 'C_0'}, 'C1']}
+              values={[
+                [42, 3],
+                [1, 39],
+              ]}
+              highlightCells={[{row: 0, col: 0}]}
+            />
+            <HeatmapMatrix
+              colorScale="diverging"
+              rowLabels={['X', 'Y']}
+              colLabels={['X', 'Y']}
+              values={[
+                [1.0, -0.75],
+                [-0.75, null],
+              ]}
+              nullLabel="∞"
+            />
+            <ComboChart
+              title="Revenue & Growth"
+              categories={['Q1', 'Q2', 'Q3', 'Q4']}
+              leftAxis={{labelLatex: 'R\\;(\\text{B})'}}
+              rightAxis={{label: 'Growth', unit: '%'}}
+              barSeries={[
+                {id: 'r1', label: 'Product A', values: [12, 18, 22, 29]},
+                {id: 'r2', label: 'Product B', values: [8, 11, 14, 17]},
+              ]}
+              lineSeries={[
+                {id: 'g1', label: 'YoY', values: [8.5, 14.2, 12.1, 19.4], smooth: true},
+              ]}
+              showBarValues
+            />
+            <RadarChart
+              title="Model Benchmark"
+              gridShape="polygon"
+              showValues
+              axes={[
+                {key: 'a', label: 'Speed'},
+                {key: 'b', labelLatex: 'F_1'},
+                {key: 'c', label: 'RAM'},
+                {key: 'd', label: 'Latency'},
+              ]}
+              series={[
+                {id: 'm1', label: 'V1', values: {a: 80, b: 90, c: 70, d: 85}},
+                {id: 'm2', label: 'V2', values: [92, 84, 76, 88], dashed: true},
+              ]}
+            />
+            <RadarChart
+              gridShape="circle"
+              axes={[
+                {key: 'x', label: 'X'},
+                {key: 'y', label: 'Y'},
+                {key: 'z', label: 'Z'},
+              ]}
+              series={[{id: 'c1', label: 'CircleGrid', values: [50, 75, 90]}]}
+            />
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('2D heatmap and confusion matrix');
+      expect(html).toContain('Dual-axis combo bar and line chart');
+      expect(html).toContain('Multi-axis radar spider chart');
+    }
+  });
+});
+
+describe('P3 Financial & Infographic Charts Contracts', () => {
+  it('renders WaterfallChart, FunnelChart (both shapes), and KpiStatCard cleanly at frame 0 and 120', () => {
+    for (const frame of [0, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={LIGHT_THEME}>
+            <WaterfallChart
+              title="Profit Bridge"
+              yLabelLatex="\\Delta\\;(\\text{USD})"
+              items={[
+                {id: 'start', label: 'Base', value: 100, kind: 'start'},
+                {id: 'add', label: 'Sales', value: 40, kind: 'delta'},
+                {id: 'sub', label: 'Costs', value: -55, kind: 'delta'},
+                {id: 'net', labelLatex: '\\text{Net}', kind: 'total'},
+              ]}
+            />
+            <FunnelChart
+              title="Conversion Funnel"
+              shape="trapezoid"
+              stages={[
+                {id: 'v', label: 'Visits', value: 1000, sublabel: 'All users'},
+                {id: 's', label: 'Signups', value: 400},
+                {id: 'p', label: 'Paid', value: 120},
+              ]}
+            />
+            <FunnelChart
+              shape="bar-centered"
+              stages={[
+                {id: 'a', label: 'Step 1', value: 500},
+                {id: 'b', label: 'Step 2', value: 250},
+              ]}
+            />
+            <KpiStatCard
+              label="Latency"
+              badge="API"
+              value={38.5}
+              suffix=" ms"
+              decimalPlaces={1}
+              delta={-18.2}
+              deltaInvertColor
+              deltaLabel="vs baseline"
+              targetLabel="SLA < 50ms"
+              sparkline={[55, 50, 46, 41, 38.5]}
+            />
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('Cumulative waterfall bridge chart');
+      expect(html).toContain('Conversion funnel stage chart');
+      expect(html).toContain('Quantitative KPI stat card');
+    }
+  });
+});
+
+describe('P0 Code Walkthrough v2 & Multi-Language Contracts', () => {
+  it('tokenizes Python, C++, SQL, HTML, and JS URL strings accurately without comment bleed', () => {
+    const jsTokens = tokenizeJsTs('const url = "https://example.com"; // trailing', 'dark');
+    const urlTok = jsTokens.find((t) => t.text.includes('https://example.com'));
+    const commentTok = jsTokens.find((t) => t.text.includes('// trailing'));
+    expect(urlTok?.color).toBe('#86efac');
+    expect(commentTok?.color).toBe('#64748b');
+
+    const pyTokens = tokenizePython('def f(x): # compute', 'dark');
+    expect(pyTokens.find((t) => t.text === 'def')?.color).toBe('#38bdf8');
+    expect(pyTokens.find((t) => t.text === '# compute')?.color).toBe('#64748b');
+
+    const cppTokens = tokenizeCpp('#include <vector>', 'dark');
+    expect(cppTokens.find((t) => t.text.includes('#include'))?.color).toBe('#fb7185');
+    expect(cppTokens.find((t) => t.text === '<vector>')?.color).toBe('#86efac');
+
+    const sqlTokens = tokenizeSql('select COUNT(*) from users -- active', 'light');
+    expect(sqlTokens.find((t) => t.text === 'select')?.color).toBe('#0369a1');
+    expect(sqlTokens.find((t) => t.text === 'COUNT')?.color).toBe('#0f766e');
+    expect(sqlTokens.find((t) => t.text === '-- active')?.color).toBe('#94a3b8');
+
+    const htmlTokens = tokenizeHtml('<div class="card">Hi</div>', 'dark');
+    expect(htmlTokens.find((t) => t.text === '<div')?.color).toBe('#fb7185');
+    expect(htmlTokens.find((t) => t.text === 'class')?.color).toBe('#7dd3fc');
+
+    expect(inferCodeLanguage('solution.cpp')).toBe('cpp');
+    expect(inferCodeLanguage('queries.sql')).toBe('sql');
+    expect(inferCodeLanguage(undefined, 'Python 3.12')).toBe('python');
+    expect(tokenizeCodeLine('SELECT 1;', 'dark', 'sql')[0]?.color).toBe('#38bdf8');
+  });
+
+  it('preserves full-line token colors when slicing partial typewriter prefixes', () => {
+    const full = tokenizePython('print("Xin chao")', 'dark');
+    const partial = sliceTokensToLength(full, 10);
+    expect(partial.map((t) => t.text).join('')).toBe('print("Xin');
+    expect(partial[partial.length - 1]?.color).toBe('#86efac');
+  });
+
+  it('hides CodeReveal lines cleanly before delayFrames and supports revealGroups + indent guides', () => {
+    const lines = ['def f(n):', '    for i in range(n):', '        print(i)'];
+    const beforeHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={5} fps={30}>
+        <CodeWindow filename="test.py">
+          <CodeReveal lines={lines} delayFrames={20} showIndentGuides indentSize={4} />
+        </CodeWindow>
+      </StaticFrameProvider>
+    );
+    expect(beforeHtml).toContain('opacity:0');
+    expect(beforeHtml).not.toContain('opacity:1');
+
+    const groupedHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={25} fps={30}>
+        <CodeWindow filename="test.py">
+          <CodeReveal
+            lines={lines}
+            delayFrames={20}
+            framesPerStep={10}
+            revealGroups={[[1], [2, 3]]}
+            showIndentGuides
+            indentSize={4}
+          />
+        </CodeWindow>
+      </StaticFrameProvider>
+    );
+    expect(groupedHtml).toContain('left:0ch');
+  });
+
+  it('supports multi-step LineHighlighter, focusRanges, inlineHighlights, CodeAnnotation sides/braces, and Split CodeDiff at frames 0 and 120', () => {
+    const lines = [
+      'def solve(a):',
+      '    ans = 0',
+      '    for x in a:',
+      '        ans += x * x',
+      '    return ans',
+    ];
+
+    for (const frame of [0, 35, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={DARK_THEME}>
+            <CodeWindow
+              width={900}
+              showWindowControls
+              maxVisibleLines={4}
+              scrollToLine={4}
+              tabs={[
+                {id: 'a', filename: 'solve.py', languageLabel: 'Python', modified: true},
+                {id: 'b', filename: 'schema.sql', languageLabel: 'SQL'},
+              ]}
+              activeTabId="a"
+              footer={<span>O(n)</span>}
+            >
+              <LineHighlighter
+                lines={lines}
+                showIndentGuides
+                indentSize={4}
+                steps={[
+                  {range: [1, 2], startFrame: 0},
+                  {range: [3, 4], startFrame: 20, extraRanges: [[1, 1]], color: '#fbbf24'},
+                  {range: [5, 5], startFrame: 60, color: '#34d399'},
+                ]}
+                inlineHighlights={[{line: 4, match: 'x * x', color: '#fbbf24'}]}
+              />
+              <CodeAnnotation
+                targetRange={[3, 4]}
+                side="bottom"
+                maxWidth={420}
+                text="Vòng lặp cộng dồn bình phương"
+                latex="\\sum x^2"
+                delayFrames={6}
+              />
+              <CodeAnnotation
+                targetLine={2}
+                side="left"
+                text="Khởi tạo"
+                delayFrames={4}
+              />
+            </CodeWindow>
+
+            <CodeWindow filename="refactor.py" width={1280}>
+              <CodeDiff
+                layout="split"
+                rows={[
+                  {type: 'unchanged', text: 'def area(x):'},
+                  {type: 'removed', text: '    return x * x'},
+                  {type: 'added', text: '    return (x * x * x) / 3'},
+                ]}
+              />
+            </CodeWindow>
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('solve.py');
+      expect(html).toContain('schema.sql');
+      expect(html).toContain('Vòng lặp cộng dồn bình phương');
+      expect(html).toContain('Khởi tạo');
+      expect(html).toContain('grid-template-columns:minmax(0, 1fr) minmax(0, 1fr)');
+    }
+  });
+});
+
+describe('P1 Code Walkthrough Execution & Algorithm Visualization Contracts', () => {
+  it('renders TerminalConsole, PseudocodeBlock, and ExecutionWatchPanel deterministically at frames 0, 35, and 120', () => {
+    for (const frame of [0, 35, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={DARK_THEME}>
+            <TerminalConsole
+              title="Terminal — python3 solve.py"
+              shellLabel="Python 3.12"
+              maxVisibleLines={4}
+              lines={[
+                {kind: 'command', prompt: '$ ', text: 'python3 solve.py', startFrame: 0},
+                {kind: 'stdin', prompt: 'n = ', text: '29', startFrame: 15},
+                {kind: 'stdout', text: 'Checking...', startFrame: 25},
+                {kind: 'success', text: 'Prime', startFrame: 40},
+                {kind: 'stderr', text: 'Warning: demo error', startFrame: 60},
+              ]}
+              footer={<span>Exit 0</span>}
+            />
+
+            <PseudocodeBlock
+              algorithmNumber="Thuật toán 1"
+              title="Binary Search"
+              inputLatex="A[0..n-1], x"
+              outputLatex="k"
+              lines={[
+                'while $l \\le r$ do',
+                {text: 'Set $mid \\leftarrow \\lfloor (l+r)/2 \\rfloor$', indent: 1, commentLatex: 'O(\\log n)'},
+                {text: 'if $A[mid] = x$ then return $mid$', indent: 1},
+              ]}
+              steps={[
+                {range: [1, 1], startFrame: 0},
+                {range: [2, 3], startFrame: 30, color: '#fbbf24'},
+              ]}
+            />
+
+            <ExecutionWatchPanel
+              title="Trace"
+              snapshots={[
+                {
+                  startFrame: 0,
+                  line: 2,
+                  label: 'Init',
+                  variables: [
+                    {name: 'l', latexName: 'l', value: 0, type: 'int'},
+                    {name: 'r', latexName: 'r', value: 5, type: 'int'},
+                  ],
+                  arrayState: {
+                    name: 'a',
+                    values: [2, 5, 9, 13, 18, 24],
+                    pointers: [
+                      {name: 'l', index: 0},
+                      {name: 'r', index: 5},
+                    ],
+                  },
+                  callStack: [{fn: 'binary_search', args: 'a, 13', state: 'active'}],
+                },
+                {
+                  startFrame: 30,
+                  line: 4,
+                  label: 'Found',
+                  variables: [
+                    {name: 'l', latexName: 'l', value: 3, type: 'int'},
+                    {name: 'r', latexName: 'r', value: 5, type: 'int'},
+                  ],
+                  arrayState: {
+                    name: 'a',
+                    values: [2, 5, 9, 13, 18, 24],
+                    sortedIndices: [3],
+                    pointers: [
+                      {name: 'mid', index: 3, color: '#34d399'},
+                      {name: 'l', index: 3},
+                      {name: 'r', index: 5},
+                    ],
+                  },
+                  callStack: [
+                    {fn: 'binary_search', args: 'a, 13', state: 'returning', returnValue: 3},
+                  ],
+                },
+              ]}
+            />
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('Terminal console output');
+      expect(html).toContain('Binary Search');
+      expect(html).toContain('katex');
+      expect(html).toContain('Execution memory and call stack watch panel');
+      expect(html).toContain('binary_search(a, 13)');
+    }
+  });
+
+  it('renders TerminalConsole, PseudocodeBlock, and ExecutionWatchPanel cleanly in LIGHT_THEME outside Player', () => {
+    const html = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <TerminalConsole
+          lines={[{kind: 'command', text: 'echo ok'}, {kind: 'success', text: 'ok'}]}
+        />
+        <PseudocodeBlock lines={['return $x^2$']} />
+        <ExecutionWatchPanel
+          variables={[{name: 'x', value: 4}]}
+          arrayState={{values: [1, 4, 9], highlightedIndices: [1]}}
+          callStack={[{fn: 'sq', args: '2', state: 'returning', returnValue: 4}]}
+        />
+      </VideoThemeProvider>
+    );
+
+    expect(html).toContain('echo ok');
+    expect(html).toContain('katex');
+    expect(html).toContain('sq(2)');
+  });
+});
+
+describe('P2 Code Walkthrough IDE & Notebook Ecosystem Contracts', () => {
+  it('renders FileTreeExplorer with dynamic folder expansion, activeSteps, and status badges across frames', () => {
+    const nodes = [
+      {name: 'index.html', kind: 'file' as const, status: 'modified' as const},
+      {
+        name: 'scripts',
+        kind: 'folder' as const,
+        expandAtFrame: 20,
+        children: [{name: 'app.js', kind: 'file' as const, status: 'added' as const}],
+      },
+    ];
+
+    const earlyHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={5} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <FileTreeExplorer
+            nodes={nodes}
+            activeSteps={[
+              {path: 'index.html', startFrame: 0},
+              {path: 'scripts/app.js', startFrame: 25},
+            ]}
+          />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+    expect(earlyHtml).toContain('index.html');
+    expect(earlyHtml).not.toContain('app.js');
+
+    const lateHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={120} fps={30}>
+        <VideoThemeProvider theme={LIGHT_THEME}>
+          <FileTreeExplorer
+            nodes={nodes}
+            activeSteps={[
+              {path: 'index.html', startFrame: 0},
+              {path: 'scripts/app.js', startFrame: 25},
+            ]}
+          />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+    expect(lateHtml).toContain('app.js');
+    expect(lateHtml).toContain('Project file tree explorer');
+  });
+
+  it('renders NotebookCodeCell cleanly with stdout, LaTeX, and table output across frames and outside Player', () => {
+    for (const frame of [0, 35, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={DARK_THEME}>
+            <NotebookCodeCell
+              executionCount={2}
+              title="Harmonic Oscillator"
+              language="python"
+              code={['import math', 'omega = math.sqrt(9.81)', 'print(omega)']}
+              outputText="3.1321"
+              outputLatex="\\omega = \\sqrt{\\frac{g}{L}}"
+              outputTable={{
+                columns: ['t', 'x'],
+                rows: [
+                  [0, 1],
+                  [0.5, 0],
+                ],
+              }}
+            />
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('In [2]:');
+      expect(html).toContain('Out [2]:');
+      expect(html).toContain('katex');
+      expect(html).toContain('<table');
+    }
+
+    const staticHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <NotebookCodeCell code="print(42)" outputText="42" />
+      </VideoThemeProvider>
+    );
+    expect(staticHtml).toContain('42');
+  });
+});
+
+describe('P3 Code Walkthrough Orchestration & DevRel API Contracts', () => {
+  it('renders CodeStepPlayer synchronizing CodeWindow, LineHighlighter, CodeAnnotation, ExecutionWatchPanel, and TerminalConsole across frames', () => {
+    for (const frame of [0, 35, 120]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={frame} fps={30}>
+          <VideoThemeProvider theme={DARK_THEME}>
+            <CodeStepPlayer
+              filename="gcd.py"
+              language="python"
+              maxVisibleLines={4}
+              lines={[
+                'def gcd(a, b):',
+                '    if b == 0:',
+                '        return a',
+                '    return gcd(b, a % b)',
+                'print(gcd(48, 18))',
+              ]}
+              walkthroughSteps={[
+                {
+                  startFrame: 0,
+                  title: 'Call gcd',
+                  focusRange: [5, 5],
+                  annotation: {targetLine: 5, text: 'Entry point', latex: '\\gcd(48,18)'},
+                  variables: [{name: 'a', value: 48}],
+                  callStack: [{fn: 'gcd', args: '48, 18', state: 'active'}],
+                },
+                {
+                  startFrame: 30,
+                  title: 'Base case',
+                  focusRange: [2, 3],
+                  color: '#34d399',
+                  variables: [{name: 'a', value: 6}],
+                  callStack: [{fn: 'gcd', args: '6, 0', state: 'returning', returnValue: 6}],
+                },
+              ]}
+              terminalLines={[
+                {kind: 'command', text: 'python3 gcd.py', startFrame: 0},
+                {kind: 'success', text: '6', startFrame: 50},
+              ]}
+            />
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+
+      expect(html).toContain('Synchronized code walkthrough player');
+      expect(html).toContain('Step ');
+      expect(html).toContain('Execution memory and call stack watch panel');
+      expect(html).toContain('Terminal console output');
+    }
+  });
+
+  it('renders HttpApiPlayground cleanly across split/stacked layouts, pending/resolved states, and LIGHT_THEME', () => {
+    const pendingHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={5} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <HttpApiPlayground
+            method="POST"
+            url="https://api.example.com/v1/scores"
+            responseDelayFrames={20}
+            statusCode={201}
+            statusText="Created"
+            requestBody={{id: 1}}
+            responseBody={{ok: true, id: 1}}
+            highlightResponseLines={[2]}
+          />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+    expect(pendingHtml).toContain('Pending...');
+    expect(pendingHtml).toContain('POST');
+
+    const resolvedHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <HttpApiPlayground
+          layout="stacked"
+          method="GET"
+          url="https://api.example.com/v1/health"
+          statusCode={200}
+          statusText="OK"
+          latencyMs={19}
+          responseBody={{status: 'healthy'}}
+        />
+      </VideoThemeProvider>
+    );
+    expect(resolvedHtml).toContain('200 OK');
+    expect(resolvedHtml).toContain('19 ms');
+    expect(resolvedHtml).toContain('healthy');
+  });
+});
+
+
 

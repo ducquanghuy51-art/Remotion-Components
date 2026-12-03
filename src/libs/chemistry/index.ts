@@ -37,3 +37,36 @@ export type {
   ElectrochemicalCellProps,
   GalvanicElectrodeConfig,
 } from './ElectrochemicalCell';
+export {PhaseDiagramPT} from './PhaseDiagramPT';
+export type {PhaseDiagramPTProps, PhaseStatePoint} from './PhaseDiagramPT';
+export {ReactionKineticsView} from './ReactionKineticsView';
+export type {ReactionKineticsViewProps} from './ReactionKineticsView';
+export {EquilibriumShiftLab} from './EquilibriumShiftLab';
+export type {
+  EquilibriumShiftLabProps,
+  EquilibriumSpeciesConfig,
+  EquilibriumDisturbance,
+} from './EquilibriumShiftLab';
+export {SpectrumAnalyzer} from './SpectrumAnalyzer';
+export type {
+  SpectrumAnalyzerProps,
+  SpectrumMode,
+  SpectralPeak,
+  SpectralRegionBand,
+} from './SpectrumAnalyzer';
+export {CrystalLattice3D} from './CrystalLattice3D';
+export type {CrystalLattice3DProps, LatticeType} from './CrystalLattice3D';
+export {HessCycleDiagram} from './HessCycleDiagram';
+export type {
+  HessCycleDiagramProps,
+  HessStateNode,
+  HessStepEdge,
+} from './HessCycleDiagram';
+export {LabApparatus, getLabModulePorts} from './LabApparatus';
+export type {
+  LabApparatusProps,
+  LabModuleSpec,
+  LabModuleType,
+  LabModulePorts,
+  GasCollectionMethod,
+} from './LabApparatus';

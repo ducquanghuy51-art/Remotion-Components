@@ -89,28 +89,52 @@ import {
 import {
   BeakerVessel,
   BohrAtom,
+  CrystalLattice3D,
   ElectrochemicalCell,
   EnergyProfile,
+  EquilibriumShiftLab,
+  HessCycleDiagram,
+  LabApparatus,
   MoleculeDiagram,
   OrbitalDiagram,
   OrganicStructureBuilder,
   PeriodicTableHighlight,
+  PhaseDiagramPT,
   ReactionEquation,
+  ReactionKineticsView,
+  SpectrumAnalyzer,
   TitrationBench,
 } from '@lib/chemistry';
 import {
   BarChart,
+  BoxPlotChart,
+  ComboChart,
   ComparisonMatrix,
   DataTable,
+  FunnelChart,
+  HeatmapMatrix,
+  HistogramChart,
+  KpiStatCard,
   LineChart,
   PieDonutChart,
+  RadarChart,
+  ScatterRegressionChart,
+  TraceTruthTable,
+  WaterfallChart,
 } from '@lib/charts';
 import {
   CodeAnnotation,
   CodeDiff,
   CodeReveal,
+  CodeStepPlayer,
   CodeWindow,
+  ExecutionWatchPanel,
+  FileTreeExplorer,
+  HttpApiPlayground,
   LineHighlighter,
+  NotebookCodeCell,
+  PseudocodeBlock,
+  TerminalConsole,
 } from '@lib/code';
 
 export interface PropDoc {
@@ -1783,6 +1807,80 @@ const ElectrochemicalCellDemo: React.FC = () => (
   </StageLayout>
 );
 
+const PhaseDiagramPTDemo: React.FC = () => (
+  <StageLayout>
+    <PhaseDiagramPT
+      substance="H2O"
+      showRegions
+      showSpecialPoints
+      stateTrajectory={[
+        {p: 0.004, t: 260, label: 'A'},
+        {p: 1.0, t: 273, label: 'B'},
+        {p: 1.0, t: 373, label: 'C'},
+      ]}
+      animateTracer
+    />
+  </StageLayout>
+);
+
+const ReactionKineticsViewDemo: React.FC = () => (
+  <StageLayout>
+    <ReactionKineticsView
+      temperatureK={480}
+      compareTemperatureK={300}
+      activationEnergyKJ={50}
+      catalystActivationKJ={36}
+    />
+  </StageLayout>
+);
+
+const EquilibriumShiftLabDemo: React.FC = () => (
+  <StageLayout>
+    <EquilibriumShiftLab
+      enthalpySign="exothermic"
+      disturbance="add-reactant"
+      disturbanceTimeSec={2.0}
+    />
+  </StageLayout>
+);
+
+const SpectrumAnalyzerDemo: React.FC = () => (
+  <StageLayout>
+    <SpectrumAnalyzer
+      mode="ir"
+      titleLatex="\text{Phổ IR: Ethanol (CH}_3\text{CH}_2\text{OH)}"
+      peaks={[
+        {position: 3340, intensity: 78, width: 240, labelLatex: '\text{O-H}\,(3340)', highlight: true},
+        {position: 2970, intensity: 64, width: 70, labelLatex: '\text{C-H}\,(2970)'},
+        {position: 1055, intensity: 82, width: 55, labelLatex: '\text{C-O}\,(1055)'},
+      ]}
+    />
+  </StageLayout>
+);
+
+const CrystalLattice3DDemo: React.FC = () => (
+  <StageLayout>
+    <CrystalLattice3D
+      latticeType="nacl"
+      highlightUnitSlice
+      showPackingInfo
+      atomRadiiMode="ball-and-stick"
+    />
+  </StageLayout>
+);
+
+const HessCycleDiagramDemo: React.FC = () => (
+  <StageLayout>
+    <HessCycleDiagram variant="born-haber" highlightRoute="auto" />
+  </StageLayout>
+);
+
+const LabApparatusDemo: React.FC = () => (
+  <StageLayout>
+    <LabApparatus preset="distillation" showFlowArrows />
+  </StageLayout>
+);
+
 const DataTableDemo: React.FC = () => (
   <StageLayout>
     <DataTable
@@ -1900,33 +1998,322 @@ const ComparisonMatrixDemo: React.FC = () => (
   </StageLayout>
 );
 
+const HistogramChartDemo: React.FC = () => (
+  <StageLayout>
+    <HistogramChart
+      width={1100}
+      height={650}
+      title="Phân bố điểm thi thử Toán THPT (Mẫu ghép nhóm)"
+      xLabel="Điểm số [a; b)"
+      yLabel="Số học sinh (n)"
+      showPolygon
+      showOgive
+      highlightBins={[3]}
+      bins={[
+        {from: 4, to: 5, count: 4},
+        {from: 5, to: 6, count: 9},
+        {from: 6, to: 7, count: 16},
+        {from: 7, to: 8, count: 22},
+        {from: 8, to: 9, count: 13},
+        {from: 9, to: 10, count: 6},
+      ]}
+    />
+  </StageLayout>
+);
+
+const BoxPlotChartDemo: React.FC = () => (
+  <StageLayout>
+    <BoxPlotChart
+      width={1080}
+      height={640}
+      title="So sánh phân bố điểm kiểm tra theo Tứ phân vị"
+      valueLabel="Điểm số"
+      showIqrBracket
+      referenceLine={{value: 5, label: 'Ngưỡng đạt (5.0)'}}
+      groups={[
+        {
+          id: '12a1',
+          label: 'Lớp 12A1',
+          values: [3.2, 5.4, 6.0, 6.5, 6.8, 7.1, 7.4, 7.8, 8.2, 8.5, 9.6],
+          color: '#38bdf8',
+        },
+        {
+          id: '12a2',
+          label: 'Lớp 12A2',
+          values: [4.5, 5.0, 5.3, 5.8, 6.1, 6.4, 6.9, 7.2, 7.5, 8.8],
+          color: '#34d399',
+        },
+      ]}
+    />
+  </StageLayout>
+);
+
+const ScatterRegressionChartDemo: React.FC = () => (
+  <StageLayout>
+    <ScatterRegressionChart
+      width={1100}
+      height={660}
+      title="Thí nghiệm con lắc đơn: Khảo sát T² theo chiều dài ℓ"
+      xLabelLatex="\\ell\\;(\\text{m})"
+      yLabelLatex="T^2\\;(\\text{s}^2)"
+      regression="linear"
+      showConfidenceBand
+      showResiduals
+      points={[
+        {x: 0.2, y: 0.82, xErr: 0.015, yErr: 0.08},
+        {x: 0.4, y: 1.59, xErr: 0.015, yErr: 0.1},
+        {x: 0.6, y: 2.45, xErr: 0.015, yErr: 0.11},
+        {x: 0.8, y: 3.18, xErr: 0.015, yErr: 0.12},
+        {x: 1.0, y: 4.06, xErr: 0.015, yErr: 0.14},
+      ]}
+    />
+  </StageLayout>
+);
+
+const TraceTruthTableDemo: React.FC = () => (
+  <StageLayout>
+    <TraceTruthTable
+      mode="trace"
+      width={1160}
+      title="Truy vết Tìm kiếm nhị phân — Tìm target = 23 trong [2, 8, 14, 19, 23, 31, 45]"
+      framesPerStep={25}
+      columns={[
+        {key: 'low', label: 'low', role: 'pointer'},
+        {key: 'high', label: 'high', role: 'pointer'},
+        {key: 'mid', label: 'mid', role: 'pointer'},
+        {key: 'amid', label: 'A[mid]', role: 'state'},
+        {key: 'decision', label: 'Nhánh điều kiện', align: 'left'},
+      ]}
+      rows={[
+        {
+          stepLabel: 'Lần 1',
+          values: {low: 0, high: 6, mid: 3, amid: 19, decision: '19 < 23 → thu hẹp nửa phải'},
+          cellStates: {mid: 'write', amid: 'read', decision: 'compare'},
+          note: 'mid = (0 + 6) // 2 = 3; A[3] = 19 < 23 nên cập nhật low = mid + 1 = 4.',
+        },
+        {
+          stepLabel: 'Lần 2',
+          values: {low: 4, high: 6, mid: 5, amid: 31, decision: '31 > 23 → thu hẹp nửa trái'},
+          cellStates: {low: 'write', mid: 'write', amid: 'read', decision: 'compare'},
+          note: 'mid = (4 + 6) // 2 = 5; A[5] = 31 > 23 nên cập nhật high = mid - 1 = 4.',
+        },
+        {
+          stepLabel: 'Lần 3',
+          values: {low: 4, high: 4, mid: 4, amid: 23, decision: '23 == 23 → Tìm thấy tại index 4'},
+          cellStates: {high: 'write', mid: 'match', amid: 'match', decision: 'match'},
+          rowState: 'match',
+          note: 'A[4] = 23 khớp target! Thuật toán dừng và trả về chỉ số 4.',
+        },
+      ]}
+    />
+  </StageLayout>
+);
+
+const HeatmapMatrixDemo: React.FC = () => (
+  <StageLayout>
+    <HeatmapMatrix
+      width={1020}
+      height={650}
+      title="Ma trận nhầm lẫn (Confusion Matrix — Phân loại 3 lớp AI THPT)"
+      xAxisTitle="Nhãn dự đoán (Predicted)"
+      yAxisTitle="Nhãn thực tế (Actual)"
+      colorScale="confusion"
+      rowLabels={['Chữ số 0', 'Chữ số 1', 'Chữ số 2']}
+      colLabels={['Chữ số 0', 'Chữ số 1', 'Chữ số 2']}
+      values={[
+        [46, 2, 1],
+        [1, 51, 3],
+        [0, 2, 44],
+      ]}
+      highlightCells={[{row: 1, col: 1}]}
+    />
+  </StageLayout>
+);
+
+const ComboChartDemo: React.FC = () => (
+  <StageLayout>
+    <ComboChart
+      width={1100}
+      height={660}
+      title="Biểu đồ khí hậu & tăng trưởng: Lượng mưa (mm) và Nhiệt độ (°C)"
+      categories={['T1', 'T3', 'T5', 'T7', 'T9', 'T11']}
+      leftAxis={{label: 'Lượng mưa (mm)', unit: '', decimalPlaces: 0}}
+      rightAxis={{label: 'Nhiệt độ (°C)', unit: '°C', decimalPlaces: 1}}
+      barSeries={[
+        {id: 'rain', label: 'Lượng mưa (mm)', values: [22, 48, 185, 295, 240, 64]},
+      ]}
+      lineSeries={[
+        {
+          id: 'temp',
+          label: 'Nhiệt độ TB (°C)',
+          values: [16.5, 20.8, 27.6, 29.4, 27.1, 21.3],
+          smooth: true,
+        },
+      ]}
+    />
+  </StageLayout>
+);
+
+const RadarChartDemo: React.FC = () => (
+  <StageLayout>
+    <RadarChart
+      width={980}
+      height={660}
+      title="Đánh giá năng lực thuật toán & mô hình"
+      levels={4}
+      maxValue={100}
+      showValues
+      axes={[
+        {key: 'speed', label: 'Tốc độ'},
+        {key: 'accuracy', label: 'Độ chính xác'},
+        {key: 'memory', label: 'Tiết kiệm RAM'},
+        {key: 'stability', label: 'Tính ổn định'},
+        {key: 'interpret', label: 'Dễ giải thích'},
+      ]}
+      series={[
+        {
+          id: 'alg-a',
+          label: 'Thuật toán A',
+          values: {speed: 92, accuracy: 86, memory: 78, stability: 72, interpret: 88},
+        },
+        {
+          id: 'alg-b',
+          label: 'Thuật toán B',
+          values: {speed: 74, accuracy: 96, memory: 64, stability: 90, interpret: 65},
+          dashed: true,
+        },
+      ]}
+    />
+  </StageLayout>
+);
+
+const WaterfallChartDemo: React.FC = () => (
+  <StageLayout>
+    <WaterfallChart
+      width={1100}
+      height={650}
+      title="Phân tích biến động Lợi nhuận / Cân bằng ngân sách (tỷ đồng)"
+      yLabel="Giá trị (tỷ VNĐ)"
+      items={[
+        {id: 'start', label: 'Doanh thu Q1', value: 120, kind: 'start'},
+        {id: 'plus1', label: 'Mở rộng SP', value: 45, kind: 'delta'},
+        {id: 'minus1', label: 'Chi phí vận hành', value: -38, kind: 'delta'},
+        {id: 'minus2', label: 'Khấu hao & Thuế', value: -22, kind: 'delta'},
+        {id: 'plus2', label: 'Tối ưu hạ tầng', value: 18, kind: 'delta'},
+        {id: 'end', label: 'Lợi nhuận ròng', kind: 'total'},
+      ]}
+    />
+  </StageLayout>
+);
+
+const FunnelChartDemo: React.FC = () => (
+  <StageLayout>
+    <FunnelChart
+      width={1060}
+      height={640}
+      title="Phễu chuyển đổi khóa học STEM trực tuyến"
+      stages={[
+        {id: 'visit', label: 'Truy cập trang', sublabel: 'Tổng lượt xem', value: 12000},
+        {id: 'trial', label: 'Học thử miễn phí', sublabel: 'Tạo tài khoản', value: 6400},
+        {id: 'active', label: 'Hoàn thành bài 1', sublabel: 'Tương tác sâu', value: 3840},
+        {id: 'enrolled', label: 'Đăng ký chính thức', sublabel: 'Học viên trả phí', value: 1920},
+      ]}
+    />
+  </StageLayout>
+);
+
+const KpiStatCardDemo: React.FC = () => (
+  <StageLayout>
+    <div style={{display: 'flex', flexWrap: 'wrap', gap: 28, justifyContent: 'center'}}>
+      <KpiStatCard
+        width={440}
+        label="Điểm trung bình toàn khóa"
+        badge="Toán 12"
+        value={8.45}
+        decimalPlaces={2}
+        delta={6.8}
+        deltaLabel="So với học kỳ trước"
+        targetLabel="Mục tiêu: 8.20"
+        sparkline={[7.4, 7.6, 7.55, 7.85, 8.1, 8.28, 8.45]}
+      />
+      <KpiStatCard
+        width={440}
+        label="Thời gian thực thi trung bình"
+        badge="Thuật toán"
+        value={42}
+        suffix=" ms"
+        delta={-28.5}
+        deltaInvertColor
+        deltaLabel="Sau tối ưu bằng Quy hoạch động"
+        targetLabel="Ngưỡng: < 50 ms"
+        accentColor="#34d399"
+        sparkline={[68, 64, 59, 52, 48, 44, 42]}
+      />
+    </div>
+  </StageLayout>
+);
+
 const SAMPLE_CODE_LINES = [
-  "import {interpolate, useCurrentFrame} from 'remotion';",
-  '',
-  'export const integralArea = (x: number): number => {',
-  '  // Antiderivative of f(x) = x^2 evaluated from 0',
-  '  return (x * x * x) / 3;',
-  '};',
-  '',
-  'export const result = integralArea(2); // 8/3',
+  '# Tích phân gần đúng hình thang (Tin & Toán THPT)',
+  'def trapezoidal_integral(f, a, b, n=100):',
+  '    h = (b - a) / n',
+  '    total = 0.5 * (f(a) + f(b))',
+  '    for i in range(1, n):',
+  '        x_i = a + i * h',
+  '        total += f(x_i)',
+  '    return total * h',
 ];
 
 const CodeWindowDemo: React.FC = () => (
   <StageLayout>
-    <CodeWindow filename="integral.ts" width={1040}>
-      <CodeReveal lines={SAMPLE_CODE_LINES} mode="line" framesPerStep={1} showCursor={false} />
+    <CodeWindow
+      width={1100}
+      showWindowControls
+      tabs={[
+        {id: 'main', filename: 'integral.py', languageLabel: 'Python 3.12', modified: true},
+        {id: 'test', filename: 'queries.sql', languageLabel: 'SQL'},
+      ]}
+      activeTabId="main"
+      footer={
+        <>
+          <span>Python • Phương pháp hình thang</span>
+          <span>UTF-8 • O(n)</span>
+        </>
+      }
+    >
+      <CodeReveal
+        lines={SAMPLE_CODE_LINES}
+        mode="line"
+        framesPerStep={1}
+        showCursor={false}
+        showIndentGuides
+        indentSize={4}
+      />
     </CodeWindow>
   </StageLayout>
 );
 
 const CodeRevealDemo: React.FC = () => (
   <StageLayout>
-    <CodeWindow filename="typewriter.ts" width={1040}>
+    <CodeWindow filename="binary_search.cpp" language="cpp" languageLabel="C++17" width={1100} showWindowControls>
       <CodeReveal
-        lines={SAMPLE_CODE_LINES}
+        lines={[
+          '#include <vector>',
+          'int binarySearch(const std::vector<int>& a, int target) {',
+          '  int l = 0, r = (int)a.size() - 1;',
+          '  while (l <= r) {',
+          '    int mid = l + (r - l) / 2;',
+          '    if (a[mid] == target) return mid;',
+          '    (a[mid] < target) ? (l = mid + 1) : (r = mid - 1);',
+          '  }',
+          '  return -1;',
+          '}',
+        ]}
         mode="typewriter"
-        charsPerFrame={2.2}
-        delayFrames={4}
+        charsPerFrame={3.0}
+        delayFrames={8}
+        showIndentGuides
+        indentSize={2}
       />
     </CodeWindow>
   </StageLayout>
@@ -1934,30 +2321,42 @@ const CodeRevealDemo: React.FC = () => (
 
 const LineHighlighterDemo: React.FC = () => (
   <StageLayout>
-    <CodeWindow filename="integral.ts" width={1040}>
+    <CodeWindow filename="integral.py" languageLabel="Python" width={1100} showWindowControls>
       <LineHighlighter
         lines={SAMPLE_CODE_LINES}
-        prevFocusRange={[1, 1]}
-        focusRange={[3, 6]}
-        delayFrames={12}
+        showIndentGuides
+        indentSize={4}
+        steps={[
+          {range: [2, 4], startFrame: 0},
+          {range: [5, 7], startFrame: 28, color: '#fbbf24'},
+          {range: [8, 8], startFrame: 56, extraRanges: [[3, 3]], color: '#34d399'},
+        ]}
+        inlineHighlights={[
+          {line: 6, match: 'a + i * h', color: '#fbbf24'},
+          {line: 8, match: 'total * h', color: '#34d399'},
+        ]}
       />
     </CodeWindow>
   </StageLayout>
 );
 
 const CodeAnnotationDemo: React.FC = () => (
-  <StageLayout align="start" padding={140}>
-    <CodeWindow filename="integral.ts" width={820}>
+  <StageLayout align="start" padding={120}>
+    <CodeWindow filename="integral.py" languageLabel="Python" width={880} showWindowControls>
       <LineHighlighter
         lines={SAMPLE_CODE_LINES}
-        focusRange={[5, 5]}
-        dimOpacity={0.4}
+        focusRange={[5, 7]}
+        dimOpacity={0.36}
+        showIndentGuides
+        indentSize={4}
       />
       <CodeAnnotation
-        targetLine={5}
-        text="Exact closed form"
-        latex="\int_0^x t^2\,dt = \frac{x^3}{3}"
-        delayFrames={12}
+        targetRange={[5, 7]}
+        side="right"
+        maxWidth={430}
+        text="Cộng dồn giá trị hàm tại các mốc chia trong đoạn"
+        latex="S_n = h\left(\frac{f(a)+f(b)}{2} + \sum_{i=1}^{n-1} f(a + ih)\right)"
+        delayFrames={10}
       />
     </CodeWindow>
   </StageLayout>
@@ -1965,17 +2364,402 @@ const CodeAnnotationDemo: React.FC = () => (
 
 const CodeDiffDemo: React.FC = () => (
   <StageLayout>
-    <CodeWindow filename="integral.ts" width={1040}>
+    <CodeWindow
+      filename="two_sum.py"
+      languageLabel="Python • Split Diff"
+      width={1420}
+      showWindowControls
+      footer={
+        <>
+          <span>Vét cạn O(n²) → Bảng băm O(n)</span>
+          <span>Split View + Word Diff</span>
+        </>
+      }
+    >
       <CodeDiff
-        delayFrames={10}
+        layout="split"
+        delayFrames={8}
         rows={[
-          {type: 'unchanged', text: 'export const area = (x: number) => {'},
-          {type: 'removed', text: '  return x * x; // height only'},
-          {type: 'added', text: '  return (x * x * x) / 3; // definite integral'},
-          {type: 'unchanged', text: '};'},
+          {type: 'unchanged', text: 'def two_sum(nums, target):'},
+          {type: 'removed', text: '    for i in range(len(nums)):'},
+          {type: 'removed', text: '        for j in range(i + 1, len(nums)):'},
+          {type: 'removed', text: '            if nums[i] + nums[j] == target:'},
+          {type: 'removed', text: '                return [i, j]'},
+          {type: 'added', text: '    seen = {}'},
+          {type: 'added', text: '    for i, x in enumerate(nums):'},
+          {type: 'added', text: '        if target - x in seen:'},
+          {type: 'added', text: '            return [seen[target - x], i]'},
+          {type: 'added', text: '        seen[x] = i'},
         ]}
       />
     </CodeWindow>
+  </StageLayout>
+);
+
+const TerminalConsoleDemo: React.FC = () => (
+  <StageLayout>
+    <TerminalConsole
+      title="Terminal — python3 prime_check.py"
+      shellLabel="Python 3.12 • UTF-8"
+      width={1140}
+      lines={[
+        {kind: 'command', prompt: '$ ', text: 'python3 prime_check.py', startFrame: 0},
+        {kind: 'stdin', prompt: 'Nhập số nguyên dương n = ', text: '29', startFrame: 20},
+        {kind: 'info', text: 'Kiểm tra ước từ 2 đến floor(sqrt(29)) = 5...', startFrame: 38},
+        {kind: 'success', text: '✓ Kết quả: 29 là số nguyên tố!', startFrame: 56},
+        {kind: 'command', prompt: '$ ', text: 'python3 prime_check.py < bad_input.txt', startFrame: 76},
+        {kind: 'stderr', text: 'ValueError: n phải là số nguyên >= 2', startFrame: 98},
+      ]}
+      footer={
+        <>
+          <span>Exit Code: 0 → 1</span>
+          <span>stdin / stdout / stderr</span>
+        </>
+      }
+    />
+  </StageLayout>
+);
+
+const PseudocodeBlockDemo: React.FC = () => (
+  <StageLayout>
+    <PseudocodeBlock
+      algorithmNumber="Thuật toán 1"
+      title="Tìm kiếm nhị phân (Binary Search)"
+      inputLatex="\\text{Mảng tăng } A[0..n-1],\\; \\text{giá trị cần tìm } x"
+      outputLatex="\\text{Chỉ số } k \\text{ sao cho } A[k] = x \\text{ hoặc } -1"
+      width={1200}
+      lines={[
+        {text: 'Set $l \\leftarrow 0,\\; r \\leftarrow n - 1$', indent: 0},
+        {text: 'while $l \\le r$ do', indent: 0, commentLatex: 'O(\\log n)'},
+        {text: 'Set $mid \\leftarrow \\lfloor (l + r) / 2 \\rfloor$', indent: 1},
+        {text: 'if $A[mid] = x$ then', indent: 1},
+        {text: 'return $mid$', indent: 2},
+        {text: 'else if $A[mid] < x$ then $l \\leftarrow mid + 1$', indent: 1},
+        {text: 'else $r \\leftarrow mid - 1$', indent: 1},
+        {text: 'return $-1$', indent: 0},
+      ]}
+      steps={[
+        {range: [1, 1], startFrame: 0},
+        {range: [2, 3], startFrame: 24, color: '#fbbf24'},
+        {range: [4, 5], startFrame: 48, color: '#34d399'},
+        {range: [6, 7], startFrame: 72},
+      ]}
+    />
+  </StageLayout>
+);
+
+const BINARY_SEARCH_PY = [
+  'def binary_search(a, target):',
+  '    l, r = 0, len(a) - 1',
+  '    while l <= r:',
+  '        mid = (l + r) // 2',
+  '        if a[mid] == target:',
+  '            return mid',
+  '        l = mid + 1 if a[mid] < target else l',
+  '        r = mid - 1 if a[mid] > target else r',
+  '    return -1',
+];
+
+const ExecutionWatchPanelDemo: React.FC = () => (
+  <StageLayout padding={56}>
+    <SplitFrame
+      ratio={[1.15, 1]}
+      gap={36}
+      left={
+        <CodeWindow filename="binary_search.py" language="python" width="100%" fontSize={21} lineHeight={36} showWindowControls>
+          <LineHighlighter
+            lines={BINARY_SEARCH_PY}
+            showIndentGuides
+            indentSize={4}
+            steps={[
+              {range: [2, 2], startFrame: 0},
+              {range: [4, 7], startFrame: 30, color: '#fbbf24'},
+              {range: [4, 6], startFrame: 65, color: '#34d399'},
+            ]}
+          />
+        </CodeWindow>
+      }
+      right={
+        <ExecutionWatchPanel
+          title="Trace — target = 13"
+          width="100%"
+          snapshots={[
+            {
+              startFrame: 0,
+              line: 2,
+              label: 'Khởi tạo biên',
+              variables: [
+                {name: 'l', latexName: 'l', value: 0, type: 'int'},
+                {name: 'r', latexName: 'r', value: 5, type: 'int'},
+                {name: 'mid', latexName: '\\text{mid}', value: '—', type: 'int'},
+              ],
+              arrayState: {
+                name: 'a',
+                values: [2, 5, 9, 13, 18, 24],
+                pointers: [
+                  {name: 'l', index: 0, color: '#38bdf8'},
+                  {name: 'r', index: 5, color: '#f87171'},
+                ],
+              },
+              callStack: [{fn: 'binary_search', args: 'a, 13', state: 'active'}],
+            },
+            {
+              startFrame: 30,
+              line: 4,
+              label: 'a[2] = 9 < 13',
+              variables: [
+                {name: 'l', latexName: 'l', value: 3, type: 'int'},
+                {name: 'r', latexName: 'r', value: 5, type: 'int'},
+                {name: 'mid', latexName: '\\text{mid}', value: 2, type: 'int'},
+              ],
+              arrayState: {
+                name: 'a',
+                values: [2, 5, 9, 13, 18, 24],
+                highlightedIndices: [2],
+                pointers: [
+                  {name: 'mid', index: 2, color: '#fbbf24'},
+                  {name: 'l', index: 3, color: '#38bdf8'},
+                  {name: 'r', index: 5, color: '#f87171'},
+                ],
+              },
+              callStack: [{fn: 'binary_search', args: 'a, 13', state: 'active'}],
+            },
+            {
+              startFrame: 65,
+              line: 6,
+              label: 'Tìm thấy tại mid = 3',
+              variables: [
+                {name: 'l', latexName: 'l', value: 3, type: 'int'},
+                {name: 'r', latexName: 'r', value: 5, type: 'int'},
+                {name: 'mid', latexName: '\\text{mid}', value: 3, type: 'int'},
+              ],
+              arrayState: {
+                name: 'a',
+                values: [2, 5, 9, 13, 18, 24],
+                sortedIndices: [3],
+                pointers: [
+                  {name: 'mid', index: 3, color: '#34d399'},
+                  {name: 'l', index: 3, color: '#38bdf8'},
+                  {name: 'r', index: 5, color: '#f87171'},
+                ],
+              },
+              callStack: [{fn: 'binary_search', args: 'a, 13', state: 'returning', returnValue: 3}],
+            },
+          ]}
+        />
+      }
+    />
+  </StageLayout>
+);
+
+const FileTreeExplorerDemo: React.FC = () => (
+  <StageLayout padding={56}>
+    <SplitFrame
+      ratio={[1, 1.35]}
+      gap={36}
+      left={
+        <FileTreeExplorer
+          title="WEB-THPT-12"
+          width="100%"
+          activeSteps={[
+            {path: 'index.html', startFrame: 0},
+            {path: 'styles/theme.css', startFrame: 32},
+            {path: 'scripts/quiz.js', startFrame: 64},
+          ]}
+          nodes={[
+            {name: 'index.html', kind: 'file', status: 'modified', badge: 'HTML'},
+            {
+              name: 'styles',
+              kind: 'folder',
+              expanded: true,
+              children: [
+                {name: 'theme.css', kind: 'file', status: 'added', badge: 'NEW'},
+                {name: 'legacy.css', kind: 'file', status: 'deleted'},
+              ],
+            },
+            {
+              name: 'scripts',
+              kind: 'folder',
+              expandAtFrame: 24,
+              children: [
+                {name: 'quiz.js', kind: 'file', status: 'modified', description: 'Chấm điểm'},
+                {name: 'data.json', kind: 'file'},
+              ],
+            },
+          ]}
+        />
+      }
+      right={
+        <CodeWindow filename="index.html" language="html" languageLabel="HTML5" width="100%" showWindowControls>
+          <CodeReveal
+            lines={[
+              '<!doctype html>',
+              '<html lang="vi">',
+              '  <head>',
+              '    <link rel="stylesheet" href="styles/theme.css" />',
+              '  </head>',
+              '  <body>',
+              '    <main id="quiz-root"></main>',
+              '    <script src="scripts/quiz.js"></script>',
+              '  </body>',
+              '</html>',
+            ]}
+            framesPerStep={5}
+            showIndentGuides
+            indentSize={2}
+          />
+        </CodeWindow>
+      }
+    />
+  </StageLayout>
+);
+
+const NotebookCodeCellDemo: React.FC = () => (
+  <StageLayout>
+    <NotebookCodeCell
+      executionCount={1}
+      title="Vật lý tính toán — Con lắc đơn (Euler-Cromer)"
+      language="python"
+      width={1180}
+      codeRevealMode="line"
+      framesPerStep={6}
+      executionTimeLabel="8.4 ms"
+      code={[
+        'import math',
+        'g, L, theta0 = 9.81, 1.0, 0.20  # rad',
+        'T_exact = 2 * math.pi * math.sqrt(L / g)',
+        'omega = math.sqrt(g / L)',
+        'print(f"T = {T_exact:.4f} s, omega = {omega:.3f} rad/s")',
+      ]}
+      outputText="T = 2.0061 s, omega = 3.132 rad/s"
+      outputLatex="T = 2\\pi\\sqrt{\\frac{L}{g}} \\approx 2.0061\\text{ s},\\quad \\omega = \\sqrt{\\frac{g}{L}} \\approx 3.132\\text{ rad/s}"
+      outputTable={{
+        columns: ['t (s)', 'theta (rad)', 'v (m/s)', 'E (J)'],
+        rows: [
+          ['0.00', '0.2000', '0.000', '0.1956'],
+          ['0.50', '0.0012', '-0.626', '0.1956'],
+          ['1.00', '-0.1999', '-0.004', '0.1956'],
+        ],
+      }}
+    />
+  </StageLayout>
+);
+
+const CodeStepPlayerDemo: React.FC = () => (
+  <StageLayout padding={44}>
+    <CodeStepPlayer
+      filename="gcd_euclid.py"
+      language="python"
+      languageLabel="Python 3.12"
+      width={1620}
+      watchTitle="Call Stack & Biến"
+      terminalTitle="Console — python3 gcd_euclid.py"
+      lines={[
+        'def gcd(a, b):',
+        '    if b == 0:',
+        '        return a',
+        '    return gcd(b, a % b)',
+        '',
+        'ans = gcd(48, 18)',
+        'print("GCD =", ans)',
+      ]}
+      walkthroughSteps={[
+        {
+          startFrame: 0,
+          title: 'Gọi gcd(48, 18)',
+          focusRange: [6, 6],
+          annotation: {
+            targetLine: 6,
+            side: 'bottom',
+            text: 'Bắt đầu bài toán ước chung lớn nhất',
+            latex: '\\gcd(48, 18)',
+          },
+          variables: [
+            {name: 'a', value: 48, type: 'int'},
+            {name: 'b', value: 18, type: 'int'},
+          ],
+          callStack: [{fn: 'gcd', args: '48, 18', state: 'active'}],
+        },
+        {
+          startFrame: 32,
+          title: 'Đệ quy bước 1: 48 mod 18 = 12',
+          focusRange: [4, 4],
+          color: '#fbbf24',
+          inlineHighlights: [{line: 4, match: 'a % b', color: '#fbbf24'}],
+          variables: [
+            {name: 'a', value: 18, type: 'int'},
+            {name: 'b', value: 12, type: 'int'},
+          ],
+          callStack: [
+            {fn: 'gcd', args: '48, 18', state: 'waiting'},
+            {fn: 'gcd', args: '18, 12', state: 'active'},
+          ],
+        },
+        {
+          startFrame: 66,
+          title: 'Đạt điều kiện dừng b = 0 tại gcd(6, 0)',
+          focusRange: [2, 3],
+          color: '#34d399',
+          variables: [
+            {name: 'a', value: 6, type: 'int'},
+            {name: 'b', value: 0, type: 'int'},
+          ],
+          callStack: [
+            {fn: 'gcd', args: '48, 18', state: 'waiting'},
+            {fn: 'gcd', args: '18, 12', state: 'waiting'},
+            {fn: 'gcd', args: '6, 0', state: 'returning', returnValue: 6},
+          ],
+        },
+        {
+          startFrame: 98,
+          title: 'In kết quả ra Console',
+          focusRange: [7, 7],
+          color: '#38bdf8',
+          variables: [{name: 'ans', value: 6, type: 'int'}],
+          callStack: [{fn: 'gcd', args: '48, 18', state: 'returning', returnValue: 6}],
+        },
+      ]}
+      terminalLines={[
+        {kind: 'command', prompt: '$ ', text: 'python3 gcd_euclid.py', startFrame: 0},
+        {kind: 'success', text: 'GCD = 6', startFrame: 100},
+      ]}
+    />
+  </StageLayout>
+);
+
+const HttpApiPlaygroundDemo: React.FC = () => (
+  <StageLayout>
+    <HttpApiPlayground
+      title="REST API — Tính điểm chuẩn & Xếp loại"
+      method="POST"
+      url="https://api.school.edu.vn/v1/scores/evaluate"
+      queryBadge="JSON"
+      width={1420}
+      statusCode={200}
+      statusText="OK"
+      latencyMs={24}
+      delayFrames={4}
+      responseDelayFrames={26}
+      requestHeaders={[
+        {key: 'Content-Type', value: 'application/json'},
+        {key: 'Authorization', value: 'Bearer eyJhbGciOi...'},
+      ]}
+      requestBody={{
+        studentId: 'HS-12A1-08',
+        scores: {math: 9.2, physics: 8.75, informatics: 9.5},
+      }}
+      responseHeaders={[
+        {key: 'Content-Type', value: 'application/json; charset=utf-8'},
+        {key: 'X-Cache', value: 'MISS'},
+      ]}
+      responseBody={{
+        ok: true,
+        average: 9.15,
+        rank: 'Gioi',
+        eligiblePrograms: ['Khoa hoc May tinh', 'Toan - Tin'],
+      }}
+      highlightResponseLines={[3, 4]}
+    />
   </StageLayout>
 );
 
@@ -4514,6 +5298,209 @@ export const Example = () => (
     ],
   },
   {
+    id: 'chemistry-phase-diagram-pt',
+    libraryId: 'chemistry',
+    libraryLabel: 'Chemistry',
+    packageName: '@lib/chemistry',
+    name: 'PhaseDiagramPT',
+    filePath: 'src/libs/chemistry/PhaseDiagramPT.tsx',
+    summary: 'P-T phase diagram for H2O, CO2, and custom substances with triple/critical points, anomalous melting slope, 1 atm reference, and animated state trajectory.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: PhaseDiagramPTDemo,
+    usageCode: `import {PhaseDiagramPT} from '@lib/chemistry';
+
+export const Example = () => (
+  <PhaseDiagramPT
+    substance="H2O"
+    showRegions
+    showSpecialPoints
+    stateTrajectory={[
+      {p: 0.004, t: 260, label: 'A'},
+      {p: 1.0, t: 273, label: 'B'},
+      {p: 1.0, t: 373, label: 'C'},
+    ]}
+    animateTracer
+  />
+);`,
+    props: [
+      {name: 'substance', type: "'H2O' | 'CO2' | 'custom'", defaultValue: "'H2O'", description: 'Preset thermodynamic phase boundaries (negative vs positive melting slope).'},
+      {name: 'showRegions / showSpecialPoints', type: 'boolean', defaultValue: 'true', description: 'Render Solid/Liquid/Gas/Supercritical regions and Triple/Critical points.'},
+      {name: 'stateTrajectory', type: 'PhaseStatePoint[]', defaultValue: 'undefined', description: 'Optional (T, p) path traced across phase boundaries.'},
+      {name: 'animateTracer', type: 'boolean', defaultValue: 'true', description: 'Animate state tracer dot along stateTrajectory.'},
+    ],
+  },
+  {
+    id: 'chemistry-reaction-kinetics-view',
+    libraryId: 'chemistry',
+    libraryLabel: 'Chemistry',
+    packageName: '@lib/chemistry',
+    name: 'ReactionKineticsView',
+    filePath: 'src/libs/chemistry/ReactionKineticsView.tsx',
+    summary: 'Deterministic 2D particle collision chamber paired with a two-temperature Maxwell-Boltzmann energy distribution and Ea / catalyzed Ea tail comparison.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: ReactionKineticsViewDemo,
+    usageCode: `import {ReactionKineticsView} from '@lib/chemistry';
+
+export const Example = () => (
+  <ReactionKineticsView
+    temperatureK={480}
+    compareTemperatureK={300}
+    activationEnergyKJ={50}
+    catalystActivationKJ={36}
+  />
+);`,
+    props: [
+      {name: 'temperatureK / compareTemperatureK', type: 'number', defaultValue: '480 / 300', description: 'Active chamber temperature and baseline comparison temperature (K).'},
+      {name: 'activationEnergyKJ / catalystActivationKJ', type: 'number', defaultValue: '50 / undefined', description: 'Activation energy threshold Ea and optional catalyzed threshold Ea_prime.'},
+      {name: 'particleCount', type: 'number', defaultValue: '12', description: 'Number of A/B reactant particle pairs in the collision box.'},
+      {name: 'seed', type: 'string', defaultValue: "'kinetics-v1'", description: 'Deterministic Remotion random seed for particle initial states.'},
+    ],
+  },
+  {
+    id: 'chemistry-equilibrium-shift-lab',
+    libraryId: 'chemistry',
+    libraryLabel: 'Chemistry',
+    packageName: '@lib/chemistry',
+    name: 'EquilibriumShiftLab',
+    filePath: 'src/libs/chemistry/EquilibriumShiftLab.tsx',
+    summary: "Le Chatelier equilibrium shift simulator coupling live molar concentration bars with a multi-phase C_M(t) curve showing vertical jumps or thermal kinks at t1.",
+    durationInFrames: 150,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: EquilibriumShiftLabDemo,
+    usageCode: `import {EquilibriumShiftLab} from '@lib/chemistry';
+
+export const Example = () => (
+  <EquilibriumShiftLab
+    enthalpySign="exothermic"
+    disturbance="add-reactant"
+    disturbanceTimeSec={2.0}
+  />
+);`,
+    props: [
+      {name: 'disturbance', type: "'add-reactant' | 'remove-product' | 'increase-pressure' | 'increase-temp' | 'decrease-temp' | 'catalyst'", defaultValue: "'add-reactant'", description: 'Perturbation applied at disturbanceTimeSec.'},
+      {name: 'enthalpySign', type: "'exothermic' | 'endothermic'", defaultValue: "'exothermic'", description: 'Determines Le Chatelier shift direction under temperature changes.'},
+      {name: 'reactants / products', type: 'EquilibriumSpeciesConfig[]', defaultValue: 'Haber-Bosch N2+3H2 <=> 2NH3', description: 'Stoichiometric coefficients and initial molar concentrations.'},
+      {name: 'showMoleBars', type: 'boolean', defaultValue: 'true', description: 'Display live concentration bars synced to current timeline frame.'},
+    ],
+  },
+  {
+    id: 'chemistry-spectrum-analyzer',
+    libraryId: 'chemistry',
+    libraryLabel: 'Chemistry',
+    packageName: '@lib/chemistry',
+    name: 'SpectrumAnalyzer',
+    filePath: 'src/libs/chemistry/SpectrumAnalyzer.tsx',
+    summary: 'Multi-mode spectroscopy analyzer supporting reversed-axis IR transmittance curves, Mass Spectrometry m/z sticks, and visible atomic emission/absorption lines.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: SpectrumAnalyzerDemo,
+    usageCode: `import {SpectrumAnalyzer} from '@lib/chemistry';
+
+export const Example = () => (
+  <SpectrumAnalyzer
+    mode="ir"
+    peaks={[
+      {position: 3340, intensity: 78, width: 240, labelLatex: '\\\\text{O-H}\\\\,(3340)', highlight: true},
+      {position: 1055, intensity: 82, width: 55, labelLatex: '\\\\text{C-O}\\\\,(1055)'},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'mode', type: "'ir' | 'ms' | 'atomic-line'", defaultValue: 'required', description: 'Infrared (4000-400 cm^-1), Mass Spec (m/z), or visible optical line spectrum.'},
+      {name: 'peaks', type: 'SpectralPeak[]', defaultValue: 'required', description: 'Peak positions, intensities (0..100), widths, and LaTeX labels.'},
+      {name: 'lineKind', type: "'emission' | 'absorption'", defaultValue: "'emission'", description: 'Bright colored lines on dark strip or dark Fraunhofer lines on rainbow.'},
+      {name: 'molecularIonMz', type: 'number', defaultValue: 'undefined', description: 'Optional m/z value highlighted as the molecular ion [M]+ in MS mode.'},
+    ],
+  },
+  {
+    id: 'chemistry-crystal-lattice-3d',
+    libraryId: 'chemistry',
+    libraryLabel: 'Chemistry',
+    packageName: '@lib/chemistry',
+    name: 'CrystalLattice3D',
+    filePath: 'src/libs/chemistry/CrystalLattice3D.tsx',
+    summary: '3D crystal unit cell renderer (SC, BCC, FCC, NaCl, Diamond) using Orbit 3D projection, painter depth sorting, slice planes, and crystallographic stats.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: CrystalLattice3DDemo,
+    usageCode: `import {CrystalLattice3D} from '@lib/chemistry';
+
+export const Example = () => (
+  <CrystalLattice3D
+    latticeType="nacl"
+    highlightUnitSlice
+    showPackingInfo
+    atomRadiiMode="ball-and-stick"
+  />
+);`,
+    props: [
+      {name: 'latticeType', type: "'sc' | 'bcc' | 'fcc' | 'nacl' | 'diamond'", defaultValue: "'fcc'", description: 'Crystal lattice unit cell preset.'},
+      {name: 'atomRadiiMode', type: "'ball-and-stick' | 'space-filling'", defaultValue: "'ball-and-stick'", description: 'Render slender ball-and-stick bonds or tangent space-filling spheres.'},
+      {name: 'highlightUnitSlice', type: 'boolean', defaultValue: 'false', description: 'Highlight characteristic (110)/(111) plane or coordination polyhedron.'},
+      {name: 'showPackingInfo', type: 'boolean', defaultValue: 'true', description: 'Display Z, coordination number, packing efficiency, and lattice formula card.'},
+    ],
+  },
+  {
+    id: 'chemistry-hess-cycle-diagram',
+    libraryId: 'chemistry',
+    libraryLabel: 'Chemistry',
+    packageName: '@lib/chemistry',
+    name: 'HessCycleDiagram',
+    filePath: 'src/libs/chemistry/HessCycleDiagram.tsx',
+    summary: 'Thermochemical Hess Law and Born-Haber cycle diagram with direct vs indirect enthalpy path tracing and live summation card.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: HessCycleDiagramDemo,
+    usageCode: `import {HessCycleDiagram} from '@lib/chemistry';
+
+export const Example = () => (
+  <HessCycleDiagram variant="born-haber" highlightRoute="auto" />
+);`,
+    props: [
+      {name: 'variant', type: "'hess' | 'born-haber'", defaultValue: "'hess'", description: 'Standard enthalpy triangle or 5-step NaCl Born-Haber cycle preset.'},
+      {name: 'states / steps', type: 'HessStateNode[] / HessStepEdge[]', defaultValue: 'preset', description: 'Optional custom thermochemical states and directed enthalpy steps.'},
+      {name: 'highlightRoute', type: "'auto' | 'direct' | 'indirect' | 'both'", defaultValue: "'auto'", description: 'Sequential animation or focused route emphasis.'},
+    ],
+  },
+  {
+    id: 'chemistry-lab-apparatus',
+    libraryId: 'chemistry',
+    libraryLabel: 'Chemistry',
+    packageName: '@lib/chemistry',
+    name: 'LabApparatus',
+    filePath: 'src/libs/chemistry/LabApparatus.tsx',
+    summary: 'Modular laboratory glassware rig supporting distillation (condenser), liquid-liquid separatory funnel extraction, and water/air gas collection.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: LabApparatusDemo,
+    usageCode: `import {LabApparatus} from '@lib/chemistry';
+
+export const Example = () => (
+  <LabApparatus preset="distillation" showFlowArrows />
+);`,
+    props: [
+      {name: 'preset', type: "'distillation' | 'gas-collection' | 'separatory-extraction' | 'custom'", defaultValue: "'distillation'", description: 'Complete assembled apparatus preset or custom module list.'},
+      {name: 'collectionMethod', type: "'water-displacement' | 'upward-air' | 'downward-air'", defaultValue: "'water-displacement'", description: 'Gas jar orientation and collection mechanism.'},
+      {name: 'modules', type: 'LabModuleSpec[]', defaultValue: 'undefined', description: 'Custom list of round-flask, condenser, separatory-funnel, delivery-tube, and gas-jar modules.'},
+    ],
+  },
+  {
     id: 'charts-data-table',
     libraryId: 'charts',
     libraryLabel: 'Charts & Tables',
@@ -4682,13 +5669,375 @@ export const Example = () => (
     ],
   },
   {
+    id: 'charts-histogram',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'HistogramChart',
+    filePath: 'src/libs/charts/HistogramChart.tsx',
+    summary: 'Continuous grouped frequency histogram with auto density mode, frequency polygon, and cumulative ogive curve.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: HistogramChartDemo,
+    usageCode: `import {HistogramChart} from '@lib/charts';
+
+export const Example = () => (
+  <HistogramChart
+    title="Phân bố điểm thi thử Toán THPT"
+    xLabel="Điểm [a; b)"
+    yLabel="Tần số (n)"
+    showPolygon
+    showOgive
+    bins={[
+      {from: 4, to: 5, count: 4},
+      {from: 5, to: 6, count: 9},
+      {from: 6, to: 7, count: 16},
+      {from: 7, to: 8, count: 22},
+      {from: 8, to: 9, count: 13},
+      {from: 9, to: 10, count: 6},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'bins', type: 'HistogramBinInput[]', defaultValue: 'undefined', description: 'Continuous interval bins {from, to, count, label?, color?}.'},
+      {name: 'values', type: 'number[]', defaultValue: 'undefined', description: 'Optional raw numeric sample auto-binned when bins is omitted.'},
+      {name: 'metric', type: "'auto' | 'count' | 'frequency' | 'density'", defaultValue: "'auto'", description: 'Bar height metric; auto uses density for unequal bin widths.'},
+      {name: 'showPolygon', type: 'boolean', defaultValue: 'false', description: 'Overlay animated frequency polygon through bin midpoints.'},
+      {name: 'showOgive', type: 'boolean', defaultValue: 'false', description: 'Overlay cumulative frequency curve with right-hand % axis.'},
+      {name: 'highlightBins', type: 'number[]', defaultValue: 'undefined', description: 'Indices of bins to emphasize.'},
+    ],
+  },
+  {
+    id: 'charts-box-plot',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'BoxPlotChart',
+    filePath: 'src/libs/charts/BoxPlotChart.tsx',
+    summary: 'Box-and-whisker distribution chart computing Q1, Me, Q3, IQR, and 1.5*IQR outliers with LaTeX annotations.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: BoxPlotChartDemo,
+    usageCode: `import {BoxPlotChart} from '@lib/charts';
+
+export const Example = () => (
+  <BoxPlotChart
+    title="So sánh phân bố điểm"
+    valueLabel="Điểm số"
+    showIqrBracket
+    referenceLine={{value: 5, label: 'Ngưỡng đạt'}}
+    groups={[
+      {id: 'a', label: 'Lớp 12A1', values: [3.2, 5.4, 6.0, 6.8, 7.1, 7.8, 8.5, 9.6]},
+      {id: 'b', label: 'Lớp 12A2', values: [4.5, 5.2, 5.8, 6.1, 6.5, 7.0, 7.4]},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'groups', type: 'BoxPlotGroup[]', defaultValue: 'required', description: 'Sample groups via raw values[] or explicit stats {min, q1, median, q3, max}.'},
+      {name: 'orientation', type: "'vertical' | 'horizontal'", defaultValue: "'vertical'", description: 'Box plot layout direction.'},
+      {name: 'showOutliers', type: 'boolean', defaultValue: 'true', description: 'Render 1.5*IQR outlier markers.'},
+      {name: 'showAnnotations', type: 'boolean', defaultValue: 'true', description: 'Display Q1, Me, Q3 LaTeX callouts.'},
+      {name: 'showIqrBracket', type: 'boolean', defaultValue: 'false', description: 'Draw IQR bracket labeled ΔQ.'},
+      {name: 'referenceLine', type: 'BoxPlotReferenceLine', defaultValue: 'undefined', description: 'Optional dashed benchmark threshold line.'},
+    ],
+  },
+  {
+    id: 'charts-scatter-regression',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'ScatterRegressionChart',
+    filePath: 'src/libs/charts/ScatterRegressionChart.tsx',
+    summary: 'Experimental scatter plot with x/y error bars, OLS linear/quadratic/exponential fit, RMSE band, and LaTeX equation.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: ScatterRegressionChartDemo,
+    usageCode: `import {ScatterRegressionChart} from '@lib/charts';
+
+export const Example = () => (
+  <ScatterRegressionChart
+    title="Khảo sát T² theo chiều dài ℓ"
+    xLabelLatex="\\\\ell\\\\;(\\\\text{m})"
+    yLabelLatex="T^2\\\\;(\\\\text{s}^2)"
+    regression="linear"
+    showConfidenceBand
+    points={[
+      {x: 0.2, y: 0.82, xErr: 0.015, yErr: 0.08},
+      {x: 0.4, y: 1.59, xErr: 0.015, yErr: 0.1},
+      {x: 0.6, y: 2.45, xErr: 0.015, yErr: 0.11},
+      {x: 0.8, y: 3.18, xErr: 0.015, yErr: 0.12},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'points', type: 'ScatterPoint[]', defaultValue: 'undefined', description: 'Single-series data points with optional xErr and yErr.'},
+      {name: 'series', type: 'ScatterSeries[]', defaultValue: 'undefined', description: 'Multi-series scatter datasets with independent fits.'},
+      {name: 'regression', type: "'none' | 'linear' | 'quadratic' | 'exponential'", defaultValue: "'linear'", description: 'Curve-fitting model computed automatically from data.'},
+      {name: 'showConfidenceBand', type: 'boolean', defaultValue: 'false', description: 'Shade ±RMSE band around regression curve.'},
+      {name: 'showResiduals', type: 'boolean', defaultValue: 'false', description: 'Draw vertical residual segments from points to fit line.'},
+    ],
+  },
+  {
+    id: 'charts-trace-truth-table',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'TraceTruthTable',
+    filePath: 'src/libs/charts/TraceTruthTable.tsx',
+    summary: 'Informatics algorithm trace and logic truth table with step progression, cell-level read/write/match states, and column groups.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: TraceTruthTableDemo,
+    usageCode: `import {TraceTruthTable} from '@lib/charts';
+
+export const Example = () => (
+  <TraceTruthTable
+    mode="trace"
+    title="Truy vết Tìm kiếm nhị phân"
+    columns={[
+      {key: 'low', label: 'low', role: 'pointer'},
+      {key: 'high', label: 'high', role: 'pointer'},
+      {key: 'mid', label: 'mid', role: 'pointer'},
+      {key: 'amid', label: 'A[mid]', role: 'state'},
+    ]}
+    rows={[
+      {stepLabel: 'Lần 1', values: {low: 0, high: 6, mid: 3, amid: 19}, cellStates: {mid: 'write', amid: 'read'}},
+      {stepLabel: 'Lần 2', values: {low: 4, high: 6, mid: 5, amid: 31}, cellStates: {low: 'write', amid: 'read'}},
+      {stepLabel: 'Lần 3', values: {low: 4, high: 4, mid: 4, amid: 23}, cellStates: {amid: 'match'}, rowState: 'match'},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'mode', type: "'trace' | 'truth'", defaultValue: "'trace'", description: 'Algorithm step trace mode or grouped logic truth table mode.'},
+      {name: 'columns', type: 'TraceTableColumn[]', defaultValue: 'required', description: 'Column definitions with optional role (pointer, state, input, output).'},
+      {name: 'columnGroups', type: 'TraceColumnGroup[]', defaultValue: 'undefined', description: 'Optional spanned header groups (e.g. Inputs / Outputs).'},
+      {name: 'rows', type: 'TraceTableRow[]', defaultValue: 'required', description: 'Rows with values, per-cell cellStates, rowState, and step note.'},
+      {name: 'activeStep', type: 'number', defaultValue: 'auto from frame', description: 'Pinned step index; auto-advances via framesPerStep when omitted.'},
+    ],
+  },
+  {
+    id: 'charts-heatmap-matrix',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'HeatmapMatrix',
+    filePath: 'src/libs/charts/HeatmapMatrix.tsx',
+    summary: '2D color-encoded matrix for AI confusion matrices, weighted graphs, and correlation heatmaps.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: HeatmapMatrixDemo,
+    usageCode: `import {HeatmapMatrix} from '@lib/charts';
+
+export const Example = () => (
+  <HeatmapMatrix
+    title="Confusion Matrix"
+    colorScale="confusion"
+    rowLabels={['Lớp A', 'Lớp B', 'Lớp C']}
+    colLabels={['Lớp A', 'Lớp B', 'Lớp C']}
+    values={[
+      [46, 2, 1],
+      [1, 51, 3],
+      [0, 2, 44],
+    ]}
+  />
+);`,
+    props: [
+      {name: 'values', type: 'Array<Array<number | null>>', defaultValue: 'required', description: '2D matrix values; null renders cleanly as nullLabel.'},
+      {name: 'rowLabels', type: 'Array<string | HeatmapAxisItem>', defaultValue: 'required', description: 'Row category labels (supports labelLatex).'},
+      {name: 'colLabels', type: 'Array<string | HeatmapAxisItem>', defaultValue: 'required', description: 'Column category labels (supports labelLatex).'},
+      {name: 'colorScale', type: "'sequential' | 'diverging' | 'confusion' | custom", defaultValue: "'sequential'", description: 'Color mapping preset or custom {lowColor, midColor?, highColor}.'},
+      {name: 'showColorbar', type: 'boolean', defaultValue: 'true', description: 'Render continuous gradient legend bar on right edge.'},
+    ],
+  },
+  {
+    id: 'charts-combo-chart',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'ComboChart',
+    filePath: 'src/libs/charts/ComboChart.tsx',
+    summary: 'Dual-Y-axis chart combining grouped bars and smooth or dashed lines over shared categories.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: ComboChartDemo,
+    usageCode: `import {ComboChart} from '@lib/charts';
+
+export const Example = () => (
+  <ComboChart
+    title="Lượng mưa & Nhiệt độ"
+    categories={['T1', 'T3', 'T5', 'T7', 'T9']}
+    leftAxis={{label: 'Lượng mưa (mm)'}}
+    rightAxis={{label: 'Nhiệt độ (°C)', unit: '°C'}}
+    barSeries={[{id: 'rain', label: 'Lượng mưa', values: [22, 48, 185, 295, 240]}]}
+    lineSeries={[{id: 'temp', label: 'Nhiệt độ', values: [16.5, 20.8, 27.6, 29.4, 27.1], smooth: true}]}
+  />
+);`,
+    props: [
+      {name: 'categories', type: 'string[]', defaultValue: 'required', description: 'Shared X-axis category labels.'},
+      {name: 'barSeries', type: 'ComboBarSeries[]', defaultValue: '[]', description: 'Grouped bar series bound to left or right axis.'},
+      {name: 'lineSeries', type: 'ComboLineSeries[]', defaultValue: '[]', description: 'Overlay line series with optional smooth spline and dashed strokes.'},
+      {name: 'leftAxis', type: 'ComboAxisConfig', defaultValue: 'undefined', description: 'Left Y-axis title, unit, domain, color, and decimalPlaces.'},
+      {name: 'rightAxis', type: 'ComboAxisConfig', defaultValue: 'undefined', description: 'Right Y-axis title, unit, domain, color, and decimalPlaces.'},
+    ],
+  },
+  {
+    id: 'charts-radar-chart',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'RadarChart',
+    filePath: 'src/libs/charts/RadarChart.tsx',
+    summary: 'Multi-criteria spider/radar chart with concentric polygon or circle grids and spring-animated series.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: RadarChartDemo,
+    usageCode: `import {RadarChart} from '@lib/charts';
+
+export const Example = () => (
+  <RadarChart
+    title="Đánh giá đa tiêu chí"
+    axes={[
+      {key: 'speed', label: 'Tốc độ'},
+      {key: 'acc', label: 'Độ chính xác'},
+      {key: 'mem', label: 'RAM'},
+      {key: 'stab', label: 'Ổn định'},
+      {key: 'exp', label: 'Giải thích'},
+    ]}
+    series={[
+      {id: 'a', label: 'Mô hình A', values: {speed: 90, acc: 85, mem: 78, stab: 75, exp: 88}},
+      {id: 'b', label: 'Mô hình B', values: {speed: 72, acc: 95, mem: 65, stab: 90, exp: 64}, dashed: true},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'axes', type: 'RadarAxis[]', defaultValue: 'required', description: 'Spoke definitions with key, label, optional labelLatex, min, and max.'},
+      {name: 'series', type: 'RadarSeries[]', defaultValue: 'required', description: 'Overlay polygons given by keyed record or value array.'},
+      {name: 'gridShape', type: "'polygon' | 'circle'", defaultValue: "'polygon'", description: 'Concentric web ring geometry.'},
+      {name: 'levels', type: 'number', defaultValue: '4', description: 'Number of concentric grid rings.'},
+      {name: 'maxValue', type: 'number', defaultValue: '100', description: 'Default axis maximum scale.'},
+    ],
+  },
+  {
+    id: 'charts-waterfall',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'WaterfallChart',
+    filePath: 'src/libs/charts/WaterfallChart.tsx',
+    summary: 'Cumulative bridge waterfall chart tracking positive/negative deltas from start to total.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: WaterfallChartDemo,
+    usageCode: `import {WaterfallChart} from '@lib/charts';
+
+export const Example = () => (
+  <WaterfallChart
+    title="Biến động ngân sách"
+    items={[
+      {id: 'start', label: 'Đầu kỳ', value: 120, kind: 'start'},
+      {id: 'inc', label: 'Thu thêm', value: 45, kind: 'delta'},
+      {id: 'dec', label: 'Chi phí', value: -38, kind: 'delta'},
+      {id: 'end', label: 'Cuối kỳ', kind: 'total'},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'items', type: 'WaterfallItem[]', defaultValue: 'required', description: 'Sequence of start, delta, and auto-summed total items.'},
+      {name: 'showConnectors', type: 'boolean', defaultValue: 'true', description: 'Draw dashed horizontal bridge lines between consecutive bars.'},
+      {name: 'decimalPlaces', type: 'number', defaultValue: '0', description: 'Number of decimal digits displayed on values and axis ticks.'},
+      {name: 'unit', type: 'string', defaultValue: "''", description: 'Suffix unit appended to numeric labels.'},
+    ],
+  },
+  {
+    id: 'charts-funnel',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'FunnelChart',
+    filePath: 'src/libs/charts/FunnelChart.tsx',
+    summary: 'Conversion funnel chart with trapezoid or centered-bar geometry and automatic step retention percentages.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: FunnelChartDemo,
+    usageCode: `import {FunnelChart} from '@lib/charts';
+
+export const Example = () => (
+  <FunnelChart
+    title="Phễu chuyển đổi"
+    stages={[
+      {id: 's1', label: 'Truy cập', value: 12000},
+      {id: 's2', label: 'Học thử', value: 6400},
+      {id: 's3', label: 'Đăng ký', value: 1920},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'stages', type: 'FunnelStage[]', defaultValue: 'required', description: 'Ordered stage values from top to bottom.'},
+      {name: 'shape', type: "'trapezoid' | 'bar-centered'", defaultValue: "'trapezoid'", description: 'Funnel geometry style.'},
+      {name: 'showPercentages', type: 'boolean', defaultValue: 'true', description: 'Show percentage relative to top stage.'},
+      {name: 'showStepConversion', type: 'boolean', defaultValue: 'true', description: 'Show step-to-step conversion percentage.'},
+    ],
+  },
+  {
+    id: 'charts-kpi-stat-card',
+    libraryId: 'charts',
+    libraryLabel: 'Charts & Tables',
+    packageName: '@lib/charts',
+    name: 'KpiStatCard',
+    filePath: 'src/libs/charts/KpiStatCard.tsx',
+    summary: 'Animated quantitative KPI card with tabular-nums counter, directional delta badge, and inline SVG sparkline.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: KpiStatCardDemo,
+    usageCode: `import {KpiStatCard} from '@lib/charts';
+
+export const Example = () => (
+  <KpiStatCard
+    label="Điểm trung bình"
+    badge="Toán 12"
+    value={8.45}
+    decimalPlaces={2}
+    delta={6.8}
+    deltaLabel="So với kỳ trước"
+    sparkline={[7.4, 7.6, 7.85, 8.1, 8.45]}
+  />
+);`,
+    props: [
+      {name: 'label', type: 'ReactNode', defaultValue: 'required', description: 'KPI metric title.'},
+      {name: 'value', type: 'number', defaultValue: 'required', description: 'Target numeric value animated from 0.'},
+      {name: 'delta', type: 'number', defaultValue: 'undefined', description: 'Percentage delta shown with directional triangle badge.'},
+      {name: 'deltaInvertColor', type: 'boolean', defaultValue: 'false', description: 'Treat negative delta as favorable (success color).'},
+      {name: 'sparkline', type: 'number[]', defaultValue: 'undefined', description: 'Optional series rendered as an animated area sparkline.'},
+    ],
+  },
+  {
     id: 'code-window',
     libraryId: 'code',
     libraryLabel: 'Code Walkthrough',
     packageName: '@lib/code',
     name: 'CodeWindow',
     filePath: 'src/libs/code/CodeWindow.tsx',
-    summary: 'Inline-styled code frame with file header, fixed lineHeight metric, and deterministic tokenizer.',
+    summary: 'Multi-language code window with tabs, window controls, footer, smooth scroll viewport, and CodeContext metric sync.',
     durationInFrames: 60,
     fps: 30,
     width: 1920,
@@ -4697,16 +6046,26 @@ export const Example = () => (
     usageCode: `import {CodeReveal, CodeWindow} from '@lib/code';
 
 export const Example = () => (
-  <CodeWindow filename="integral.ts" width={1040}>
-    <CodeReveal lines={['const x = 2;', 'const area = (x ** 3) / 3;']} />
+  <CodeWindow
+    filename="integral.py"
+    language="python"
+    showWindowControls
+    tabs={[
+      {id: 'main', filename: 'integral.py', languageLabel: 'Python 3.12', modified: true},
+      {id: 'sql', filename: 'queries.sql', languageLabel: 'SQL'},
+    ]}
+    activeTabId="main"
+  >
+    <CodeReveal lines={['def area(x):', '    return x ** 3 / 3']} showIndentGuides indentSize={4} />
   </CodeWindow>
 );`,
     props: [
-      {name: 'filename', type: 'string', defaultValue: "'index.tsx'", description: 'Header file title.'},
-      {name: 'languageLabel', type: 'string', defaultValue: "'TypeScript'", description: 'Language badge displayed in the header.'},
-      {name: 'width', type: 'number | string', defaultValue: '1120', description: 'Window width in pixels or CSS unit.'},
-      {name: 'fontSize', type: 'number', defaultValue: '24', description: 'Monospace font size in pixels.'},
-      {name: 'lineHeight', type: 'number', defaultValue: '40', description: 'Fixed pixel height per line for deterministic offsets.'},
+      {name: 'language', type: "'ts' | 'js' | 'python' | 'cpp' | 'sql' | 'html' | 'plain'", defaultValue: 'inferred', description: 'Built-in multi-language syntax highlighter propagated via CodeContext.'},
+      {name: 'tabs', type: 'CodeWindowTab[]', defaultValue: 'undefined', description: 'Optional multi-file editor tabs with active/modified badges.'},
+      {name: 'showWindowControls', type: 'boolean', defaultValue: 'false', description: 'Shows minimal window control dots in the header.'},
+      {name: 'maxVisibleLines', type: 'number', defaultValue: 'undefined', description: 'Clips vertical viewport cleanly to N lines while keeping side annotations unclipped.'},
+      {name: 'scrollToLine', type: 'number', defaultValue: 'undefined', description: 'Spring-scrolls code viewport to center around the target line.'},
+      {name: 'footer', type: 'React.ReactNode', defaultValue: 'undefined', description: 'Optional status/metadata bar rendered at the bottom of the window.'},
     ],
   },
   {
@@ -4716,7 +6075,7 @@ export const Example = () => (
     packageName: '@lib/code',
     name: 'CodeReveal',
     filePath: 'src/libs/code/CodeReveal.tsx',
-    summary: 'Reveals code line-by-line or character-by-character with zero layout height jump.',
+    summary: 'Reveals code line-by-line, by revealGroups, or flicker-free typewriter with indentation guides.',
     durationInFrames: 120,
     fps: 30,
     width: 1920,
@@ -4725,20 +6084,23 @@ export const Example = () => (
     usageCode: `import {CodeReveal, CodeWindow} from '@lib/code';
 
 export const Example = () => (
-  <CodeWindow filename="typewriter.ts">
+  <CodeWindow filename="binary_search.cpp" language="cpp">
     <CodeReveal
-      lines={['export const area = (x: number) => (x * x * x) / 3;']}
+      lines={['int l = 0, r = n - 1;', 'while (l <= r) {', '  int mid = l + (r - l) / 2;', '}']}
       mode="typewriter"
-      charsPerFrame={2.2}
+      charsPerFrame={2.4}
+      delayFrames={8}
+      showIndentGuides
     />
   </CodeWindow>
 );`,
     props: [
       {name: 'lines', type: 'string[]', defaultValue: 'required', description: 'Source lines to animate.'},
-      {name: 'mode', type: "'line' | 'typewriter'", defaultValue: "'line'", description: 'Line-stepped or character-by-character reveal.'},
-      {name: 'framesPerStep', type: 'number', defaultValue: '8', description: 'Frames between revealed lines in line mode.'},
-      {name: 'charsPerFrame', type: 'number', defaultValue: '1.6', description: 'Typing speed in typewriter mode.'},
-      {name: 'tokenizeLine', type: 'CodeTokenizer', defaultValue: 'tokenizeCodeLine', description: 'Optional custom syntax tokenizer (e.g. Python, SQL, Rust).'},
+      {name: 'mode', type: "'line' | 'typewriter'", defaultValue: "'line'", description: 'Line-stepped or pre-tokenized flicker-free typewriter reveal.'},
+      {name: 'revealGroups', type: 'number[][]', defaultValue: 'undefined', description: 'Optional 1-indexed line groups revealed together per step.'},
+      {name: 'showIndentGuides', type: 'boolean', defaultValue: 'false', description: 'Renders deterministic vertical indent rails in monospace ch units.'},
+      {name: 'indentSize', type: 'number', defaultValue: '2', description: 'Spaces per indentation level for guides.'},
+      {name: 'tokenizeLine', type: 'CodeTokenizer', defaultValue: 'CodeContext', description: 'Optional custom tokenizer overriding CodeWindow language.'},
     ],
   },
   {
@@ -4748,7 +6110,7 @@ export const Example = () => (
     packageName: '@lib/code',
     name: 'LineHighlighter',
     filePath: 'src/libs/code/LineHighlighter.tsx',
-    summary: 'Dims surrounding code and slides a spring-animated focus bar across target line ranges.',
+    summary: 'Multi-step timeline highlighter supporting disjoint focusRanges, inlineHighlights, and indent guides.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4757,21 +6119,27 @@ export const Example = () => (
     usageCode: `import {CodeWindow, LineHighlighter} from '@lib/code';
 
 export const Example = () => (
-  <CodeWindow filename="integral.ts">
+  <CodeWindow filename="integral.py" language="python">
     <LineHighlighter
       lines={lines}
-      prevFocusRange={[1, 1]}
-      focusRange={[3, 6]}
-      delayFrames={12}
+      showIndentGuides
+      indentSize={4}
+      steps={[
+        {range: [2, 4], startFrame: 0},
+        {range: [5, 7], startFrame: 28, color: '#fbbf24'},
+        {range: [8, 8], startFrame: 56, extraRanges: [[3, 3]], color: '#34d399'},
+      ]}
+      inlineHighlights={[{line: 6, match: 'a + i * h', color: '#fbbf24'}]}
     />
   </CodeWindow>
 );`,
     props: [
       {name: 'lines', type: 'string[]', defaultValue: 'required', description: 'Source lines.'},
-      {name: 'focusRange', type: '[number, number]', defaultValue: 'required', description: '1-indexed [startLine, endLine] to highlight.'},
-      {name: 'prevFocusRange', type: '[number, number]', defaultValue: 'undefined', description: 'Optional previous range to animate from.'},
-      {name: 'dimOpacity', type: 'number', defaultValue: '0.32', description: 'Opacity of unfocused lines.'},
-      {name: 'tokenizeLine', type: 'CodeTokenizer', defaultValue: 'tokenizeCodeLine', description: 'Optional custom syntax tokenizer.'},
+      {name: 'focusRange', type: '[number, number]', defaultValue: 'undefined', description: '1-indexed [startLine, endLine] to highlight in single-step mode.'},
+      {name: 'steps', type: 'LineHighlightStep[]', defaultValue: 'undefined', description: 'Timeline array of focus ranges & colors smoothly interpolated by frame.'},
+      {name: 'focusRanges', type: 'Array<[number, number]>', defaultValue: 'undefined', description: 'Simultaneous disjoint line ranges to keep highlighted.'},
+      {name: 'inlineHighlights', type: 'InlineCodeHighlight[]', defaultValue: 'undefined', description: 'Sub-line token/expression highlights inside specific lines.'},
+      {name: 'showIndentGuides', type: 'boolean', defaultValue: 'false', description: 'Renders vertical indentation guides.'},
     ],
   },
   {
@@ -4781,7 +6149,7 @@ export const Example = () => (
     packageName: '@lib/code',
     name: 'CodeAnnotation',
     filePath: 'src/libs/code/CodeAnnotation.tsx',
-    summary: 'Inline SVG arrow and callout badge pointing accurately to targetLine with optional LaTeX.',
+    summary: 'Inline SVG arrow or multi-line curly brace callout with side placement, wrapping, and LaTeX support.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4790,21 +6158,24 @@ export const Example = () => (
     usageCode: `import {CodeAnnotation, CodeWindow, LineHighlighter} from '@lib/code';
 
 export const Example = () => (
-  <CodeWindow filename="integral.ts" width={820}>
-    <LineHighlighter lines={lines} focusRange={[5, 5]} />
+  <CodeWindow filename="integral.py" width={880}>
+    <LineHighlighter lines={lines} focusRange={[5, 7]} />
     <CodeAnnotation
-      targetLine={5}
-      text="Exact closed form"
-      latex="\\int_0^x t^2\\,dt = \\frac{x^3}{3}"
-      delayFrames={12}
+      targetRange={[5, 7]}
+      side="right"
+      maxWidth={430}
+      text="Cộng dồn giá trị hàm tại các mốc chia"
+      latex="S_n = h\\left(\\frac{f(a)+f(b)}{2} + \\sum_{i=1}^{n-1} f(a+ih)\\right)"
+      delayFrames={10}
     />
   </CodeWindow>
 );`,
     props: [
-      {name: 'targetLine', type: 'number', defaultValue: 'required', description: '1-indexed line number for arrow target.'},
-      {name: 'text', type: 'string', defaultValue: 'required', description: 'Annotation explanation text.'},
+      {name: 'targetLine', type: 'number', defaultValue: '1', description: '1-indexed target line for single-line pointer arrow.'},
+      {name: 'targetRange', type: '[number, number]', defaultValue: 'undefined', description: 'Multi-line range drawing an SVG curly brace spanning the block.'},
+      {name: 'side', type: "'right' | 'left' | 'bottom' | 'inline-below'", defaultValue: "'right'", description: 'Annotation side placement avoiding SplitFrame overflows.'},
+      {name: 'maxWidth', type: 'number', defaultValue: 'undefined', description: 'Enables clean multi-line wrapping for longer explanations.'},
       {name: 'latex', type: 'string', defaultValue: 'undefined', description: 'Optional LaTeX expression rendered inside callout.'},
-      {name: 'lineHeight', type: 'number', defaultValue: '40', description: 'Must match CodeWindow lineHeight.'},
     ],
   },
   {
@@ -4814,7 +6185,7 @@ export const Example = () => (
     packageName: '@lib/code',
     name: 'CodeDiff',
     filePath: 'src/libs/code/CodeDiff.tsx',
-    summary: 'Highlights removed lines and wipes in added lines left-to-right via ClipWipe.',
+    summary: 'Unified or side-by-side split code diff with dual line numbers, word-level diff, and theme-derived tints.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4823,22 +6194,268 @@ export const Example = () => (
     usageCode: `import {CodeDiff, CodeWindow} from '@lib/code';
 
 export const Example = () => (
-  <CodeWindow filename="integral.ts">
+  <CodeWindow filename="two_sum.py" language="python" width={1400}>
     <CodeDiff
+      layout="split"
       rows={[
-        {type: 'unchanged', text: 'export const area = (x: number) => {'},
-        {type: 'removed', text: '  return x * x;'},
-        {type: 'added', text: '  return (x * x * x) / 3;'},
-        {type: 'unchanged', text: '};'},
+        {type: 'unchanged', text: 'def two_sum(nums, target):'},
+        {type: 'removed', text: '    return brute_force(nums, target)'},
+        {type: 'added', text: '    return hash_map_lookup(nums, target)'},
       ]}
     />
   </CodeWindow>
 );`,
     props: [
       {name: 'rows', type: 'CodeDiffRow[]', defaultValue: 'required', description: 'Diff rows typed as unchanged, removed, or added.'},
+      {name: 'layout', type: "'unified' | 'split'", defaultValue: "'unified'", description: 'Single-column dual-numbered diff or 2-column side-by-side comparison.'},
+      {name: 'highlightWordDiff', type: 'boolean', defaultValue: 'true', description: 'Highlights intra-line changed spans between paired removed/added rows.'},
       {name: 'revealAddFrames', type: 'number', defaultValue: '20', description: 'ClipWipe duration for added lines.'},
-      {name: 'staggerFrames', type: 'number', defaultValue: '4', description: 'Delay increment per row.'},
-      {name: 'tokenizeLine', type: 'CodeTokenizer', defaultValue: 'tokenizeCodeLine', description: 'Optional custom syntax tokenizer.'},
+      {name: 'tokenizeLine', type: 'CodeTokenizer', defaultValue: 'CodeContext', description: 'Optional custom tokenizer overriding CodeWindow language.'},
+    ],
+  },
+  {
+    id: 'code-terminal-console',
+    libraryId: 'code',
+    libraryLabel: 'Code Walkthrough',
+    packageName: '@lib/code',
+    name: 'TerminalConsole',
+    filePath: 'src/libs/code/TerminalConsole.tsx',
+    summary: 'Deterministic CLI and Python REPL simulator with typed commands, stdin badges, stdout/stderr styling, and smooth scrolling.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: TerminalConsoleDemo,
+    usageCode: `import {TerminalConsole} from '@lib/code';
+
+export const Example = () => (
+  <TerminalConsole
+    title="Terminal — python3 main.py"
+    shellLabel="Python 3.12"
+    lines={[
+      {kind: 'command', prompt: '$ ', text: 'python3 main.py', startFrame: 0},
+      {kind: 'stdin', prompt: 'n = ', text: '29', startFrame: 20},
+      {kind: 'success', text: '✓ 29 is prime', startFrame: 42},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'lines', type: 'TerminalLine[]', defaultValue: 'required', description: 'Sequence of terminal lines typed as command, stdin, stdout, stderr, success, or info.'},
+      {name: 'title', type: 'string', defaultValue: "'Terminal'", description: 'Header title text.'},
+      {name: 'shellLabel', type: 'string', defaultValue: "'bash'", description: 'Shell/runtime label shown on the right of the header.'},
+      {name: 'lineIntervalFrames', type: 'number', defaultValue: '14', description: 'Automatic stagger interval when per-line startFrame is omitted.'},
+      {name: 'maxVisibleLines', type: 'number', defaultValue: 'undefined', description: 'Scrolls viewport smoothly when output exceeds maxVisibleLines.'},
+    ],
+  },
+  {
+    id: 'code-pseudocode-block',
+    libraryId: 'code',
+    libraryLabel: 'Code Walkthrough',
+    packageName: '@lib/code',
+    name: 'PseudocodeBlock',
+    filePath: 'src/libs/code/PseudocodeBlock.tsx',
+    summary: 'Academic & THPT algorithm pseudocode block combining bold keywords, inline LaTeX ($...$), indent guides, and step highlighting.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: PseudocodeBlockDemo,
+    usageCode: `import {PseudocodeBlock} from '@lib/code';
+
+export const Example = () => (
+  <PseudocodeBlock
+    algorithmNumber="Thuật toán 1"
+    title="Binary Search"
+    inputLatex="A[0..n-1], x"
+    lines={[
+      'while $l \\\\le r$ do',
+      {text: 'Set $mid \\\\leftarrow \\\\lfloor (l+r)/2 \\\\rfloor$', indent: 1},
+      {text: 'if $A[mid] = x$ then return $mid$', indent: 1},
+    ]}
+    steps={[{range: [1, 1], startFrame: 0}, {range: [2, 3], startFrame: 30}]}
+  />
+);`,
+    props: [
+      {name: 'lines', type: 'Array<string | PseudocodeLine>', defaultValue: 'required', description: 'Pseudocode lines supporting inline $...$ LaTeX expressions and automatic keyword bolding.'},
+      {name: 'title', type: 'string', defaultValue: "'Thuật toán'", description: 'Algorithm display title.'},
+      {name: 'inputLatex / outputLatex', type: 'string', defaultValue: 'undefined', description: 'Optional Input/Output specifications rendered via LaTeX.'},
+      {name: 'steps', type: 'PseudocodeStep[]', defaultValue: 'undefined', description: 'Multi-step timeline focus bar synced by frame.'},
+      {name: 'showIndentGuides', type: 'boolean', defaultValue: 'true', description: 'Draws structural vertical guide rails for nested blocks.'},
+    ],
+  },
+  {
+    id: 'code-execution-watch',
+    libraryId: 'code',
+    libraryLabel: 'Code Walkthrough',
+    packageName: '@lib/code',
+    name: 'ExecutionWatchPanel',
+    filePath: 'src/libs/code/ExecutionWatchPanel.tsx',
+    summary: 'Synchronized Variable Watch, spring-sliding Array Pointer Strip, and Call Stack frames driven by execution snapshots.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: ExecutionWatchPanelDemo,
+    usageCode: `import {ExecutionWatchPanel} from '@lib/code';
+
+export const Example = () => (
+  <ExecutionWatchPanel
+    title="Binary Search Trace"
+    snapshots={[
+      {
+        startFrame: 0,
+        variables: [{name: 'l', value: 0}, {name: 'r', value: 5}],
+        arrayState: {name: 'a', values: [2, 5, 9, 13, 18, 24], pointers: [{name: 'l', index: 0}]},
+        callStack: [{fn: 'binary_search', args: 'a, 13', state: 'active'}],
+      },
+    ]}
+  />
+);`,
+    props: [
+      {name: 'snapshots', type: 'ExecutionSnapshot[]', defaultValue: 'undefined', description: 'Timeline snapshots containing variables, arrayState, and callStack per startFrame.'},
+      {name: 'variables', type: 'WatchVariable[]', defaultValue: 'undefined', description: 'Static fallback variable cards with optional LaTeX names.'},
+      {name: 'arrayState', type: 'ArrayWatchState', defaultValue: 'undefined', description: 'Static fallback 1D array values and sliding pointers.'},
+      {name: 'callStack', type: 'CallStackFrame[]', defaultValue: 'undefined', description: 'Static fallback recursion/call stack frames.'},
+    ],
+  },
+  {
+    id: 'code-file-tree',
+    libraryId: 'code',
+    libraryLabel: 'Code Walkthrough',
+    packageName: '@lib/code',
+    name: 'FileTreeExplorer',
+    filePath: 'src/libs/code/FileTreeExplorer.tsx',
+    summary: 'Project file tree with animated folder expansion, status badges, extension SVG icons, and sliding active-file arrow.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: FileTreeExplorerDemo,
+    usageCode: `import {FileTreeExplorer} from '@lib/code';
+
+export const Example = () => (
+  <FileTreeExplorer
+    title="WEB-THPT-12"
+    activeSteps={[
+      {path: 'index.html', startFrame: 0},
+      {path: 'styles/theme.css', startFrame: 32},
+    ]}
+    nodes={[
+      {name: 'index.html', kind: 'file', status: 'modified'},
+      {
+        name: 'styles',
+        kind: 'folder',
+        children: [{name: 'theme.css', kind: 'file', status: 'added'}],
+      },
+    ]}
+  />
+);`,
+    props: [
+      {name: 'nodes', type: 'FileTreeNode[]', defaultValue: 'required', description: 'Hierarchical folder/file nodes supporting status badges and expandAtFrame.'},
+      {name: 'activePath', type: 'string', defaultValue: 'undefined', description: 'Static active file path highlighted with pointer arrow.'},
+      {name: 'activeSteps', type: 'FileTreeActiveStep[]', defaultValue: 'undefined', description: 'Timeline of file paths to slide the active indicator between.'},
+      {name: 'showIndentGuides', type: 'boolean', defaultValue: 'true', description: 'Renders vertical tree hierarchy guide rails.'},
+    ],
+  },
+  {
+    id: 'code-notebook-cell',
+    libraryId: 'code',
+    libraryLabel: 'Code Walkthrough',
+    packageName: '@lib/code',
+    name: 'NotebookCodeCell',
+    filePath: 'src/libs/code/NotebookCodeCell.tsx',
+    summary: 'Jupyter/Colab-style In [n] code cell with animated Out [n] stdout, LaTeX math, and DataFrame table outputs.',
+    durationInFrames: 110,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: NotebookCodeCellDemo,
+    usageCode: `import {NotebookCodeCell} from '@lib/code';
+
+export const Example = () => (
+  <NotebookCodeCell
+    executionCount={1}
+    title="Con lắc đơn"
+    language="python"
+    code={['g, L = 9.81, 1.0', 'T = 2 * 3.1416 * (L / g) ** 0.5', 'print(f"T = {T:.4f} s")']}
+    outputText="T = 2.0061 s"
+    outputLatex="T = 2\\\\pi\\\\sqrt{\\\\frac{L}{g}} \\\\approx 2.0061\\\\text{ s}"
+  />
+);`,
+    props: [
+      {name: 'code', type: 'string | string[]', defaultValue: 'required', description: 'Source code inside the In [n] cell.'},
+      {name: 'language', type: 'CodeLanguage', defaultValue: "'python'", description: 'Tokenizer language for cell syntax highlighting.'},
+      {name: 'outputText', type: 'string | string[]', defaultValue: 'undefined', description: 'Console stdout lines displayed in Out [n].'},
+      {name: 'outputLatex', type: 'string', defaultValue: 'undefined', description: 'Rendered display LaTeX formula inside Out [n].'},
+      {name: 'outputTable', type: 'NotebookOutputTable', defaultValue: 'undefined', description: 'Compact DataFrame table rendered in Out [n].'},
+    ],
+  },
+  {
+    id: 'code-step-player',
+    libraryId: 'code',
+    libraryLabel: 'Code Walkthrough',
+    packageName: '@lib/code',
+    name: 'CodeStepPlayer',
+    filePath: 'src/libs/code/CodeStepPlayer.tsx',
+    summary: 'All-in-one walkthrough orchestrator syncing CodeWindow, LineHighlighter, CodeAnnotation, ExecutionWatchPanel, and TerminalConsole.',
+    durationInFrames: 135,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: CodeStepPlayerDemo,
+    usageCode: `import {CodeStepPlayer} from '@lib/code';
+
+export const Example = () => (
+  <CodeStepPlayer
+    filename="gcd_euclid.py"
+    language="python"
+    lines={['def gcd(a, b):', '    if b == 0:', '        return a', '    return gcd(b, a % b)']}
+    walkthroughSteps={[
+      {startFrame: 0, title: 'Call gcd(48, 18)', focusRange: [4, 4], callStack: [{fn: 'gcd', args: '48, 18'}]},
+      {startFrame: 40, title: 'Base case', focusRange: [2, 3], callStack: [{fn: 'gcd', args: '6, 0', state: 'returning', returnValue: 6}]},
+    ]}
+  />
+);`,
+    props: [
+      {name: 'lines', type: 'string[]', defaultValue: 'required', description: 'Source code lines.'},
+      {name: 'walkthroughSteps', type: 'CodeWalkthroughStep[]', defaultValue: 'required', description: 'Unified timeline steps driving highlight, scroll, annotations, variables, stack, and progress header.'},
+      {name: 'terminalLines', type: 'TerminalLine[]', defaultValue: 'undefined', description: 'Optional synchronized terminal panel rendered underneath.'},
+      {name: 'maxVisibleLines', type: 'number', defaultValue: 'undefined', description: 'Enables smooth spring-animated scrolling across walkthrough steps.'},
+    ],
+  },
+  {
+    id: 'code-http-api-playground',
+    libraryId: 'code',
+    libraryLabel: 'Code Walkthrough',
+    packageName: '@lib/code',
+    name: 'HttpApiPlayground',
+    filePath: 'src/libs/code/HttpApiPlayground.tsx',
+    summary: 'Animated REST HTTP Request/Response playground with syntax-highlighted JSON, status code badge, latency pill, and line highlights.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: HttpApiPlaygroundDemo,
+    usageCode: `import {HttpApiPlayground} from '@lib/code';
+
+export const Example = () => (
+  <HttpApiPlayground
+    method="POST"
+    url="https://api.example.com/v1/evaluate"
+    statusCode={200}
+    statusText="OK"
+    latencyMs={24}
+    requestBody={{studentId: 'HS-01', score: 9.5}}
+    responseBody={{ok: true, rank: 'Gioi'}}
+    highlightResponseLines={[2, 3]}
+  />
+);`,
+    props: [
+      {name: 'url', type: 'string', defaultValue: 'required', description: 'Endpoint URL shown in the request bar.'},
+      {name: 'method', type: "'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'", defaultValue: "'GET'", description: 'HTTP method badge.'},
+      {name: 'statusCode / statusText', type: 'number / string', defaultValue: "200 / 'OK'", description: 'Animated HTTP status badge revealed at responseDelayFrames.'},
+      {name: 'requestBody / responseBody', type: 'unknown', defaultValue: 'undefined', description: 'JSON objects or raw strings rendered with deterministic JSON highlighting.'},
+      {name: 'layout', type: "'split' | 'stacked'", defaultValue: "'split'", description: 'Side-by-side or stacked Request/Response arrangement.'},
     ],
   },
   {

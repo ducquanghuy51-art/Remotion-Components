@@ -1,100 +1,40 @@
 import React from 'react';
-import {useVideoTheme} from '@lib/core';
+import {useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {interpolate, spring} from 'remotion';
+import {CodeContextProvider} from './CodeContext';
+import {
+  CodeLanguage,
+  CodeToken,
+  CodeTokenizer,
+  getTokenizerForLanguage,
+  inferCodeLanguage,
+  tokenizeCodeLine,
+} from './tokenizers';
 
-export interface CodeToken {
-  text: string;
-  color: string;
+export type {CodeLanguage, CodeToken, CodeTokenizer};
+export {tokenizeCodeLine};
+
+export interface CodeWindowTab {
+  id: string;
+  filename: string;
+  languageLabel?: string;
+  modified?: boolean;
 }
-
-export type CodeTokenizer = (line: string, mode?: 'dark' | 'light') => CodeToken[];
-
-const KEYWORDS = new Set([
-  'import',
-  'from',
-  'export',
-  'const',
-  'let',
-  'return',
-  'if',
-  'else',
-  'for',
-  'function',
-  'type',
-  'interface',
-  'true',
-  'false',
-]);
-
-/**
- * Deterministic lightweight tokenizer returning static inline token colors.
- */
-export const tokenizeCodeLine = (
-  line: string,
-  mode: 'dark' | 'light' = 'dark'
-): CodeToken[] => {
-  const palette =
-    mode === 'light'
-      ? {
-          plain: '#0f172a',
-          string: '#15803d',
-          number: '#b45309',
-          keyword: '#0369a1',
-          type: '#6d28d9',
-          punctuation: '#64748b',
-          comment: '#94a3b8',
-        }
-      : {
-          plain: '#e2e8f0',
-          string: '#86efac',
-          number: '#fbbf24',
-          keyword: '#38bdf8',
-          type: '#c4b5fd',
-          punctuation: '#94a3b8',
-          comment: '#64748b',
-        };
-
-  const commentIdx = line.indexOf('//');
-  const codePart = commentIdx >= 0 ? line.slice(0, commentIdx) : line;
-  const commentPart = commentIdx >= 0 ? line.slice(commentIdx) : '';
-
-  const tokens: CodeToken[] = [];
-  const regex = /('[^']*'|"[^"]*"|`[^`]*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[^\s\w'"]+|\s+)/g;
-  let match: RegExpExecArray | null = regex.exec(codePart);
-
-  while (match !== null) {
-    const val = match[0];
-    let color = palette.plain;
-
-    if (
-      (val.startsWith("'") && val.endsWith("'")) ||
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith('`') && val.endsWith('`'))
-    ) {
-      color = palette.string;
-    } else if (/^\d/.test(val)) {
-      color = palette.number;
-    } else if (KEYWORDS.has(val)) {
-      color = palette.keyword;
-    } else if (/^[A-Z]/.test(val)) {
-      color = palette.type;
-    } else if (/^[=<>+\-*/{}()[\],.;:]+$/.test(val)) {
-      color = palette.punctuation;
-    }
-
-    tokens.push({text: val, color});
-    match = regex.exec(codePart);
-  }
-
-  if (commentPart) {
-    tokens.push({text: commentPart, color: palette.comment});
-  }
-
-  return tokens;
-};
 
 export interface CodeWindowProps {
   filename?: string;
   languageLabel?: string;
+  language?: CodeLanguage;
+  tabs?: CodeWindowTab[];
+  activeTabId?: string;
+  showWindowControls?: boolean;
+  footer?: React.ReactNode;
+  maxVisibleLines?: number;
+  scrollToLine?: number;
+  scrollOffsetLines?: number;
+  paddingTop?: number;
+  paddingBottom?: number;
+  tokenizeLine?: CodeTokenizer;
   children: React.ReactNode;
   width?: number | string;
   fontSize?: number;
@@ -105,6 +45,17 @@ export interface CodeWindowProps {
 export const CodeWindow: React.FC<CodeWindowProps> = ({
   filename = 'index.tsx',
   languageLabel = 'TypeScript',
+  language,
+  tabs,
+  activeTabId,
+  showWindowControls = false,
+  footer,
+  maxVisibleLines,
+  scrollToLine,
+  scrollOffsetLines: scrollOffsetLinesProp,
+  paddingTop = 24,
+  paddingBottom = 24,
+  tokenizeLine,
   children,
   width = 1120,
   fontSize = 24,
@@ -112,9 +63,40 @@ export const CodeWindow: React.FC<CodeWindowProps> = ({
   style,
 }) => {
   const theme = useVideoTheme();
+  const frame = useSafeFrame();
+  const {fps} = useSafeVideoConfig();
+
+  const activeTab =
+    tabs && tabs.length > 0
+      ? tabs.find((tab) => tab.id === activeTabId) ?? tabs[0]
+      : undefined;
+
+  const resolvedFilename = activeTab?.filename ?? filename;
+  const resolvedLanguageLabel = activeTab?.languageLabel ?? languageLabel;
+  const resolvedLanguage =
+    language ?? inferCodeLanguage(resolvedFilename, resolvedLanguageLabel);
+  const resolvedTokenizer = tokenizeLine ?? getTokenizerForLanguage(resolvedLanguage);
+
+  let scrollOffsetLines = scrollOffsetLinesProp ?? 0;
+  if (
+    scrollOffsetLinesProp === undefined &&
+    maxVisibleLines &&
+    maxVisibleLines > 0 &&
+    scrollToLine &&
+    scrollToLine > 1
+  ) {
+    const targetOffset = Math.max(0, scrollToLine - Math.max(1, Math.ceil(maxVisibleLines * 0.45)));
+    const scrollProgress = spring({
+      frame,
+      fps,
+      config: {damping: 22, stiffness: 120},
+    });
+    scrollOffsetLines = interpolate(scrollProgress, [0, 1], [0, targetOffset]);
+  }
 
   const windowStyle: React.CSSProperties = {
     width,
+    maxWidth: '100%',
     backgroundColor: theme.colors.surfaceCode,
     border: `1px solid ${theme.colors.border}`,
     borderRadius: 14,
@@ -130,12 +112,15 @@ export const CodeWindow: React.FC<CodeWindowProps> = ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '14px 22px',
+    gap: 16,
+    padding: tabs && tabs.length > 0 ? '0 22px 0 18px' : '14px 22px',
+    minHeight: 50,
     backgroundColor: theme.colors.surfaceCodeHeader,
     borderTopLeftRadius: 13,
     borderTopRightRadius: 13,
     borderBottom: `1px solid ${theme.colors.borderSubtle}`,
     fontFamily: theme.typography.fontFamily,
+    boxSizing: 'border-box',
   };
 
   const bodyStyle: React.CSSProperties = {
@@ -144,15 +129,201 @@ export const CodeWindow: React.FC<CodeWindowProps> = ({
     boxSizing: 'border-box',
   };
 
+  const viewportHeight =
+    maxVisibleLines && maxVisibleLines > 0
+      ? maxVisibleLines * lineHeight + paddingTop + paddingBottom
+      : undefined;
+
+  const viewportStyle: React.CSSProperties = viewportHeight
+    ? {
+        position: 'relative',
+        width: '100%',
+        height: viewportHeight,
+        clipPath: 'inset(0px -2000px 0px -2000px)',
+        boxSizing: 'border-box',
+      }
+    : {
+        position: 'relative',
+        width: '100%',
+        boxSizing: 'border-box',
+      };
+
+  const scrollTrackStyle: React.CSSProperties = {
+    position: 'relative',
+    width: '100%',
+    transform:
+      scrollOffsetLines > 0
+        ? `translateY(${-scrollOffsetLines * lineHeight}px)`
+        : undefined,
+    boxSizing: 'border-box',
+  };
+
   return (
     <div style={windowStyle}>
       <div style={headerStyle}>
-        <span style={{fontSize: 18, fontWeight: 600, color: theme.colors.textSecondary}}>
-          {filename}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 14,
+            minWidth: 0,
+            flex: 1,
+          }}
+        >
+          {showWindowControls && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 7,
+                flexShrink: 0,
+              }}
+              aria-hidden="true"
+            >
+              <span
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: '50%',
+                  backgroundColor: theme.colors.danger,
+                  opacity: 0.85,
+                }}
+              />
+              <span
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: '50%',
+                  backgroundColor: theme.colors.warning,
+                  opacity: 0.85,
+                }}
+              />
+              <span
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: '50%',
+                  backgroundColor: theme.colors.success,
+                  opacity: 0.85,
+                }}
+              />
+            </div>
+          )}
+
+          {tabs && tabs.length > 0 ? (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'stretch',
+                gap: 4,
+                overflowX: 'hidden',
+              }}
+            >
+              {tabs.map((tab) => {
+                const isActive = tab.id === activeTab?.id;
+                return (
+                  <div
+                    key={tab.id}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '13px 16px',
+                      fontSize: 16,
+                      fontWeight: isActive ? 600 : 500,
+                      color: isActive ? theme.colors.textPrimary : theme.colors.textMuted,
+                      backgroundColor: isActive ? theme.colors.surfaceCode : 'transparent',
+                      borderBottom: isActive
+                        ? `2px solid ${theme.colors.accent}`
+                        : '2px solid transparent',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <span>{tab.filename}</span>
+                    {tab.modified && (
+                      <span
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: '50%',
+                          backgroundColor: theme.colors.warning,
+                        }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <span
+              style={{
+                fontSize: 18,
+                fontWeight: 600,
+                color: theme.colors.textSecondary,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {resolvedFilename}
+            </span>
+          )}
+        </div>
+
+        <span
+          style={{
+            fontSize: 15,
+            color: theme.colors.textMuted,
+            flexShrink: 0,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {resolvedLanguageLabel}
         </span>
-        <span style={{fontSize: 15, color: theme.colors.textMuted}}>{languageLabel}</span>
       </div>
-      <div style={bodyStyle}>{children}</div>
+
+      <div style={bodyStyle}>
+        <CodeContextProvider
+          value={{
+            fontSize,
+            lineHeight,
+            paddingTop,
+            paddingBottom,
+            scrollOffsetLines,
+            language: resolvedLanguage,
+            tokenizeLine: resolvedTokenizer,
+          }}
+        >
+          <div style={viewportStyle}>
+            <div style={scrollTrackStyle}>{children}</div>
+          </div>
+        </CodeContextProvider>
+      </div>
+
+      {footer && (
+        <div
+          style={{
+            padding: '10px 22px',
+            backgroundColor: theme.colors.surfaceCodeHeader,
+            borderTop: `1px solid ${theme.colors.borderSubtle}`,
+            borderBottomLeftRadius: 13,
+            borderBottomRightRadius: 13,
+            fontFamily: theme.typography.fontFamily,
+            fontSize: 15,
+            color: theme.colors.textSecondary,
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          {footer}
+        </div>
+      )}
     </div>
   );
 };

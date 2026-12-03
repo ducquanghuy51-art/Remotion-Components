@@ -1,6 +1,7 @@
 import React from 'react';
 import {useSafeFrame, useVideoTheme} from '@lib/core';
-import {CodeTokenizer, tokenizeCodeLine} from './CodeWindow';
+import {useCodeContext} from './CodeContext';
+import {CodeTokenizer, sliceTokensToLength, tokenizeCodeLine} from './tokenizers';
 
 export interface CodeRevealProps {
   lines: string[];
@@ -14,8 +15,26 @@ export interface CodeRevealProps {
   paddingBottom?: number;
   showLineNumbers?: boolean;
   showCursor?: boolean;
+  showIndentGuides?: boolean;
+  indentSize?: number;
+  revealGroups?: number[][];
   tokenizeLine?: CodeTokenizer;
 }
+
+const getLeadingSpaces = (line: string, indentSize: number): number => {
+  let spaces = 0;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === ' ') {
+      spaces += 1;
+    } else if (ch === '\t') {
+      spaces += indentSize;
+    } else {
+      break;
+    }
+  }
+  return spaces;
+};
 
 export const CodeReveal: React.FC<CodeRevealProps> = ({
   lines,
@@ -23,50 +42,94 @@ export const CodeReveal: React.FC<CodeRevealProps> = ({
   framesPerStep = 8,
   charsPerFrame = 1.6,
   delayFrames = 0,
-  fontSize = 24,
-  lineHeight = 40,
-  paddingTop = 24,
-  paddingBottom = 24,
+  fontSize,
+  lineHeight,
+  paddingTop,
+  paddingBottom,
   showLineNumbers = true,
   showCursor = true,
+  showIndentGuides = false,
+  indentSize = 2,
+  revealGroups,
   tokenizeLine,
 }) => {
   const theme = useVideoTheme();
+  const codeCtx = useCodeContext();
   const frame = useSafeFrame();
+
+  const resolvedFontSize = fontSize ?? codeCtx?.fontSize ?? 24;
+  const resolvedLineHeight = lineHeight ?? codeCtx?.lineHeight ?? 40;
+  const resolvedPaddingTop = paddingTop ?? codeCtx?.paddingTop ?? 24;
+  const resolvedPaddingBottom = paddingBottom ?? codeCtx?.paddingBottom ?? 24;
+  const resolvedTokenizer = tokenizeLine ?? codeCtx?.tokenizeLine ?? tokenizeCodeLine;
+  const safeIndentSize = Math.max(1, indentSize);
+
+  const isBeforeDelay = frame < delayFrames;
   const localFrame = Math.max(0, frame - delayFrames);
 
-  const visibleLineCount =
-    mode === 'line'
-      ? Math.min(lines.length, Math.floor(localFrame / Math.max(1, framesPerStep)) + 1)
-      : lines.length;
+  let visibleLineCount = 0;
+  const revealedLineSet = new Set<number>();
+  let groupCursorLine = -1;
 
-  const totalCharBudget = Math.floor(localFrame * charsPerFrame);
+  if (!isBeforeDelay) {
+    if (mode === 'line') {
+      if (revealGroups && revealGroups.length > 0) {
+        const revealedGroupCount = Math.min(
+          revealGroups.length,
+          Math.floor(localFrame / Math.max(1, framesPerStep)) + 1
+        );
+        for (let g = 0; g < revealedGroupCount; g += 1) {
+          for (const lineNum of revealGroups[g]) {
+            revealedLineSet.add(lineNum);
+            if (g === revealedGroupCount - 1) {
+              groupCursorLine = Math.max(groupCursorLine, lineNum);
+            }
+          }
+        }
+      } else {
+        visibleLineCount = Math.min(
+          lines.length,
+          Math.floor(localFrame / Math.max(1, framesPerStep)) + 1
+        );
+      }
+    } else {
+      visibleLineCount = lines.length;
+    }
+  }
+
+  const totalCharBudget = isBeforeDelay ? 0 : Math.floor(localFrame * charsPerFrame);
   let remainingChars = totalCharBudget;
-  const cursorVisible = showCursor && Math.floor(localFrame / 15) % 2 === 0;
+  const cursorVisible = !isBeforeDelay && showCursor && Math.floor(localFrame / 15) % 2 === 0;
 
   return (
     <div
       style={{
-        paddingTop,
-        paddingBottom,
+        paddingTop: resolvedPaddingTop,
+        paddingBottom: resolvedPaddingBottom,
         paddingLeft: 24,
         paddingRight: 28,
-        fontSize,
-        lineHeight: `${lineHeight}px`,
+        fontSize: resolvedFontSize,
+        lineHeight: `${resolvedLineHeight}px`,
         fontFamily: theme.typography.monoFamily,
       }}
     >
       {lines.map((line, idx) => {
+        const lineNum = idx + 1;
         let displayText = '';
         let hasCursor = false;
 
-        if (mode === 'line') {
-          if (idx < visibleLineCount) {
-            displayText = line;
-            hasCursor = idx === visibleLineCount - 1 && visibleLineCount <= lines.length;
-          }
-        } else {
-          if (remainingChars > 0) {
+        if (!isBeforeDelay) {
+          if (mode === 'line') {
+            if (revealGroups && revealGroups.length > 0) {
+              if (revealedLineSet.has(lineNum)) {
+                displayText = line;
+                hasCursor = lineNum === groupCursorLine;
+              }
+            } else if (idx < visibleLineCount) {
+              displayText = line;
+              hasCursor = idx === visibleLineCount - 1 && visibleLineCount <= lines.length;
+            }
+          } else if (remainingChars > 0) {
             if (remainingChars >= line.length) {
               displayText = line;
               remainingChars -= line.length + 1;
@@ -83,10 +146,27 @@ export const CodeReveal: React.FC<CodeRevealProps> = ({
           }
         }
 
-        const tokens = tokenizeLine
-          ? tokenizeLine(displayText, theme.mode)
-          : tokenizeCodeLine(displayText, theme.mode);
-        const lineVisible = mode === 'line' ? idx < visibleLineCount : displayText.length > 0 || hasCursor;
+        // Tokenize the full line first, then slice in typewriter mode to eliminate mid-string color flicker.
+        const fullTokens = resolvedTokenizer(line, theme.mode);
+        const tokens =
+          mode === 'typewriter'
+            ? sliceTokensToLength(fullTokens, displayText.length)
+            : displayText.length > 0
+              ? fullTokens
+              : [];
+
+        const lineVisible =
+          !isBeforeDelay &&
+          (mode === 'line'
+            ? revealGroups && revealGroups.length > 0
+              ? revealedLineSet.has(lineNum)
+              : idx < visibleLineCount
+            : displayText.length > 0 || hasCursor);
+
+        const indentLevels =
+          showIndentGuides && line.trim().length > 0
+            ? Math.floor(getLeadingSpaces(line, safeIndentSize) / safeIndentSize)
+            : 0;
 
         return (
           <div
@@ -95,7 +175,7 @@ export const CodeReveal: React.FC<CodeRevealProps> = ({
               display: 'flex',
               flexDirection: 'row',
               alignItems: 'center',
-              height: lineHeight,
+              height: resolvedLineHeight,
               whiteSpace: 'pre',
               opacity: lineVisible ? 1 : 0,
             }}
@@ -111,10 +191,26 @@ export const CodeReveal: React.FC<CodeRevealProps> = ({
                   userSelect: 'none',
                 }}
               >
-                {idx + 1}
+                {lineNum}
               </span>
             )}
-            <span>
+            <span style={{position: 'relative', display: 'inline-block'}}>
+              {indentLevels > 0 &&
+                Array.from({length: indentLevels}, (_, gIdx) => (
+                  <span
+                    key={`ig-${gIdx}`}
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      left: `${gIdx * safeIndentSize}ch`,
+                      top: 0,
+                      bottom: 0,
+                      width: 1,
+                      backgroundColor: theme.colors.borderSubtle,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                ))}
               {tokens.map((tok, tIdx) => (
                 <span key={`tok-${tIdx}`} style={{color: tok.color}}>
                   {tok.text}
@@ -125,7 +221,7 @@ export const CodeReveal: React.FC<CodeRevealProps> = ({
                   style={{
                     display: 'inline-block',
                     width: 11,
-                    height: Math.round(fontSize * 1.05),
+                    height: Math.round(resolvedFontSize * 1.05),
                     backgroundColor: theme.colors.accent,
                     verticalAlign: 'middle',
                     marginLeft: 2,

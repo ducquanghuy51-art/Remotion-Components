@@ -656,3 +656,331 @@ export const sampleSpectralCurve = (
   }
   return pts;
 };
+
+export interface HistogramBinInput {
+  from: number;
+  to: number;
+  count: number;
+  label?: string;
+  color?: string;
+}
+
+export interface ComputedHistogramBin {
+  from: number;
+  to: number;
+  width: number;
+  midpoint: number;
+  count: number;
+  relativeFrequency: number;
+  density: number;
+  cumulativeCount: number;
+  cumulativeFrequency: number;
+  label?: string;
+  color?: string;
+}
+
+/**
+ * Compute histogram metrics (width, midpoint, relative frequency, density, cumulative values)
+ * deterministically for continuous grouped intervals [from, to).
+ */
+export const computeHistogramBins = (
+  bins: readonly HistogramBinInput[]
+): ComputedHistogramBin[] => {
+  const sorted = [...bins].sort((a, b) => a.from - b.from);
+  const totalCount = sorted.reduce((acc, b) => acc + Math.max(0, b.count), 0);
+  let runningCount = 0;
+
+  return sorted.map((b) => {
+    const count = Math.max(0, b.count);
+    const width = Math.max(1e-9, b.to - b.from);
+    runningCount += count;
+    return {
+      from: b.from,
+      to: b.to,
+      width,
+      midpoint: (b.from + b.to) / 2,
+      count,
+      relativeFrequency: totalCount > 0 ? count / totalCount : 0,
+      density: count / width,
+      cumulativeCount: runningCount,
+      cumulativeFrequency: totalCount > 0 ? runningCount / totalCount : 0,
+      label: b.label,
+      color: b.color,
+    };
+  });
+};
+
+/**
+ * Group raw numeric observations into continuous equal-width histogram bins.
+ */
+export const binNumericValues = (
+  values: readonly number[],
+  options?: {binCount?: number; min?: number; max?: number; step?: number}
+): HistogramBinInput[] => {
+  const finite = values.filter((v) => Number.isFinite(v));
+  if (finite.length === 0) {
+    return [];
+  }
+  const minVal = options?.min ?? Math.min(...finite);
+  const maxVal = options?.max ?? Math.max(...finite);
+  const span = Math.max(1e-6, maxVal - minVal);
+  const step =
+    options?.step && options.step > 0
+      ? options.step
+      : span / Math.max(1, Math.round(options?.binCount ?? Math.ceil(Math.sqrt(finite.length))));
+  const binCount = Math.max(1, Math.ceil((maxVal - minVal) / step));
+  const counts = new Array<number>(binCount).fill(0);
+
+  for (const v of finite) {
+    if (v < minVal || v > maxVal) {
+      continue;
+    }
+    const rawIdx = Math.floor((v - minVal) / step);
+    const idx = Math.min(binCount - 1, Math.max(0, rawIdx));
+    counts[idx] += 1;
+  }
+
+  return counts.map((count, i) => ({
+    from: Number((minVal + i * step).toPrecision(10)),
+    to: Number((minVal + (i + 1) * step).toPrecision(10)),
+    count,
+  }));
+};
+
+export interface QuartileSummary {
+  min: number;
+  q1: number;
+  median: number;
+  q3: number;
+  max: number;
+  iqr: number;
+  mean: number;
+  rawMin: number;
+  rawMax: number;
+  outliers: number[];
+  n: number;
+}
+
+const medianOfSorted = (sorted: readonly number[]): number => {
+  const n = sorted.length;
+  if (n === 0) return 0;
+  const mid = Math.floor(n / 2);
+  return n % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+
+/**
+ * Compute five-number summary, IQR, mean, and 1.5*IQR outliers following standard
+ * Tukey / Vietnamese GDPT 2018 textbook quartile conventions.
+ */
+export const computeQuartiles = (values: readonly number[]): QuartileSummary => {
+  const sorted = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+  const n = sorted.length;
+  if (n === 0) {
+    return {
+      min: 0,
+      q1: 0,
+      median: 0,
+      q3: 0,
+      max: 0,
+      iqr: 0,
+      mean: 0,
+      rawMin: 0,
+      rawMax: 0,
+      outliers: [],
+      n: 0,
+    };
+  }
+  if (n === 1) {
+    const v = sorted[0];
+    return {
+      min: v,
+      q1: v,
+      median: v,
+      q3: v,
+      max: v,
+      iqr: 0,
+      mean: v,
+      rawMin: v,
+      rawMax: v,
+      outliers: [],
+      n: 1,
+    };
+  }
+
+  const median = medianOfSorted(sorted);
+  const half = Math.floor(n / 2);
+  const lower = sorted.slice(0, half);
+  const upper = sorted.slice(n % 2 === 1 ? half + 1 : half);
+  const q1 = medianOfSorted(lower);
+  const q3 = medianOfSorted(upper);
+  const iqr = q3 - q1;
+  const lowFence = q1 - 1.5 * iqr;
+  const highFence = q3 + 1.5 * iqr;
+  const outliers = sorted.filter((v) => v < lowFence || v > highFence);
+  const inliers = sorted.filter((v) => v >= lowFence && v <= highFence);
+  const mean = sorted.reduce((acc, v) => acc + v, 0) / n;
+
+  return {
+    min: inliers.length > 0 ? inliers[0] : sorted[0],
+    q1,
+    median,
+    q3,
+    max: inliers.length > 0 ? inliers[inliers.length - 1] : sorted[n - 1],
+    iqr,
+    mean,
+    rawMin: sorted[0],
+    rawMax: sorted[n - 1],
+    outliers,
+    n,
+  };
+};
+
+export interface LinearRegressionResult {
+  slope: number;
+  intercept: number;
+  r: number;
+  r2: number;
+  rmse: number;
+}
+
+/**
+ * Compute ordinary least-squares linear regression y = slope * x + intercept.
+ */
+export const computeLinearRegression = (
+  points: readonly Point2D[]
+): LinearRegressionResult => {
+  const pts = points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+  const n = pts.length;
+  if (n === 0) {
+    return {slope: 0, intercept: 0, r: 0, r2: 0, rmse: 0};
+  }
+  if (n === 1) {
+    return {slope: 0, intercept: pts[0].y, r: 0, r2: 1, rmse: 0};
+  }
+
+  const meanX = pts.reduce((acc, p) => acc + p.x, 0) / n;
+  const meanY = pts.reduce((acc, p) => acc + p.y, 0) / n;
+
+  let sxx = 0;
+  let syy = 0;
+  let sxy = 0;
+  for (const p of pts) {
+    const dx = p.x - meanX;
+    const dy = p.y - meanY;
+    sxx += dx * dx;
+    syy += dy * dy;
+    sxy += dx * dy;
+  }
+
+  const slope = Math.abs(sxx) > 1e-12 ? sxy / sxx : 0;
+  const intercept = meanY - slope * meanX;
+
+  let sse = 0;
+  for (const p of pts) {
+    const err = p.y - (slope * p.x + intercept);
+    sse += err * err;
+  }
+
+  const r =
+    Math.abs(sxx) > 1e-12 && Math.abs(syy) > 1e-12
+      ? Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)))
+      : 0;
+  const r2 = Math.abs(syy) > 1e-12 ? Math.max(0, Math.min(1, 1 - sse / syy)) : 1;
+  const rmse = Math.sqrt(sse / Math.max(1, n - 2));
+
+  return {slope, intercept, r, r2, rmse};
+};
+
+export interface QuadraticRegressionResult {
+  a: number;
+  b: number;
+  c: number;
+  r2: number;
+  rmse: number;
+}
+
+/**
+ * Compute ordinary least-squares quadratic regression y = a*x^2 + b*x + c.
+ */
+export const computeQuadraticRegression = (
+  points: readonly Point2D[]
+): QuadraticRegressionResult => {
+  const pts = points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+  const n = pts.length;
+  if (n < 3) {
+    const lin = computeLinearRegression(pts);
+    return {a: 0, b: lin.slope, c: lin.intercept, r2: lin.r2, rmse: lin.rmse};
+  }
+
+  let sx = 0;
+  let sx2 = 0;
+  let sx3 = 0;
+  let sx4 = 0;
+  let sy = 0;
+  let sxy = 0;
+  let sx2y = 0;
+
+  for (const p of pts) {
+    const x = p.x;
+    const x2 = x * x;
+    sx += x;
+    sx2 += x2;
+    sx3 += x2 * x;
+    sx4 += x2 * x2;
+    sy += p.y;
+    sxy += x * p.y;
+    sx2y += x2 * p.y;
+  }
+
+  // Solve 3x3 normal equations [sx4, sx3, sx2; sx3, sx2, sx; sx2, sx, n] * [a, b, c] = [sx2y, sxy, sy]
+  const mat = [
+    [sx4, sx3, sx2, sx2y],
+    [sx3, sx2, sx, sxy],
+    [sx2, sx, n, sy],
+  ];
+
+  for (let col = 0; col < 3; col++) {
+    let pivotRow = col;
+    for (let r = col + 1; r < 3; r++) {
+      if (Math.abs(mat[r][col]) > Math.abs(mat[pivotRow][col])) {
+        pivotRow = r;
+      }
+    }
+    if (pivotRow !== col) {
+      const tmp = mat[col];
+      mat[col] = mat[pivotRow];
+      mat[pivotRow] = tmp;
+    }
+    const pivot = mat[col][col];
+    if (Math.abs(pivot) < 1e-12) {
+      const lin = computeLinearRegression(pts);
+      return {a: 0, b: lin.slope, c: lin.intercept, r2: lin.r2, rmse: lin.rmse};
+    }
+    for (let j = col; j < 4; j++) {
+      mat[col][j] /= pivot;
+    }
+    for (let r = 0; r < 3; r++) {
+      if (r === col) continue;
+      const factor = mat[r][col];
+      for (let j = col; j < 4; j++) {
+        mat[r][j] -= factor * mat[col][j];
+      }
+    }
+  }
+
+  const a = mat[0][3];
+  const b = mat[1][3];
+  const c = mat[2][3];
+  const meanY = sy / n;
+  let sse = 0;
+  let syy = 0;
+  for (const p of pts) {
+    const pred = a * p.x * p.x + b * p.x + c;
+    sse += (p.y - pred) * (p.y - pred);
+    syy += (p.y - meanY) * (p.y - meanY);
+  }
+  const r2 = Math.abs(syy) > 1e-12 ? Math.max(0, Math.min(1, 1 - sse / syy)) : 1;
+  const rmse = Math.sqrt(sse / Math.max(1, n - 3));
+  return {a, b, c, r2, rmse};
+};
+

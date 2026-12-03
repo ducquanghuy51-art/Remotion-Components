@@ -30,6 +30,11 @@ export {
   solveOdeRK4,
   generatePolygonVertices,
   sampleSpectralCurve,
+  computeHistogramBins,
+  binNumericValues,
+  computeQuartiles,
+  computeLinearRegression,
+  computeQuadraticRegression,
 } from './geometry';
 export type {
   Point2D,
@@ -38,6 +43,11 @@ export type {
   StreamlineBounds,
   OdeSample,
   SpectralPeakInput,
+  HistogramBinInput,
+  ComputedHistogramBin,
+  QuartileSummary,
+  LinearRegressionResult,
+  QuadraticRegressionResult,
 } from './geometry';
 export {Fade} from './Fade';
 export type {FadeProps} from './Fade';
