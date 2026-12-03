@@ -23,6 +23,7 @@ Tài liệu này mô tả cơ chế thiết kế và tổ chức **nhiều thư 
 | [`07-lib-chemistry.md`](./07-lib-chemistry.md) | Thư viện `@lib/chemistry`: cấu trúc phân tử 2D, mô hình Bohr, phương trình phản ứng, giản đồ năng lượng. |
 | [`08-lib-charts-tables.md`](./08-lib-charts-tables.md) | Thư viện `@lib/charts`: bảng số liệu (`DataTable`), biểu đồ cột, đường, tròn/donut và ma trận so sánh. |
 | [`09-lib-code-walkthrough.md`](./09-lib-code-walkthrough.md) | Thư viện `@lib/code`: khung code, gõ/hiện từng dòng, thanh highlight, chú thích SVG và diff. |
+| [`10-lib-math-vietnam-thpt-hsg.md`](./10-lib-math-vietnam-thpt-hsg.md) | Đánh giá & thiết kế nâng cấp toàn diện `@lib/math` cho Toán THPT và HSG Việt Nam. |
 
 ## 3. Sơ đồ phụ thuộc giữa các thư viện
 
