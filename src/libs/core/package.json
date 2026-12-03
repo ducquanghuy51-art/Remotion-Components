@@ -1,0 +1,28 @@
+{
+  "name": "@lib/core",
+  "version": "0.1.0",
+  "description": "Core motion, layout, geometry, LaTeX, and theming primitives for Remotion video component libraries.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./katex.css": "./dist/katex.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "peerDependencies": {
+    "katex": "^0.16.0 || ^0.19.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "remotion": "^4.0.0"
+  }
+}
