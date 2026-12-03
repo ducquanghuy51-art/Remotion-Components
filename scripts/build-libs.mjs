@@ -16,9 +16,14 @@ const EXTERNAL_DEPS = [
   'katex',
   'katex/dist/katex.min.css',
   '@lib/core',
-  '@lib/core/effects',
-  '@lib/core/motion',
+  '@lib/core/kernel',
+  '@lib/core/runtime',
   '@lib/core/timeline',
+  '@lib/core/stage',
+  '@lib/core/surfaces',
+  '@lib/core/typography',
+  '@lib/core/motion',
+  '@lib/core/effects',
 ];
 
 function emitDeclarations(libName) {
@@ -72,9 +77,14 @@ async function buildLibrary(libName) {
     libName === 'core'
       ? {
           index: entryFile,
-          'effects/index': path.join(pkgDir, 'effects', 'index.ts'),
-          'motion/index': path.join(pkgDir, 'motion', 'index.ts'),
+          'kernel/index': path.join(pkgDir, 'kernel', 'index.ts'),
+          'runtime/index': path.join(pkgDir, 'runtime', 'index.ts'),
           'timeline/index': path.join(pkgDir, 'timeline', 'index.ts'),
+          'stage/index': path.join(pkgDir, 'stage', 'index.ts'),
+          'surfaces/index': path.join(pkgDir, 'surfaces', 'index.ts'),
+          'typography/index': path.join(pkgDir, 'typography', 'index.ts'),
+          'motion/index': path.join(pkgDir, 'motion', 'index.ts'),
+          'effects/index': path.join(pkgDir, 'effects', 'index.ts'),
         }
       : {
           index: entryFile,

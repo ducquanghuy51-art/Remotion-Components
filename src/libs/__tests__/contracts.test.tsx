@@ -11,56 +11,106 @@ import {
 } from '../../examples';
 import {
   ACADEMIC_PAPER_THEME,
+  AnimatedNumber,
+  applyEasing,
+  applyRateFunction,
+  ArcMotion,
+  AtmosphericVignette,
   AuroraMeshBackdrop,
+  BackdropStage,
+  type BackdropStagePreset,
   binNumericValues,
+  BlueprintGridBackdrop,
+  BlurFocusReveal,
+  buildConstellationNetwork,
   buildSpringCoilPath,
+  CameraContextProvider,
+  CameraRig,
   clipLineToBox,
   clipPolygonHalfPlane,
   ClipWipe,
   colorizeLatex,
+  ConstellationBackdrop,
+  ContourWaveBackdrop,
+  computeCameraViewportTransform,
+  computeDofBlurPx,
+  computeEdgeFadeOpacity,
+  computeElbowCalloutPath,
+  computeFresnelSheenParams,
   computeHistogramBins,
   computeLinearRegression,
+  computeParallaxLayerTransform,
   computeQuadraticRegression,
   computeQuartiles,
+  computeQuietZoneAttenuation,
   computeStageSafeInsets,
   computeSubTimelineFrame,
+  cubicBezier,
   DARK_THEME,
   DEFAULT_KATEX_FONT_SPECS,
+  DepthParallaxStack,
   DotGridBackdrop,
+  EASING_PRESETS,
+  EmphasisImpulse,
+  EquationSweep,
+  evaluateAnalyticalSpring,
+  evaluateCameraShake,
+  evaluateQuadraticBezierArc,
+  evaluateToroidalHarmonicField,
   extractPrimaryFontFamily,
   Fade,
   FilmGrainOverlay,
+  FlipCard3D,
   type FontFaceSetLike,
   generatePolygonVertices,
   getContrastRatio,
   getRelativeLuminance,
   getThemeFontSpecs,
+  GlassSurface,
   HIGH_CONTRAST_THEME,
   HighlighterSweep,
   isBrightColor,
   KATEX_DOM_BACKEND,
+  KineticText,
   Latex,
+  LeaderCallout,
+  LeaderCalloutGroup,
   lerpRgbColor,
   LIGHT_THEME,
+  MaskedRise,
   MathBackendProvider,
   type MathRenderBackend,
+  MorphContainer,
+  MotionBeat,
   MotionBlurTrail,
+  MotionChoreography,
   niceTickValues,
+  ParallaxLayer,
   parseHexRgb,
   parseRgbColor,
   ParticleField,
   pickReadableTextColor,
   piTickValues,
+  PrismSplitReveal,
   projectCavalier3D,
+  projectHorizonFloorGrid,
   projectOrbit3D,
   PulseWave,
+  RATE_FUNCTIONS,
+  relaxVerticalCalloutPositions,
   RenderCapabilitiesProvider,
+  resolvePerceptualSpring,
   resolveTimingFrames,
   SafeAreaBox,
+  sampleArcLengthQuadraticBezier,
+  sampleContourIsolines,
   sampleCurveSegments,
+  sampleHarmonicRibbonPath,
   sampleSpectralCurve,
   ScalePop,
   SeedProvider,
+  segmentKineticText,
+  ShimmerSheen,
   solveOdeRK4,
   SpotlightMask,
   SpringSlide,
@@ -68,10 +118,14 @@ import {
   StageLayout,
   StaggerGroup,
   StaticFrameProvider,
+  StrokeDraw,
   SvgLatex,
+  SvgLeaderCallout,
+  SvgMotionGroup,
   SvgPulseWave,
   TiltCard3D,
   toRgba,
+  traceAmbientFlowStreams,
   traceStreamline2D,
   useDeterministicSeed,
   useMotionProgress,
@@ -81,10 +135,27 @@ import {
   useSafeVideoConfig,
   useStageContext,
   useSvgId,
+  useVideoTheme,
   VideoThemeProvider,
   waitForCoreFonts,
 } from '@lib/core';
-import {CalloutBox, LowerThird, SplitFrame, StepBadge, TitleCard} from '@lib/general';
+import {
+  BentoGridFrame,
+  CalloutBox,
+  ComparisonFrame,
+  computeLayoutScale,
+  computeOpticalCenterOffsetPx,
+  computeSplitLayoutMetrics,
+  computeTitleMeasurePx,
+  FocusInsetFrame,
+  LowerThird,
+  resolveBentoGridLayout,
+  SlideFrame,
+  SplitFrame,
+  StepBadge,
+  TitleCard,
+  type TitleCardVariant,
+} from '@lib/general';
 import {
   AnimatedCurve,
   AsymptoteLine,
@@ -617,8 +688,8 @@ describe('Architecture & Dependency DAG Contracts', () => {
     }
   });
 
-  it('decouples KaTeX CSS from Latex.tsx and exposes @lib/core/katex.css', () => {
-    const latexSource = fs.readFileSync(path.join(LIBS_ROOT, 'core/Latex.tsx'), 'utf8');
+  it('decouples KaTeX CSS from Latex.tsx and exposes @lib/core/katex.css and architectural subpaths', () => {
+    const latexSource = fs.readFileSync(path.join(LIBS_ROOT, 'core/typography/Latex.tsx'), 'utf8');
     const katexCssSource = fs.readFileSync(path.join(LIBS_ROOT, 'core/katex.css'), 'utf8');
     const corePkg = JSON.parse(
       fs.readFileSync(path.join(LIBS_ROOT, 'core/package.json'), 'utf8')
@@ -627,6 +698,18 @@ describe('Architecture & Dependency DAG Contracts', () => {
     expect(latexSource).not.toContain('katex.min.css');
     expect(katexCssSource).toContain("katex/dist/katex.min.css");
     expect(corePkg.exports?.['./katex.css']).toBe('./dist/katex.css');
+    for (const sub of [
+      './kernel',
+      './runtime',
+      './timeline',
+      './stage',
+      './surfaces',
+      './typography',
+      './motion',
+      './effects',
+    ]) {
+      expect(corePkg.exports?.[sub]).toBeDefined();
+    }
   });
 });
 
@@ -3481,4 +3564,1989 @@ describe('Phase F3: Scientific Math Backend, Colorized LaTeX, Headless Font Guar
     expect(readings['remotion-sub']).toEqual({frame: 20, isStatic: false}); // (50 - 10) * 0.5
   });
 });
+
+describe('Phase M1: Motion Grammar, Perceptual Springs, Analytical Math & Core Motion v2', () => {
+  it('solves perceptual springs, exact critically damped zero-overshoot, and FPS-consistent analytical velocities', () => {
+    const crit = resolvePerceptualSpring({durationSec: 0.5, bounce: 0});
+    expect(crit.zeta).toBeCloseTo(1.0, 6);
+
+    // Critically damped spring never overshoots 1.0 across dense time grid
+    for (let t = 0; t <= 1.2; t += 0.02) {
+      const sample = evaluateAnalyticalSpring(t, crit);
+      expect(sample.value).toBeGreaterThanOrEqual(0);
+      expect(sample.value).toBeLessThanOrEqual(1.0001);
+      expect(sample.velocity).toBeGreaterThanOrEqual(0);
+    }
+
+    const bouncy = resolvePerceptualSpring({durationSec: 0.5, bounce: 0.35});
+    expect(bouncy.zeta).toBeLessThan(1);
+    const peakSample = evaluateAnalyticalSpring(0.28, bouncy);
+    expect(peakSample.value).toBeGreaterThan(0.8);
+
+    const heavy = resolvePerceptualSpring({durationSec: 0.6, bounce: -0.25});
+    expect(heavy.zeta).toBeGreaterThan(1);
+    expect(evaluateAnalyticalSpring(0.3, heavy).velocity).toBeGreaterThan(0);
+
+    // Identical physical time (t=0.25s) on 30fps and 60fps produces identical progress and velocity
+    let m30: ReturnType<typeof useMotionProgress> | null = null;
+    let m60: ReturnType<typeof useMotionProgress> | null = null;
+    const SpringProbe: React.FC<{target: '30' | '60'}> = ({target}) => {
+      const res = useMotionProgress({easing: 'spring', springPreset: 'bouncy', durationSec: 0.5});
+      if (target === '30') m30 = res;
+      else m60 = res;
+      return <span>{res.progress.toFixed(4)}</span>;
+    };
+    renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={7.5} fps={30}>
+          <SpringProbe target="30" />
+        </StaticFrameProvider>
+        <StaticFrameProvider frame={15} fps={60}>
+          <SpringProbe target="60" />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(m30!.inProgress).toBeCloseTo(m60!.inProgress, 5);
+    expect(m30!.velocity).toBeCloseTo(m60!.velocity, 5);
+  });
+
+  it('provides cubicBezier curves, Manim rate functions, arc-length Bezier LUT, and theme.motion deep merging', () => {
+    const editorial = cubicBezier(0.16, 1, 0.3, 1);
+    expect(editorial(0)).toBe(0);
+    expect(editorial(1)).toBe(1);
+    expect(editorial(0.25)).toBeGreaterThan(0.65);
+
+    expect(EASING_PRESETS.anticipate(0)).toBe(0);
+    expect(EASING_PRESETS.anticipate(0.15)).toBeLessThan(0);
+    expect(EASING_PRESETS.anticipate(1)).toBe(1);
+
+    expect(applyEasing(0.5, 'editorialOut')).toBeCloseTo(editorial(0.5), 6);
+    expect(applyRateFunction(0, 'thereAndBack')).toBeCloseTo(0, 6);
+    expect(applyRateFunction(0.5, 'thereAndBack')).toBeCloseTo(1, 6);
+    expect(applyRateFunction(1, 'thereAndBack')).toBeCloseTo(0, 6);
+    expect(RATE_FUNCTIONS.wiggle(0)).toBeCloseTo(0, 6);
+    expect(RATE_FUNCTIONS.wiggle(1)).toBeCloseTo(0, 6);
+    expect(RATE_FUNCTIONS.doubleSmooth(0.5)).toBeCloseTo(0.5, 6);
+
+    // Arc-length sampler produces uniform segment distances along a curved quadratic Bezier
+    const sampler = sampleArcLengthQuadraticBezier({x: 0, y: 0}, {x: 150, y: -120}, {x: 300, y: 0}, 64);
+    const q1 = sampler.sampleAt(0.25);
+    const q2 = sampler.sampleAt(0.5);
+    const q3 = sampler.sampleAt(0.75);
+    expect(q2.y).toBeCloseTo(-60, 1);
+    expect(q2.tangentAngleDeg).toBeCloseTo(0, 1);
+    const directMid = evaluateQuadraticBezierArc({x: 0, y: 0}, {x: 150, y: -120}, {x: 300, y: 0}, 0.5, 64);
+    expect(directMid.x).toBeCloseTo(q2.x, 5);
+    expect(q3.x - q2.x).toBeCloseTo(q2.x - q1.x, 1);
+
+    // Theme motion presets differ by personality and deep-merge cleanly
+    expect(ACADEMIC_PAPER_THEME.motion.springs.spatial.bounce).toBe(0);
+    expect(DARK_THEME.motion.springs.spatial.bounce).toBeGreaterThan(0);
+
+    let mergedBounce: number | undefined;
+    const ThemeProbe: React.FC = () => {
+      const theme = useVideoTheme();
+      mergedBounce = theme.motion.springs.bouncy.bounce;
+      return <span>{theme.motion.springs.spatial.durationSec}</span>;
+    };
+    renderToStaticMarkup(
+      <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+        <VideoThemeProvider theme={{motion: {springs: {bouncy: {bounce: 0.4}}}}}>
+          <ThemeProbe />
+        </VideoThemeProvider>
+      </VideoThemeProvider>
+    );
+    expect(mergedBounce).toBe(0.4);
+  });
+
+  it('supports dual-phase exit envelopes in useMotionProgress and upgraded M1 Fade, SpringSlide, ClipWipe, ScalePop, and StaggerGroup', () => {
+    const phases: string[] = [];
+    const EnvelopeProbe: React.FC = () => {
+      const m = useMotionProgress({
+        delayFrames: 5,
+        durationFrames: 20,
+        easing: 'editorialOut',
+        totalFrames: 60,
+        exit: 'auto',
+      });
+      phases.push(`${m.frame}:${m.phase}:${m.progress.toFixed(2)}`);
+      return <span>{m.phase}</span>;
+    };
+
+    for (const f of [0, 10, 30, 52, 65]) {
+      renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <StaticFrameProvider frame={f} fps={30}>
+            <EnvelopeProbe />
+          </StaticFrameProvider>
+        </VideoThemeProvider>
+      );
+    }
+
+    expect(phases[0]).toContain('0:before:0.00');
+    expect(phases[1]).toContain('10:entering:');
+    expect(phases[2]).toContain('30:holding:1.00');
+    expect(phases[3]).toContain('52:exiting:');
+    expect(phases[4]).toContain('65:exited:0.00');
+
+    const primitivesHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={6} fps={30}>
+          <Fade inFrames={30} fromOpacity={0.2} toOpacity={0.9} blurPx={8}>
+            <span>fade-v2</span>
+          </Fade>
+          <SpringSlide fromX={100} fromY={40} arcHeight={-40} springPreset="bouncy" fromOpacity={0}>
+            <span>slide-v2</span>
+          </SpringSlide>
+          <ClipWipe direction="ltr" durationFrames={30} featherPx={16}>
+            <span>wipe-feathered</span>
+          </ClipWipe>
+          <ClipWipe direction="center-x" durationFrames={30}>
+            <span>wipe-center</span>
+          </ClipWipe>
+          <ClipWipe direction="circle" durationFrames={30}>
+            <span>wipe-circle</span>
+          </ClipWipe>
+          <ClipWipe direction="diagonal" durationFrames={30}>
+            <span>wipe-diagonal</span>
+          </ClipWipe>
+          <ScalePop springPreset="bouncy" squashStretch={0.18} fromScale={0.5}>
+            <span>pop-squash</span>
+          </ScalePop>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(primitivesHtml).toContain('blur(');
+    expect(primitivesHtml).toContain('circle(');
+    expect(primitivesHtml).toContain('polygon(');
+    expect(primitivesHtml).toContain('linear-gradient(to right');
+    expect(primitivesHtml).toMatch(/scale\([0-9.]+, [0-9.]+\)/);
+
+    // StaggerGroup bounded totalStaggerFrames + lagRatio + grid-radial bounds every child delay inside total window
+    const gridHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={38} fps={30}>
+          <StaggerGroup
+            layout="grid"
+            columns={3}
+            order="grid-radial"
+            gridOrigin="center"
+            distribution="easeOut"
+            totalStaggerFrames={36}
+            lagRatio={0.25}
+            initialDelayFrames={2}
+            effect="blur-fade"
+          >
+            {Array.from({length: 9}, (_, idx) => (
+              <span key={idx}>{`cell-${idx}`}</span>
+            ))}
+          </StaggerGroup>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    // At frame = 38 (= initialDelay 2 + totalStagger 36), all 9 cells must have reached settled opacity:1
+    const settledMatches = gridHtml.match(/opacity:1/g) ?? [];
+    expect(settledMatches.length).toBe(9);
+  });
+});
+
+describe('Phase M2: Expressive DOM, 3D Flip & SVG-Native Motion Primitives', () => {
+  it('renders SvgMotionGroup and StrokeDraw as pure SSR-safe SVG with zero <div> wrappers and suppresses round-cap dot at frame 0', () => {
+    const svgFrame0 = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={0} fps={30}>
+          <svg viewBox="0 0 400 300">
+            <SvgMotionGroup origin={[200, 150]} fromScale={0.5} fromRotateDeg={-45} fromOpacity={0} durationFrames={30}>
+              <circle cx={200} cy={150} r={40} fill="none" stroke="#38bdf8" strokeWidth={4} />
+            </SvgMotionGroup>
+            <StrokeDraw direction="forward" durationFrames={30} fillFadeRatio={0.3}>
+              <polygon points="200,50 300,250 100,250" fill="#38bdf8" stroke="#ffffff" strokeWidth={4} />
+            </StrokeDraw>
+            <StrokeDraw direction="center-out" durationFrames={30}>
+              <path d="M 50 150 L 350 150" fill="none" stroke="#f59e0b" strokeWidth={4} strokeLinecap="round" />
+            </StrokeDraw>
+          </svg>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(svgFrame0).not.toContain('<div');
+    expect(svgFrame0).toContain('pathLength="1"');
+    expect(svgFrame0).toContain('stroke-opacity="0"');
+    expect(svgFrame0).toContain('fill-opacity="0"');
+    expect(svgFrame0).toContain('translate(200.000, 150.000)');
+
+    const svgMid = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={15} fps={30}>
+          <svg viewBox="0 0 400 300">
+            <StrokeDraw direction="reverse" durationFrames={30}>
+              <path d="M 0 0 L 100 0" stroke="#fff" fill="none" />
+            </StrokeDraw>
+            <StrokeDraw direction="center-out" durationFrames={30}>
+              <path d="M 0 20 L 100 20" stroke="#fff" fill="none" />
+            </StrokeDraw>
+          </svg>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(svgMid).toContain('stroke-opacity="1"');
+    // Reverse uses negative strokeDashoffset; center-out uses `<len> 2` dasharray
+    expect(svgMid).toMatch(/stroke-dashoffset="-0\./);
+    expect(svgMid).toMatch(/stroke-dasharray="0\.\d+ 2"/);
+
+    const svgSettled = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={30} fps={30}>
+          <svg viewBox="0 0 400 300">
+            <StrokeDraw direction="forward" durationFrames={30} fillFadeRatio={0.3} targetFillOpacity={0.5}>
+              <polygon points="0,0 100,0 50,100" fill="#38bdf8" stroke="#fff" />
+            </StrokeDraw>
+          </svg>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(svgSettled).toContain('stroke-dashoffset="0"');
+    expect(svgSettled).toContain('fill-opacity="0.5"');
+  });
+
+  it('switches FlipCard3D and EmphasisImpulse cleanly to semantic accessibility fallbacks under reducedMotion', () => {
+    const normalFlip = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={18} fps={30}>
+          <FlipCard3D delayFrames={10} durationFrames={20} front={<span>Front</span>} back={<span>Back</span>} />
+          <EmphasisImpulse type="jello-squash" atFrame={5} durationFrames={24}>
+            <span>ImpulseTarget</span>
+          </EmphasisImpulse>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(normalFlip).toContain('perspective:1200px');
+    expect(normalFlip).toContain('rotateY(');
+    expect(normalFlip).toContain('scale(');
+
+    const reducedHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <RenderCapabilitiesProvider reducedMotion>
+          <StaticFrameProvider frame={18} fps={30}>
+            <FlipCard3D delayFrames={10} durationFrames={20} front={<span>Front</span>} back={<span>Back</span>} />
+            <EmphasisImpulse type="wiggle" atFrame={5} durationFrames={24}>
+              <span>WiggleTarget</span>
+            </EmphasisImpulse>
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+    expect(reducedHtml).not.toContain('rotateY(');
+    expect(reducedHtml).not.toContain('rotateX(');
+    expect(reducedHtml).toContain('Front');
+    expect(reducedHtml).toContain('Back');
+    expect(reducedHtml).toContain('translate3d(0.00px, 0.00px, 0)');
+    expect(reducedHtml).toContain('box-shadow:');
+  });
+
+  it('renders MaskedRise, BlurFocusReveal (quality-aware), and ArcMotion (autoOrient + ghost path) deterministically', () => {
+    const expressiveHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={12} fps={30}>
+          <MaskedRise direction="up" tiltDeg={2.4} overflowPadding="0.2em" durationFrames={24}>
+            <span>Đạo hàm &amp; Tích phân xác định</span>
+          </MaskedRise>
+          <BlurFocusReveal fromBlurPx={14} fromScale={0.94} durationFrames={24} quality="high">
+            <span>HighQualityFocus</span>
+          </BlurFocusReveal>
+          <BlurFocusReveal fromBlurPx={14} fromScale={0.94} durationFrames={24} quality="fast">
+            <span>FastQualityFocus</span>
+          </BlurFocusReveal>
+          <ArcMotion
+            from={{x: 100, y: 400}}
+            to={{x: 500, y: 400}}
+            curvature={0.3}
+            autoOrient
+            showGhostPath
+            durationFrames={30}
+          >
+            <span>ArcItem</span>
+          </ArcMotion>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(expressiveHtml).toContain('overflow:hidden');
+    expect(expressiveHtml).toContain('padding:0.2em');
+    expect(expressiveHtml).toContain('Đạo hàm');
+    expect(expressiveHtml).toContain('blur(');
+    expect(expressiveHtml).toContain('stroke-dasharray="8 8"');
+    expect(expressiveHtml).toContain('rotate(');
+
+    const fastBlurHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={12} fps={30}>
+          <BlurFocusReveal fromBlurPx={14} durationFrames={24} quality="fast">
+            <span>FastOnly</span>
+          </BlurFocusReveal>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(fastBlurHtml).not.toContain('blur(');
+  });
+});
+
+describe('Phase M3: KineticText, AnimatedNumber, MorphContainer & MotionChoreography', () => {
+  it('segments Vietnamese grapheme clusters identically on NFC and NFD input with WCAG aria-label', () => {
+    const sampleNfc = 'Đạo hàm & Tích phân xác định — Tiếp tuyến ế ệ ư ờ';
+    const sampleNfd = sampleNfc.normalize('NFD');
+    expect(sampleNfd).not.toBe(sampleNfc);
+
+    const segNfc = segmentKineticText(sampleNfc, 'grapheme');
+    const segNfd = segmentKineticText(sampleNfd, 'grapheme');
+    expect(segNfd.normalized).toBe(sampleNfc);
+    expect(segNfd.segments.map((s) => s.text)).toEqual(
+      segNfc.segments.map((s) => s.text)
+    );
+    // Ensure combined diacritics never become standalone tokens
+    const nonSpaceTokens = segNfd.segments.filter((s) => !s.isWhitespace).map((s) => s.text);
+    expect(nonSpaceTokens).toContain('Đ');
+    expect(nonSpaceTokens).toContain('ạ');
+    expect(nonSpaceTokens).toContain('ế');
+    expect(nonSpaceTokens).toContain('ệ');
+    expect(nonSpaceTokens).toContain('ư');
+    expect(nonSpaceTokens).toContain('ờ');
+
+    const html = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={18} fps={30}>
+          <KineticText
+            text={sampleNfd}
+            splitBy="grapheme"
+            preset="mask-up"
+            totalRevealFrames={24}
+          />
+          <KineticText
+            text="I = 8/3"
+            splitBy="grapheme"
+            preset="typewriter"
+            durationFrames={2}
+            staggerFrames={2}
+          />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(html).toContain(`aria-label="${sampleNfc.replace(/&/g, '&amp;')}"`);
+    expect(html).toContain('aria-hidden="true"');
+  });
+
+  it('guards AnimatedNumber against NaN, enforces tabular-nums, and settles at `to` when static without explicit frame', () => {
+    const nanSafeHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={10} fps={30}>
+          <AnimatedNumber from={Number.NaN} to={Number.POSITIVE_INFINITY} decimals={2} />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(nanSafeHtml).not.toContain('NaN');
+    expect(nanSafeHtml).toContain('font-variant-numeric:tabular-nums');
+
+    const staticUnpinnedHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider>
+          <AnimatedNumber from={0} to={42.75} decimals={2} suffix="%" />
+          <AnimatedNumber from={0} to={2847} mode="odometer" />
+          <AnimatedNumber from={0} to={8} formatLatex={(v) => `x = ${v.toFixed(1)}`} />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(staticUnpinnedHtml).toContain('42.75%');
+    expect(staticUnpinnedHtml).toContain('aria-label="2847"');
+    expect(staticUnpinnedHtml).toContain('katex');
+
+    // Odometer degrades cleanly to interpolate under reducedMotion
+    const reducedOdometer = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <RenderCapabilitiesProvider reducedMotion>
+          <StaticFrameProvider frame={15} fps={30}>
+            <AnimatedNumber from={0} to={512} mode="odometer" durationFrames={30} />
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+    expect(reducedOdometer).toContain('512');
+    expect(reducedOdometer).not.toContain('aria-hidden="true"');
+  });
+
+  it('interpolates MorphContainer geometry & RGB colors deterministically and syncs MotionChoreography with 0 frame drift across Remotion & Static React', () => {
+    const morphMidHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={20} fps={30}>
+          <MorphContainer
+            states={[
+              {
+                atFrame: 0,
+                x: 0,
+                y: 0,
+                width: 100,
+                height: 100,
+                borderRadius: 10,
+                backgroundColor: '#000000',
+                borderColor: '#ffffff',
+              },
+              {
+                atFrame: 40,
+                x: 200,
+                y: 100,
+                width: 300,
+                height: 200,
+                borderRadius: 30,
+                backgroundColor: '#ffffff',
+                borderColor: '#38bdf8',
+              },
+            ]}
+          >
+            {(curr) => <span>{`state:${curr.stateIndex}:${Math.round(curr.width)}`}</span>}
+          </MorphContainer>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(morphMidHtml).toContain('state:0:');
+    expect(morphMidHtml).toContain('rgb(');
+    expect(morphMidHtml).toContain('translate3d(');
+
+    // Compare MotionChoreography beat local frames between Remotion <Thumbnail> (isStatic:false) and <StaticFrameProvider frame={...}> (isStatic:true)
+    const staticBeats: Record<string, {frame: number; isStatic: boolean}> = {};
+    const remotionBeats: Record<string, {frame: number; isStatic: boolean}> = {};
+
+    const BeatProbe: React.FC<{
+      bucket: Record<string, {frame: number; isStatic: boolean}>;
+      id: string;
+    }> = ({bucket, id}) => {
+      const f = useSafeFrame();
+      const {isStatic} = useSafeVideoConfig();
+      bucket[id] = {frame: f, isStatic};
+      return <span>{`${id}:${f}`}</span>;
+    };
+
+    const makeChoreography = (
+      bucket: Record<string, {frame: number; isStatic: boolean}>
+    ) => (
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StageLayout>
+          <MotionChoreography defaultOverlapRatio={0.25}>
+            <MotionBeat durationFrames={40}>
+              <BeatProbe bucket={bucket} id="beat1" />
+            </MotionBeat>
+            <MotionBeat durationFrames={30}>
+              <BeatProbe bucket={bucket} id="beat2" />
+            </MotionBeat>
+            <MotionBeat durationFrames={20} gapFrames={5}>
+              <BeatProbe bucket={bucket} id="beat3" />
+            </MotionBeat>
+          </MotionChoreography>
+        </StageLayout>
+      </VideoThemeProvider>
+    );
+
+    const evalFrame = 45;
+    renderToStaticMarkup(
+      <StaticFrameProvider frame={evalFrame} fps={30} width={1080} height={1920}>
+        {makeChoreography(staticBeats)}
+      </StaticFrameProvider>
+    );
+
+    const RemotionChoreographyScene: React.FC = () => makeChoreography(remotionBeats);
+    renderToStaticMarkup(
+      <Thumbnail
+        component={RemotionChoreographyScene}
+        compositionWidth={1080}
+        compositionHeight={1920}
+        durationInFrames={120}
+        fps={30}
+        frameToDisplay={evalFrame}
+      />
+    );
+
+    // Beat 1 starts at 0 (local=45); Beat 2 starts at 40*(1-0.25)=30 (local=15); Beat 3 starts at 30+round(30*0.75)=53 (before start -> local clamped 0)
+    expect(staticBeats['beat1']).toEqual({frame: 45, isStatic: true});
+    expect(remotionBeats['beat1']).toEqual({frame: 45, isStatic: false});
+    expect(staticBeats['beat2']).toEqual({frame: 15, isStatic: true});
+    expect(remotionBeats['beat2']).toEqual({frame: 15, isStatic: false});
+    expect(Math.abs(staticBeats['beat1'].frame - remotionBeats['beat1'].frame)).toBe(0);
+    expect(Math.abs(staticBeats['beat2'].frame - remotionBeats['beat2'].frame)).toBe(0);
+  });
+});
+
+describe('Phase E1: Optical Tokens, OpticsMath, Upgraded Attention & LeaderCallout / EquationSweep', () => {
+  it('defines WCAG-compliant glassFallbackBg and elevationShadows across all 4 themes with deep-merge support', () => {
+    for (const theme of [
+      DARK_THEME,
+      LIGHT_THEME,
+      ACADEMIC_PAPER_THEME,
+      HIGH_CONTRAST_THEME,
+    ]) {
+      expect(theme.effects.elevationShadows.sm).toBeTruthy();
+      expect(theme.effects.elevationShadows.md).toBeTruthy();
+      expect(theme.effects.elevationShadows.lg).toBeTruthy();
+      expect(theme.effects.elevationShadows.floating).toBeTruthy();
+      expect(theme.effects.calloutLineColor).toBeTruthy();
+      expect(theme.effects.prismColors.length).toBe(2);
+      expect(
+        getContrastRatio(theme.colors.textPrimary, theme.effects.glassFallbackBg)
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+
+    let mergedSmShadow = '';
+    let inheritedLgShadow = '';
+    const Probe: React.FC = () => {
+      const t = useVideoTheme();
+      mergedSmShadow = t.effects.elevationShadows.sm;
+      inheritedLgShadow = t.effects.elevationShadows.lg;
+      return <span>{mergedSmShadow}</span>;
+    };
+
+    renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <VideoThemeProvider
+          theme={{effects: {elevationShadows: {sm: '0 1px 1px rgba(0,0,0,0.5)'}}}}
+        >
+          <Probe />
+        </VideoThemeProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(mergedSmShadow).toBe('0 1px 1px rgba(0,0,0,0.5)');
+    expect(inheritedLgShadow).toBe(LIGHT_THEME.effects.elevationShadows.lg);
+  });
+
+  it('computes callout elbow routing, 1D vertical label relaxation, parallax, Fresnel sheen, and damped camera shake deterministically', () => {
+    const elbow = computeElbowCalloutPath({
+      anchorX: 100,
+      anchorY: 300,
+      labelX: 320,
+      labelY: 180,
+      routing: 'elbow-45',
+    });
+    expect(elbow.isRightward).toBe(true);
+    expect(elbow.elbowPoints.length).toBe(3);
+    expect(elbow.pathD).toContain('M 100.00 300.00');
+
+    const relaxed = relaxVerticalCalloutPositions(
+      [
+        {id: 'a', y: 200, side: 'right'},
+        {id: 'b', y: 210, side: 'right'},
+        {id: 'c', y: 215, side: 'right'},
+      ],
+      {minGapPx: 60, minY: 50, maxY: 600}
+    );
+    expect(relaxed[1].relaxedY - relaxed[0].relaxedY).toBeGreaterThanOrEqual(60);
+    expect(relaxed[2].relaxedY - relaxed[1].relaxedY).toBeGreaterThanOrEqual(60);
+
+    const fg = computeParallaxLayerTransform({z: 240, perspectivePx: 1200, cameraOffsetX: 100, cameraOffsetY: 0});
+    const bg = computeParallaxLayerTransform({z: -600, perspectivePx: 1200, cameraOffsetX: 100, cameraOffsetY: 0});
+    expect(fg.parallaxGain).toBeCloseTo(1.25, 4);
+    expect(bg.parallaxGain).toBeCloseTo(1200 / 1800, 4);
+    expect(fg.translateX).toBeGreaterThan(bg.translateX);
+
+    expect(computeDofBlurPx(0, 0)).toBe(0);
+    expect(computeDofBlurPx(600, 0)).toBeGreaterThan(0);
+
+    const fresnel = computeFresnelSheenParams(8, -10);
+    expect(fresnel.fresnelRim).toBeGreaterThan(0);
+    expect(fresnel.specularIntensity).toBeGreaterThanOrEqual(0);
+
+    const camTf = computeCameraViewportTransform({
+      canvasWidth: 1920,
+      canvasHeight: 1080,
+      focusX: 960,
+      focusY: 540,
+      zoom: 2,
+    });
+    expect(camTf).toContain('scale(2.0000)');
+
+    const s0 = evaluateCameraShake({elapsedSec: 0.02, durationSec: 0.4, amplitudePx: 12});
+    const sLate = evaluateCameraShake({elapsedSec: 0.35, durationSec: 0.4, amplitudePx: 12});
+    expect(Math.hypot(s0.x, s0.y)).toBeGreaterThan(0);
+    expect(Math.hypot(sLate.x, sLate.y)).toBeLessThan(Math.hypot(s0.x, s0.y));
+    expect(evaluateCameraShake({elapsedSec: 0.5, durationSec: 0.4, amplitudePx: 12})).toEqual({x: 0, y: 0});
+  });
+
+  it('supports simultaneous multi-target groups, zero-blur radialGradient circles, and badges in SpotlightMask v2', () => {
+    const html = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={20} fps={30}>
+          <SpotlightMask
+            blurMode="gradient"
+            featherPx={16}
+            targets={[
+              {atSec: 0, group: 'pair', shape: 'circle', x: 400, y: 500, width: 200, height: 200, label: {text: 'Target A'}},
+              {atSec: 0, group: 'pair', shape: 'circle', x: 1400, y: 500, width: 200, height: 200, label: {latex: 'B_1'}},
+            ]}
+          />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(html).toContain('<radialGradient');
+    expect(html).not.toContain('feGaussianBlur');
+    expect(html).toContain('Target A');
+    expect(html).toContain('katex');
+    const circleMatches = html.match(/<circle /g) ?? [];
+    // 2 cutouts inside <mask> + 2 visible spotlight rings = 4 <circle> elements
+    expect(circleMatches.length).toBe(4);
+  });
+
+  it('renders HighlighterSweep v2 cross/strikethrough/box/wave with dual-phase exit and PulseWave v2 rect & crosshair shapes', () => {
+    const frame0Html = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={0} fps={30}>
+          <HighlighterSweep variant="cross" durationFrames={20} exit="auto" totalFrames={60}>
+            <span>2x</span>
+          </HighlighterSweep>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(frame0Html).toContain('stroke-opacity="0"');
+
+    const activeHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={25} fps={30}>
+          <HighlighterSweep variant="cross" durationFrames={20} exit="auto" totalFrames={60}>
+            <span>2x</span>
+          </HighlighterSweep>
+          <HighlighterSweep variant="strikethrough" durationFrames={20}>
+            <span>old</span>
+          </HighlighterSweep>
+          <HighlighterSweep variant="box" durationFrames={20}>
+            <span>key</span>
+          </HighlighterSweep>
+          <HighlighterSweep variant="underline-wave" durationFrames={20}>
+            <span>warn</span>
+          </HighlighterSweep>
+          <PulseWave shape="rect" boxWidth={200} boxHeight={80} maxRadius={48}>
+            <span>RectCard</span>
+          </PulseWave>
+          <svg viewBox="0 0 200 200">
+            <SvgPulseWave cx={100} cy={100} shape="crosshair" minRadius={8} maxRadius={48} />
+          </svg>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(activeHtml).toContain('stroke-opacity="1"');
+    expect(activeHtml).toContain('<rect');
+    expect(activeHtml).toContain('<line');
+
+    const exitedHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={65} fps={30}>
+          <HighlighterSweep variant="cross" durationFrames={20} exit="auto" totalFrames={60}>
+            <span>2x</span>
+          </HighlighterSweep>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(exitedHtml).not.toContain('stroke-opacity="1"');
+  });
+
+  it('renders pure-SVG SvgLeaderCallout without <div> wrapper, de-overlaps LeaderCalloutGroup, and renders EquationSweep safely', () => {
+    const svgFrame0 = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={0} fps={30}>
+          <svg viewBox="0 0 800 400">
+            <SvgLeaderCallout
+              anchorX={300}
+              anchorY={200}
+              placement="top-right"
+              title="Đỉnh parabol"
+              durationFrames={24}
+            />
+          </svg>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(svgFrame0).not.toContain('<div');
+
+    const settledSvg = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={30} fps={30}>
+          <svg viewBox="0 0 800 400">
+            <SvgLeaderCallout
+              anchorX={300}
+              anchorY={200}
+              placement="top-right"
+              routing="elbow-45"
+              marker="arrow"
+              halo
+              title="Cực đại"
+              subtitle="f'(x)=0"
+              durationFrames={24}
+            />
+          </svg>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(settledSvg).not.toContain('<div');
+    expect(settledSvg).toContain('Cực đại');
+    expect(settledSvg).toContain('stroke-dashoffset="0"');
+
+    const groupHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={36} fps={30}>
+          <LeaderCalloutGroup
+            width={1920}
+            height={1080}
+            minGapPx={80}
+            items={[
+              {id: 'l1', anchorX: 500, anchorY: 400, labelX: 700, labelY: 400, title: 'Nhãn 1'},
+              {id: 'l2', anchorX: 520, anchorY: 405, labelX: 700, labelY: 405, latex: 'y = x^2'},
+            ]}
+          />
+          <LeaderCallout anchorX={200} anchorY={200} title="Đơn lẻ" routing="straight" />
+          <EquationSweep latex="\\int_0^1 x\\,dx = \\frac{1}{2}" displayMode mode="reveal" durationFrames={30} />
+          <EquationSweep latex="E = mc^2" mode="sweep-highlight" durationFrames={30} />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(groupHtml).toContain('Nhãn 1');
+    expect(groupHtml).toContain('Đơn lẻ');
+    expect(groupHtml).toContain('katex');
+    expect(groupHtml).toContain('clip-path:inset(');
+  });
+});
+
+describe('Phase E2: Liquid Glass, ShimmerSheen, TiltCard3D v2, DepthParallaxStack & AtmosphericVignette', () => {
+  it('implements E2 GlassSurface contrast-safe fast fallback across all 4 themes and quality-gates frostNoiseOpacity', () => {
+    const themes = [DARK_THEME, LIGHT_THEME, ACADEMIC_PAPER_THEME, HIGH_CONTRAST_THEME];
+    for (const t of themes) {
+      expect(getContrastRatio(t.colors.textPrimary, t.effects.glassFallbackBg)).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const balancedHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <StaticFrameProvider frame={20} fps={30}>
+          <GlassSurface elevation="lg" rimLight frostNoiseOpacity={0.08} quality="balanced">
+            <span>Balanced Glass</span>
+          </GlassSurface>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(balancedHtml).toContain('backdrop-filter:blur(14px)');
+    expect(balancedHtml).toContain('inset 1px 1px 0');
+    expect(balancedHtml).not.toContain('feTurbulence');
+
+    const fastHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={20} fps={30}>
+          <GlassSurface elevation="md" rimLight frostNoiseOpacity={0.08} quality="fast">
+            <span>Fast Glass</span>
+          </GlassSurface>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(fastHtml).not.toContain('backdrop-filter');
+    expect(fastHtml).not.toContain('feTurbulence');
+    expect(fastHtml).toContain(`background-color:${DARK_THEME.effects.glassFallbackBg}`);
+
+    const highHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={20} fps={30}>
+          <GlassSurface elevation="floating" frostNoiseOpacity={0.06} quality="high">
+            <span>High Frost Glass</span>
+          </GlassSurface>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(highHtml).toContain('feTurbulence');
+  });
+
+  it('renders E2 ShimmerSheen (loop & impulse) and TiltCard3D v2 with theme elevationShadows and reducedMotion guard', () => {
+    const activeShimmer = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={24} fps={30}>
+          <ShimmerSheen mode="loop" periodFrames={90} pauseRatio={0.4}>
+            <span>Sheen Active</span>
+          </ShimmerSheen>
+          <ShimmerSheen mode="impulse" delayFrames={10} durationFrames={30}>
+            <span>Impulse Active</span>
+          </ShimmerSheen>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(activeShimmer).toContain('data-shimmer-sheen-active="true"');
+    expect(activeShimmer).toContain('translate3d(');
+
+    const pausedOrReduced = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <RenderCapabilitiesProvider reducedMotion>
+          <StaticFrameProvider frame={24} fps={30}>
+            <ShimmerSheen mode="loop" periodFrames={90} pauseRatio={0.4}>
+              <span>Sheen Suppressed</span>
+            </ShimmerSheen>
+            <TiltCard3D mode="float" elevation="floating" shimmer>
+              <span>Tilt v2 Reduced</span>
+            </TiltCard3D>
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+    expect(pausedOrReduced).not.toContain('data-shimmer-sheen-active');
+    expect(pausedOrReduced).toContain('rotateX(0.00deg) rotateY(0.00deg)');
+    expect(pausedOrReduced).toContain(DARK_THEME.effects.elevationShadows.floating.replace(/,\s+/g, ', '));
+  });
+
+  it('implements E2 DepthParallaxStack with proportional f/(f-z) offsets, preserveSize, quality-gated DoF, CameraContext link, and AtmosphericVignette', () => {
+    const parallaxHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+        <StaticFrameProvider frame={30} fps={30}>
+          <CameraContextProvider
+            value={{
+              isActive: true,
+              panOffsetX: -120,
+              panOffsetY: 0,
+              zoom: 1,
+              rotationDeg: 0,
+              shakeX: 0,
+              shakeY: 0,
+            }}
+          >
+            <DepthParallaxStack
+              perspectivePx={1200}
+              focusZ={0}
+              dofBlurMaxPx={6}
+              quality="balanced"
+              linkCamera
+            >
+              <ParallaxLayer z={-600} atmosphericFade={0.3}>
+                <span>Far Layer</span>
+              </ParallaxLayer>
+              <ParallaxLayer z={0}>
+                <span>Focal Layer</span>
+              </ParallaxLayer>
+              <ParallaxLayer z={300}>
+                <span>Near Layer</span>
+              </ParallaxLayer>
+            </DepthParallaxStack>
+          </CameraContextProvider>
+          <AtmosphericVignette focusCenter={[35, 50]} cornerGlowColor={ACADEMIC_PAPER_THEME.colors.accent} />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    // At z=-600, f=1200 => gain = 1200/1800 = 0.6667 => tx = +120 * 0.6667 = +80px
+    expect(parallaxHtml).toContain('translate3d(80.00px, 0.00px, 0) scale(1.0000)');
+    // At z=+300, f=1200 => gain = 1200/900 = 1.3333 => tx = +120 * 1.3333 = +160px
+    expect(parallaxHtml).toContain('translate3d(160.00px, 0.00px, 0) scale(1.0000)');
+    // Balanced quality caps DoF blur to <= 3px
+    expect(parallaxHtml).toContain('filter:blur(3.00px)');
+    // AtmosphericVignette renders Tier-1 radial-gradient with zero SVG filters
+    expect(parallaxHtml).toContain('data-atmospheric-vignette="true"');
+    expect(parallaxHtml).toContain('radial-gradient(ellipse at 35% 50%');
+    expect(parallaxHtml).not.toContain('<feGaussianBlur');
+
+    const fastAndReducedHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <RenderCapabilitiesProvider quality="fast" reducedMotion>
+          <StaticFrameProvider frame={30} fps={30}>
+            <DepthParallaxStack cameraOffsetX={200} dofBlurMaxPx={8}>
+              <ParallaxLayer z={-600} preserveSize={false}>
+                <span>Safe Layer</span>
+              </ParallaxLayer>
+            </DepthParallaxStack>
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+    expect(fastAndReducedHtml).toContain('translate3d(0.00px, 0.00px, 0) scale(1.0000)');
+    expect(fastAndReducedHtml).not.toContain('filter:blur');
+  });
+});
+
+describe('Phase E3: Virtual CameraRig, PrismSplitReveal & MotionBlurTrail v2', () => {
+  it('centers CameraRig target (75%, 30%) at zoom=2 within <0.5px error across 16:9, 9:16, and 1:1 canvases and couples to DepthParallaxStack', () => {
+    const dimensions: Array<[number, number]> = [
+      [1920, 1080],
+      [1080, 1920],
+      [1080, 1080],
+    ];
+
+    for (const [w, h] of dimensions) {
+      const html = renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <StaticFrameProvider frame={45} fps={30} width={w} height={h}>
+            <CameraRig
+              unit="percent"
+              keyframes={[
+                {atSec: 0, x: 50, y: 50, zoom: 1},
+                {atSec: 1.5, x: 75, y: 30, zoom: 2},
+              ]}
+            >
+              <DepthParallaxStack linkCamera perspectivePx={1200}>
+                <ParallaxLayer z={-400}>
+                  <span>Coupled Background</span>
+                </ParallaxLayer>
+              </DepthParallaxStack>
+            </CameraRig>
+          </StaticFrameProvider>
+        </VideoThemeProvider>
+      );
+
+      const expectedPreX = (-0.75 * w).toFixed(2);
+      const expectedPreY = (-0.3 * h).toFixed(2);
+      const expectedPostX = (w * 0.5).toFixed(2);
+      const expectedPostY = (h * 0.5).toFixed(2);
+      expect(html).toContain(
+        `translate3d(${expectedPostX}px, ${expectedPostY}px, 0) scale(2.0000) rotate(0.000deg) translate3d(${expectedPreX}px, ${expectedPreY}px, 0)`
+      );
+      // Verify coupled background shifted in opposite direction of pan (+0.25W, -0.20H) scaled by 1200/(1200+400)=0.75
+      const expectedParallaxX = (-0.25 * w * 0.75).toFixed(2);
+      const expectedParallaxY = (0.2 * h * 0.75).toFixed(2);
+      expect(html).toContain(`translate3d(${expectedParallaxX}px, ${expectedParallaxY}px, 0)`);
+    }
+  });
+
+  it('applies damped CameraRig shakes normally and disables 100% of shakes, rotation, and tilt under reducedMotion', () => {
+    const activeShakeHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={32} fps={30} width={1920} height={1080}>
+          <CameraRig
+            unit="percent"
+            perspectivePx={1000}
+            keyframes={[
+              {atFrame: 0, x: 50, y: 50, zoom: 1, rotationDeg: 0, tiltXDeg: 0},
+              {atFrame: 30, x: 50, y: 50, zoom: 1.2, rotationDeg: 6, tiltXDeg: 4},
+            ]}
+            shakes={[
+              {atFrame: 30, durationFrames: 12, amplitudePx: 14, direction: [1, 0], seed: 'impact'},
+            ]}
+          >
+            <div>Impact Scene</div>
+          </CameraRig>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(activeShakeHtml).toContain('rotate(6.000deg)');
+    expect(activeShakeHtml).toContain('rotateX(4.00deg)');
+
+    const reducedHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <RenderCapabilitiesProvider reducedMotion>
+          <StaticFrameProvider frame={32} fps={30} width={1920} height={1080}>
+            <CameraRig
+              unit="percent"
+              perspectivePx={1000}
+              keyframes={[
+                {atFrame: 0, x: 50, y: 50, zoom: 1, rotationDeg: 0, tiltXDeg: 0},
+                {atFrame: 30, x: 50, y: 50, zoom: 1.2, rotationDeg: 6, tiltXDeg: 4},
+              ]}
+              shakes={[
+                {atFrame: 30, durationFrames: 12, amplitudePx: 14, direction: [1, 0], seed: 'impact'},
+              ]}
+            >
+              <div>Impact Scene</div>
+            </CameraRig>
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+    expect(reducedHtml).toContain('translate3d(960.00px, 540.00px, 0) scale(1.2000) rotate(0.000deg)');
+    expect(reducedHtml).not.toContain('rotateX(');
+  });
+
+  it('renders PrismSplitReveal chromatic convergence at mid-flight, settles with 0 ghosts, and falls back under reducedMotion', () => {
+    const midFlight = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={6} fps={30}>
+          <PrismSplitReveal spreadPx={24} durationFrames={24}>
+            <span>Spectral Line</span>
+          </PrismSplitReveal>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(midFlight).toContain('data-prism-split="active"');
+    expect(midFlight).toContain('data-prism-channel="0"');
+    expect(midFlight).toContain('data-prism-channel="1"');
+    expect(midFlight).toContain('mix-blend-mode:screen');
+
+    const settled = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={40} fps={30}>
+          <PrismSplitReveal spreadPx={24} durationFrames={24}>
+            <span>Spectral Line</span>
+          </PrismSplitReveal>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(settled).toContain('data-prism-split="settled"');
+    expect(settled).not.toContain('data-prism-channel');
+
+    const reduced = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <RenderCapabilitiesProvider reducedMotion>
+          <StaticFrameProvider frame={6} fps={30}>
+            <PrismSplitReveal spreadPx={24} durationFrames={24}>
+              <span>Spectral Line</span>
+            </PrismSplitReveal>
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+    expect(reduced).toContain('data-prism-split="reduced"');
+    expect(reduced).not.toContain('data-prism-channel');
+  });
+
+  it('gates MotionBlurTrail v2 ghosts cleanly via activeEndFrame and applies chromatic tintMode & stepSec', () => {
+    const FrameProbe: React.FC = () => {
+      const f = useSafeFrame();
+      return <span data-trail-probe={f}>{f}</span>;
+    };
+
+    const activeChromaticHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={20} fps={60}>
+          <MotionBlurTrail
+            ghostCount={3}
+            stepSec={0.05}
+            activeStartFrame={0}
+            activeEndFrame={40}
+            tintMode="chromatic"
+          >
+            <FrameProbe />
+          </MotionBlurTrail>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    // stepSec=0.05 at 60fps => stepFrames=3 => ghosts at 11, 14, 17, plus live frame 20
+    const activeFrames = [...activeChromaticHtml.matchAll(/data-trail-probe="(\d+)"/g)].map((m) =>
+      Number(m[1])
+    );
+    expect(activeFrames).toEqual([11, 14, 17, 20]);
+    expect(activeChromaticHtml).toContain('data-trail-tint="chromatic"');
+    expect(activeChromaticHtml).toContain('mix-blend-mode:screen');
+
+    // Beyond activeEndFrame={40}, at frame={60} there must be ZERO trailing ghost duplicates in DOM
+    const gatedOutHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={60} fps={30}>
+          <MotionBlurTrail ghostCount={4} stepFrames={2} activeEndFrame={40}>
+            <FrameProbe />
+          </MotionBlurTrail>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    const settledFrames = [...gatedOutHtml.matchAll(/data-trail-probe="(\d+)"/g)].map((m) =>
+      Number(m[1])
+    );
+    expect(settledFrames).toEqual([60]);
+    expect(gatedOutHtml).toContain('data-trail-ghosts="0"');
+    expect(gatedOutHtml).not.toContain('data-trail-ghost=');
+  });
+});
+
+describe('Phase B1: Pure BackdropMath Kernel & Upgraded Generative Backdrops v2', () => {
+  it('provides exact 2*pi periodicity, NaN-free contour/ribbon/flow/horizon geometry, and quiet-zone edge fades in backdropMath.ts', () => {
+    const f0 = evaluateToroidalHarmonicField(0.37, 0.62, 0, 1.5, 1.2);
+    const f2Pi = evaluateToroidalHarmonicField(0.37, 0.62, Math.PI * 2, 1.5, 1.2);
+    expect(Math.abs(f0 - f2Pi)).toBeLessThan(1e-12);
+
+    const bands = sampleContourIsolines({
+      width: 1920,
+      height: 1080,
+      cols: 20,
+      rows: 12,
+      levels: 5,
+      theta: 0.9,
+    });
+    expect(bands.length).toBeGreaterThanOrEqual(2);
+    for (const band of bands) {
+      expect(band.pathD).toMatch(/^M\s/);
+      expect(band.pathD).not.toContain('NaN');
+    }
+
+    const ribbon = sampleHarmonicRibbonPath({
+      width: 1920,
+      height: 1080,
+      levelIndex: 1,
+      totalLevels: 4,
+      theta: 1.2,
+    });
+    expect(ribbon.pathD).toMatch(/^M\s/);
+    expect(ribbon.skirtPathD).toContain('Z');
+    expect(ribbon.pathD).not.toContain('NaN');
+
+    const streams = traceAmbientFlowStreams({
+      width: 1920,
+      height: 1080,
+      count: 10,
+      theta: 0.7,
+    });
+    expect(streams.length).toBeGreaterThanOrEqual(5);
+    expect(streams[0].pathD).not.toContain('NaN');
+
+    const net = buildConstellationNetwork({
+      width: 1920,
+      height: 1080,
+      count: 18,
+      theta: 0.4,
+    });
+    expect(net.nodes).toHaveLength(18);
+    expect(Array.isArray(net.edges)).toBe(true);
+
+    const grid = projectHorizonFloorGrid({
+      width: 1920,
+      height: 1080,
+      travelPhase: 0.35,
+    });
+    expect(grid.radialLines.length).toBeGreaterThanOrEqual(5);
+    expect(grid.horizontalLines.length).toBeGreaterThanOrEqual(3);
+
+    expect(computeEdgeFadeOpacity(0, 540, 1920, 1080, 64)).toBe(0);
+    expect(computeEdgeFadeOpacity(960, 540, 1920, 1080, 64)).toBe(1);
+    const centerAtten = computeQuietZoneAttenuation(960, 540, 1920, 1080, 0.7, 0.42);
+    const edgeAtten = computeQuietZoneAttenuation(40, 40, 1920, 1080, 0.7, 0.42);
+    expect(centerAtten).toBeCloseTo(0.3, 4);
+    expect(edgeAtten).toBe(1);
+  });
+
+  it('upgrades AuroraMeshBackdrop v2 to GPU-only translate3d coordinates and supports ribbons, spotlight-wash & quietCenter', () => {
+    const renderRibbonAt = (frame: number) =>
+      renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <StaticFrameProvider frame={frame} fps={30}>
+            <AuroraMeshBackdrop
+              variant="ribbons"
+              angleDeg={-20}
+              quietCenter={0.65}
+              periodFrames={180}
+              quality="high"
+            />
+          </StaticFrameProvider>
+        </VideoThemeProvider>
+      );
+
+    const ribbon0 = renderRibbonAt(0);
+    const ribbon45 = renderRibbonAt(45);
+    expect(ribbon0).toContain('data-aurora-variant="ribbons"');
+    expect(ribbon0).toContain('left:0;top:0');
+    expect(ribbon0).toContain('translate3d(');
+    expect(ribbon0).toContain('rotate(');
+    expect(ribbon0).not.toBe(ribbon45);
+    // Zero animated layout top/left percentages
+    expect(ribbon0).not.toMatch(/left:[1-9][0-9.]*%/);
+
+    const washHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <StaticFrameProvider frame={20} fps={30}>
+          <AuroraMeshBackdrop variant="spotlight-wash" />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(washHtml).toContain('data-aurora-variant="spotlight-wash"');
+  });
+
+  it('uses GPU <mask> mode in DotGridBackdrop v2 to keep DOM nodes <= 16 on dense grids and supports new shapes & fades', () => {
+    const denseRippleHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={30} fps={30}>
+          <DotGridBackdrop
+            variant="ripple"
+            shape="hex"
+            spacing={32}
+            edgeFadePct={15}
+            quietCenter={0.5}
+            quality="balanced"
+          />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    const markerCount = (denseRippleHtml.match(/<(circle|path|polygon|rect)\b/g) ?? []).length;
+    expect(markerCount).toBeLessThanOrEqual(16);
+    expect(denseRippleHtml).toContain('dot-grid-wavemask-');
+    expect(denseRippleHtml).toContain('dot-grid-hipat-');
+    expect(denseRippleHtml).toContain('<path');
+
+    const plusMaskHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <StaticFrameProvider frame={24} fps={30}>
+          <DotGridBackdrop variant="wave-mask" shape="plus" spacing={40} quality="balanced" />
+          <DotGridBackdrop variant="pattern" shape="diamond" spacing={40} />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(plusMaskHtml).toContain('dot-grid-wavemask-');
+    expect(plusMaskHtml).toContain('<path');
+  });
+
+  it('supports ParticleField v2 seamlessLoop across durationInFrames, flow preset, streak shapes & strata', () => {
+    const renderLoopFrame = (frame: number) =>
+      renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <StaticFrameProvider frame={frame} durationInFrames={120} fps={30}>
+            <ParticleField
+              preset="flow"
+              shape="streak"
+              count={24}
+              depthStrata={3}
+              edgeFadePx={64}
+              avoidCenterPct={0.65}
+              seamlessLoop
+              quality="high"
+            />
+          </StaticFrameProvider>
+        </VideoThemeProvider>
+      );
+
+    const f0 = renderLoopFrame(0);
+    const f120 = renderLoopFrame(120);
+    const coords0 = [...f0.matchAll(/<rect[^>]*transform="([^"]+)"/g)].map((m) => m[1]);
+    const coords120 = [...f120.matchAll(/<rect[^>]*transform="([^"]+)"/g)].map((m) => m[1]);
+    expect(coords0.length).toBeGreaterThanOrEqual(10);
+    expect(coords0).toEqual(coords120);
+    expect(f0).not.toContain('NaN');
+
+    const starHexHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={25} durationInFrames={120} fps={30}>
+          <ParticleField preset="dust" shape="star" count={8} />
+          <ParticleField preset="electrons" shape="hexagon" count={8} />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(starHexHtml).toContain('<path');
+    expect(starHexHtml).toContain('<polygon');
+  });
+
+  it('caches FilmGrainOverlay v2 in a 256x256 tiled <pattern> in balanced quality and applies multiply blend for paper-fibers', () => {
+    const paperHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+        <StaticFrameProvider frame={10} fps={30}>
+          <FilmGrainOverlay variant="paper-fibers" quality="balanced" tiled tileSizePx={256} />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(paperHtml).toContain('film-tile-');
+    expect(paperHtml).toContain('width="256" height="256"');
+    expect(paperHtml).toContain('mix-blend-mode:multiply');
+    expect(paperHtml).toContain('data-film-grain-variant="paper-fibers"');
+  });
+});
+
+describe('Phase B2: BlueprintGridBackdrop & ContourWaveBackdrop', () => {
+  it('renders BlueprintGridBackdrop graph-paper via nested patterns (< 15 SVG nodes) and adapts across StageContext 16:9 / 9:16 & themes', () => {
+    const landscapeHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+        <StaticFrameProvider frame={20} fps={30} width={1920} height={1080}>
+          <StageLayout>
+            <BlueprintGridBackdrop variant="graph-paper" majorStepPx={120} subdivisions={5} />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    const portraitHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={20} fps={30} width={1080} height={1920}>
+          <StageLayout>
+            <BlueprintGridBackdrop variant="graph-paper" majorStepPx={120} subdivisions={5} />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(landscapeHtml).toContain('data-blueprint-variant="graph-paper"');
+    expect(landscapeHtml).toContain('bp-minor-');
+    expect(landscapeHtml).toContain('bp-major-');
+    const svgNodes = (landscapeHtml.match(/<(pattern|rect|path|circle|line)\b/g) ?? []).length;
+    expect(svgNodes).toBeLessThan(15);
+
+    expect(portraitHtml).toContain('viewBox="0 0 1080 1920"');
+    expect(portraitHtml).toContain('data-blueprint-variant="graph-paper"');
+  });
+
+  it('renders BlueprintGridBackdrop polar radar sweep and horizon-3d perspective grid cleanly across aspect ratios', () => {
+    const polarHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={36} fps={30}>
+          <BlueprintGridBackdrop variant="polar" radialDivisions={12} periodFrames={120} />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(polarHtml).toContain('data-blueprint-variant="polar"');
+    expect(polarHtml).toContain('bp-radar-grad-');
+    expect(polarHtml).toContain('<circle');
+    expect(polarHtml).toContain('<line');
+
+    const horizonLandscape = renderToStaticMarkup(
+      <VideoThemeProvider theme={HIGH_CONTRAST_THEME}>
+        <StaticFrameProvider frame={15} fps={30} width={1920} height={1080}>
+          <StageLayout>
+            <BlueprintGridBackdrop variant="horizon-3d" radialDivisions={14} periodFrames={120} />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    const horizonPortrait = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={15} fps={30} width={1080} height={1920}>
+          <StageLayout>
+            <BlueprintGridBackdrop variant="horizon-3d" radialDivisions={14} periodFrames={120} />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(horizonLandscape).toContain('data-blueprint-variant="horizon-3d"');
+    expect(horizonLandscape).toContain('bp-horizon-grad-');
+    expect(horizonPortrait).toContain('viewBox="0 0 1080 1920"');
+  });
+
+  it('renders ContourWaveBackdrop topographic isolines & silks with zero-NaN paths and exact periodFrames closure', () => {
+    const renderTopo = (frame: number) =>
+      renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <StaticFrameProvider frame={frame} fps={30}>
+            <ContourWaveBackdrop
+              variant="topographic"
+              levels={6}
+              quietCenter={0.5}
+              periodFrames={180}
+              quality="balanced"
+            />
+          </StaticFrameProvider>
+        </VideoThemeProvider>
+      );
+
+    const topo0 = renderTopo(0);
+    const topo45 = renderTopo(45);
+    const topo180 = renderTopo(180);
+
+    expect(topo0).toContain('data-contour-variant="topographic"');
+    expect(topo0).toContain('<path');
+    expect(topo0).not.toContain('NaN');
+    expect(topo0).toContain('cw-quiet-mask-');
+    expect(topo0).not.toBe(topo45);
+
+    const extractPaths = (html: string) =>
+      [...html.matchAll(/<path[^>]*d="([^"]+)"/g)].map((m) => m[1]);
+    expect(extractPaths(topo0)).toEqual(extractPaths(topo180));
+
+    const silksHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+        <StaticFrameProvider frame={30} fps={30}>
+          <ContourWaveBackdrop
+            variant="silks"
+            levels={5}
+            filledBands
+            quietCenter={0.45}
+            periodFrames={180}
+            quality="high"
+          />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(silksHtml).toContain('data-contour-variant="silks"');
+    expect(silksHtml).toContain('cw-silk-grad-');
+    expect(silksHtml).not.toContain('NaN');
+  });
+
+  it('freezes BlueprintGridBackdrop and ContourWaveBackdrop at a clean static phase when reducedMotion is enabled', () => {
+    const renderReduced = (frame: number) =>
+      renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <RenderCapabilitiesProvider reducedMotion>
+            <StaticFrameProvider frame={frame} fps={30}>
+              <BlueprintGridBackdrop variant="polar" periodFrames={120} />
+              <BlueprintGridBackdrop variant="horizon-3d" periodFrames={120} />
+              <ContourWaveBackdrop variant="topographic" periodFrames={120} />
+            </StaticFrameProvider>
+          </RenderCapabilitiesProvider>
+        </VideoThemeProvider>
+      );
+
+    const r0 = renderReduced(0);
+    const r60 = renderReduced(60);
+    expect(r0).toContain('data-blueprint-frozen="true"');
+    expect(r0).toContain('data-contour-frozen="true"');
+    expect(r0).toBe(r60);
+  });
+});
+
+describe('Phase B3: ConstellationBackdrop & BackdropStage Orchestrator', () => {
+  it('enforces ConstellationBackdrop quality node caps (fast <= 14, balanced <= 26, high <= 42) and distance threshold', () => {
+    const caps = [
+      ['fast', 14],
+      ['balanced', 26],
+      ['high', 42],
+    ] as const;
+
+    for (const [tier, maxAllowed] of caps) {
+      const html = renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <StaticFrameProvider frame={25} fps={30}>
+            <ConstellationBackdrop
+              variant="network"
+              count={80}
+              connectRadiusPx={180}
+              quality={tier}
+              showPulse={false}
+            />
+          </StaticFrameProvider>
+        </VideoThemeProvider>
+      );
+
+      const nodeAttr = html.match(/data-constellation-nodes="(\d+)"/);
+      expect(Number(nodeAttr?.[1])).toBeLessThanOrEqual(maxAllowed);
+      const circleCount = (html.match(/<circle\b/g) ?? []).length;
+      expect(circleCount).toBeLessThanOrEqual(maxAllowed);
+      expect(html).not.toContain('NaN');
+    }
+
+    const net = buildConstellationNetwork({
+      width: 1920,
+      height: 1080,
+      count: 24,
+      theta: 0.5,
+      connectRadiusPx: 200,
+    });
+    for (const edge of net.edges) {
+      expect(Math.hypot(edge.x2 - edge.x1, edge.y2 - edge.y1)).toBeLessThan(200);
+    }
+
+    const flowHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={40} fps={30}>
+          <ConstellationBackdrop variant="flow-streams" count={18} showPulse quality="balanced" />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(flowHtml).toContain('data-constellation-variant="flow-streams"');
+    expect(flowHtml).toContain('stroke-dasharray="24 140"');
+    expect(flowHtml).not.toContain('NaN');
+  });
+
+  it('freezes ConstellationBackdrop coordinates identically across frames under reducedMotion', () => {
+    const renderAt = (frame: number) =>
+      renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <RenderCapabilitiesProvider reducedMotion>
+            <StaticFrameProvider frame={frame} fps={30}>
+              <ConstellationBackdrop variant="network" count={24} periodFrames={180} />
+              <ConstellationBackdrop variant="flow-streams" count={16} periodFrames={180} />
+            </StaticFrameProvider>
+          </RenderCapabilitiesProvider>
+        </VideoThemeProvider>
+      );
+
+    const f0 = renderAt(0);
+    const f60 = renderAt(60);
+    expect(f0).toContain('data-constellation-frozen="true"');
+    expect(f0).toBe(f60);
+  });
+
+  it('renders BackdropStage synchronously across all 7 presets and all 4 themes with quietCenter protection', () => {
+    const presets: BackdropStagePreset[] = [
+      'studio-aurora',
+      'engineering-blueprint',
+      'academic-notebook',
+      'quantum-mesh',
+      'topographic-zen',
+      'cyber-constellation',
+      'horizon-stage',
+    ];
+    const themes = [DARK_THEME, LIGHT_THEME, ACADEMIC_PAPER_THEME, HIGH_CONTRAST_THEME];
+
+    for (const theme of themes) {
+      for (const preset of presets) {
+        const html = renderToStaticMarkup(
+          <VideoThemeProvider theme={theme}>
+            <StaticFrameProvider frame={30} fps={30}>
+              <BackdropStage preset={preset} quietCenter="strong">
+                <span data-stage-child="ok">Foreground Title</span>
+              </BackdropStage>
+            </StaticFrameProvider>
+          </VideoThemeProvider>
+        );
+        expect(html).toContain(`data-backdrop-stage-preset="${preset}"`);
+        expect(html).toContain('data-backdrop-quiet="strong"');
+        expect(html).toContain('data-backdrop-quiet-scrim="true"');
+        expect(html).toContain('Foreground Title');
+        expect(html).not.toContain('NaN');
+      }
+    }
+  });
+});
+
+describe('Phase L1: layoutMath, TitleCard v2 & SplitFrame v2', () => {
+  it('computes aspect-aware layout scale, title measure, optical center lift, and Bento grid reflow purely', () => {
+    const scale1080p = computeLayoutScale({width: 1920, height: 1080});
+    expect(scale1080p.orientation).toBe('landscape');
+    expect(scale1080p.typeScale).toBeCloseTo(1, 4);
+
+    const scalePortrait = computeLayoutScale({width: 1080, height: 1920});
+    expect(scalePortrait.orientation).toBe('portrait');
+    expect(scalePortrait.geoScale).toBeCloseTo(0.5625, 4);
+    expect(scalePortrait.typeScale).toBeCloseTo(0.78, 4);
+    expect(Math.round(96 * scalePortrait.typeScale)).toBeGreaterThanOrEqual(60);
+
+    const scaleSquare = computeLayoutScale({width: 1080, height: 1080});
+    expect(scaleSquare.orientation).toBe('square');
+    expect(scaleSquare.typeScale).toBeCloseTo(0.75, 4);
+
+    expect(computeTitleMeasurePx(1600, 'landscape')).toBe(1312);
+    expect(computeTitleMeasurePx(900, 'portrait')).toBe(828);
+    expect(computeOpticalCenterOffsetPx(1000)).toBe(-25);
+
+    const intrinsicPortrait = computeSplitLayoutMetrics({
+      width: 1080,
+      height: 1920,
+      orientation: 'portrait',
+      ratio: [1.3, 1],
+      swapOnPortrait: true,
+    });
+    expect(intrinsicPortrait.isHorizontal).toBe(false);
+    expect(intrinsicPortrait.verticalSizing).toBe('intrinsic');
+    expect(intrinsicPortrait.leftFlex).toBe('0 0 auto');
+    expect(intrinsicPortrait.rightFlex).toBe('0 0 auto');
+    expect(intrinsicPortrait.paneOrder).toEqual(['right', 'left']);
+
+    const weightedPortrait = computeSplitLayoutMetrics({
+      width: 1080,
+      height: 1920,
+      orientation: 'portrait',
+      portraitRatio: [1.5, 1],
+    });
+    expect(weightedPortrait.verticalSizing).toBe('weighted');
+    expect(weightedPortrait.leftFlex).toBe(1.5);
+    expect(weightedPortrait.rightFlex).toBe(1);
+
+    const bentoPortrait = resolveBentoGridLayout({
+      itemCount: 3,
+      columns: 3,
+      spans: [{colSpan: 2, rowSpan: 2}, {colSpan: 1}, {colSpan: 3}],
+      orientation: 'portrait',
+    });
+    expect(bentoPortrait.columns).toBe(1);
+    expect(bentoPortrait.items.every((item) => item.colSpan === 1 && item.rowSpan === 1)).toBe(
+      true
+    );
+  });
+
+  it('renders TitleCard v2 across all 5 variants, ReactNode/LaTeX, BackdropStage, and keeps portrait font >= 60px', () => {
+    const variants: TitleCardVariant[] = [
+      'centered',
+      'editorial',
+      'chapter',
+      'split-hero',
+      'glass-card',
+    ];
+
+    for (const variant of variants) {
+      const html = renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <StaticFrameProvider frame={30} fps={30} width={1920} height={1080}>
+            <StageLayout safeArea="broadcast-title">
+              <TitleCard
+                variant={variant}
+                motionPreset={variant === 'editorial' ? 'kinetic' : 'masked-rise'}
+                backdropPreset={variant === 'glass-card' ? 'studio-aurora' : undefined}
+                eyebrow="CHƯƠNG 02 · GIẢI TÍCH"
+                chapterNumber={2}
+                title={
+                  variant === 'editorial' ? (
+                    'Đạo hàm & Cực trị'
+                  ) : (
+                    <span>
+                      Tích phân <Latex latex="\int_0^2 x^2\,dx" fontSize={48} />
+                    </span>
+                  )
+                }
+                subtitle="Trực quan hóa theo chuẩn sân khấu 16:9 và 9:16"
+                meta="30 fps · Remotion STEM"
+                showAccentRule
+                fadeInFrames={12}
+                totalFrames={120}
+              />
+            </StageLayout>
+          </StaticFrameProvider>
+        </VideoThemeProvider>
+      );
+
+      expect(html).toContain(`data-title-card-variant="${variant}"`);
+      expect(html).toContain('data-title-accent-rule="true"');
+      expect(html).toContain('CHƯƠNG 02');
+      if (variant === 'chapter') {
+        expect(html).toContain('data-title-chapter-number="02"');
+      }
+      if (variant === 'glass-card') {
+        expect(html).toContain('data-glass-surface="lg"');
+        expect(html).toContain('data-backdrop-stage-preset="studio-aurora"');
+      }
+    }
+
+    const portraitHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <StaticFrameProvider frame={30} fps={30} width={1080} height={1920}>
+          <StageLayout safeArea="social-vertical">
+            <TitleCard title="Portrait Title" subtitle="9:16 Readable Scale" totalFrames={120} />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    const titleSizeAttr = portraitHtml.match(/data-title-size="(\d+)"/);
+    expect(Number(titleSizeAttr?.[1])).toBeGreaterThanOrEqual(60);
+  });
+
+  it('renders SplitFrame v2 with header/footer, gradient divider, glass surfaces, swapOnPortrait, and reducedMotion safety', () => {
+    const landscapeHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+        <StaticFrameProvider frame={24} fps={30} width={1920} height={1080}>
+          <StageLayout>
+            <SplitFrame
+              header={<div data-test="hdr">Slide Header</div>}
+              footer={<div data-test="ftr">Slide Footer</div>}
+              divider="gradient"
+              paneSurface="glass"
+              animatePanes
+              swapOnPortrait
+              left={<div data-test="left-pane">Left Visual</div>}
+              right={<div data-test="right-pane">Right Text</div>}
+            />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(landscapeHtml).toContain('data-split-direction="row"');
+    expect(landscapeHtml).toContain('data-split-order="left,right"');
+    expect(landscapeHtml).toContain('data-split-divider="gradient"');
+    expect(landscapeHtml).toContain('data-glass-surface="md"');
+    expect(landscapeHtml).toContain('Slide Header');
+    expect(landscapeHtml).toContain('Slide Footer');
+
+    const portraitSwappedHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={HIGH_CONTRAST_THEME}>
+        <RenderCapabilitiesProvider reducedMotion>
+          <StaticFrameProvider frame={0} fps={30} width={1080} height={1920}>
+            <StageLayout safeArea="social-vertical">
+              <SplitFrame
+                divider="hairline"
+                paneSurface="card"
+                swapOnPortrait
+                animatePanes
+                respectSafeArea
+                left={<div data-test="left-pane">Visual</div>}
+                right={<div data-test="right-pane">Formula</div>}
+              />
+            </StageLayout>
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(portraitSwappedHtml).toContain('data-split-direction="column"');
+    expect(portraitSwappedHtml).toContain('data-split-vertical-sizing="intrinsic"');
+    expect(portraitSwappedHtml).toContain('data-split-order="right,left"');
+    expect(portraitSwappedHtml).toContain('data-split-divider="hairline"');
+    expect(portraitSwappedHtml.indexOf('data-test="right-pane"')).toBeLessThan(
+      portraitSwappedHtml.indexOf('data-test="left-pane"')
+    );
+  });
+});
+
+describe('Phase L2: SlideFrame & BentoGridFrame', () => {
+  it('renders SlideFrame with BackdropStage, SafeAreaBox, step counter, and exact slide progress bar ratio across all 4 themes', () => {
+    const themes = [DARK_THEME, LIGHT_THEME, ACADEMIC_PAPER_THEME, HIGH_CONTRAST_THEME];
+
+    for (const theme of themes) {
+      const html = renderToStaticMarkup(
+        <VideoThemeProvider theme={theme}>
+          <StaticFrameProvider frame={30} fps={30} width={1920} height={1080}>
+            <StageLayout safeArea="broadcast-action">
+              <SlideFrame
+                kicker="PHẦN 3 · VẬT LÝ"
+                title="Dao động điều hòa"
+                subtitle="Phương trình li độ theo thời gian"
+                step={3}
+                slideNumber={3}
+                totalSlides={6}
+                showProgressBar
+                backdropPreset="topographic-zen"
+                footerLeft="Vật lý 11"
+                footerRight="30 fps"
+              >
+                <div data-slide-child="ok">Body Content</div>
+              </SlideFrame>
+            </StageLayout>
+          </StaticFrameProvider>
+        </VideoThemeProvider>
+      );
+
+      expect(html).toContain('data-backdrop-stage-preset="topographic-zen"');
+      expect(html).toContain('data-safe-area-box="broadcast-action"');
+      expect(html).toContain('data-slide-step="03"');
+      expect(html).toContain('data-slide-counter="03 / 06"');
+      expect(html).toContain('data-slide-progress="0.5000"');
+      expect(html).toContain('width:50.00%');
+      expect(html).toContain('Body Content');
+    }
+  });
+
+  it('reflows BentoGridFrame cleanly from 3 columns (16:9) -> 2 columns (1:1) -> 1 column (9:16) with glass/card/muted/outline surfaces & reducedMotion', () => {
+    const sampleItems = [
+      {
+        id: 'hero-cell',
+        colSpan: 2,
+        rowSpan: 2,
+        eyebrow: 'CHÍNH',
+        title: 'Khối chính',
+        surface: 'glass' as const,
+        content: <span>Main visual</span>,
+        footer: 'Footer note',
+      },
+      {
+        id: 'side-1',
+        title: 'Thẻ phụ 1',
+        surface: 'card' as const,
+        content: <span>Card 1</span>,
+      },
+      {
+        id: 'side-2',
+        title: 'Thẻ phụ 2',
+        surface: 'outline' as const,
+        content: <span>Card 2</span>,
+      },
+    ];
+
+    const landscapeHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={30} fps={30} width={1920} height={1080}>
+          <StageLayout>
+            <BentoGridFrame columns={3} items={sampleItems} />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(landscapeHtml).toContain('data-bento-columns="3"');
+    expect(landscapeHtml).toContain('grid-template-columns:repeat(3, minmax(0, 1fr))');
+    expect(landscapeHtml).toContain('data-bento-colspan="2"');
+    expect(landscapeHtml).toContain('data-glass-surface="md"');
+
+    const squareHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+        <StaticFrameProvider frame={30} fps={30} width={1080} height={1080}>
+          <StageLayout>
+            <BentoGridFrame columns={3} items={sampleItems} />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(squareHtml).toContain('data-bento-columns="2"');
+    expect(squareHtml).toContain('grid-template-columns:repeat(2, minmax(0, 1fr))');
+
+    const portraitHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <RenderCapabilitiesProvider reducedMotion>
+          <StaticFrameProvider frame={0} fps={30} width={1080} height={1920}>
+            <StageLayout safeArea="social-vertical">
+              <BentoGridFrame columns={3} items={sampleItems} respectSafeArea />
+            </StageLayout>
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+    expect(portraitHtml).toContain('data-bento-columns="1"');
+    expect(portraitHtml).toContain('grid-template-columns:repeat(1, minmax(0, 1fr))');
+    expect(portraitHtml).toContain('data-bento-colspan="1"');
+    expect(portraitHtml).toContain('data-bento-rowspan="1"');
+  });
+});
+
+describe('Phase L3: ComparisonFrame, FocusInsetFrame & Full Layout Frames Matrix', () => {
+  it('renders ComparisonFrame across 2-3 semantic columns and flips arrow connector from horizontal (→) on 16:9 to vertical (↓) on 9:16', () => {
+    const columns = [
+      {
+        id: 'col-a',
+        badge: 'CÁCH CŨ',
+        title: 'Phương pháp Cổ điển',
+        tone: 'negative' as const,
+        content: <span>O(n^2)</span>,
+        summary: 'Chậm với dữ liệu lớn',
+      },
+      {
+        id: 'col-b',
+        badge: 'TỐI ƯU',
+        title: 'Chia để trị',
+        tone: 'positive' as const,
+        content: <span>O(n log n)</span>,
+        summary: 'Nhanh gấp nhiều lần',
+      },
+      {
+        id: 'col-c',
+        badge: 'ĐẶC BIỆT',
+        title: 'Tuyến tính',
+        tone: 'accent' as const,
+        content: <span>O(n)</span>,
+      },
+    ];
+
+    const landscapeHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={36} fps={30} width={1920} height={1080}>
+          <StageLayout>
+            <ComparisonFrame columns={columns} connector="arrow" surface="glass" />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(landscapeHtml).toContain('data-comparison-direction="row"');
+    expect(landscapeHtml).toContain('data-comparison-count="3"');
+    expect(landscapeHtml).toContain('data-comparison-connector="arrow"');
+    expect(landscapeHtml).toContain('data-comparison-connector-orientation="horizontal"');
+    expect(landscapeHtml).toContain('data-comparison-connector-symbol="→"');
+    expect(landscapeHtml).toContain('data-glass-surface="md"');
+
+    const portraitHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={LIGHT_THEME}>
+        <RenderCapabilitiesProvider reducedMotion>
+          <StaticFrameProvider frame={0} fps={30} width={1080} height={1920}>
+            <StageLayout safeArea="social-vertical">
+              <ComparisonFrame
+                columns={columns.slice(0, 2)}
+                connector="arrow"
+                surface="card"
+                respectSafeArea
+              />
+            </StageLayout>
+          </StaticFrameProvider>
+        </RenderCapabilitiesProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(portraitHtml).toContain('data-comparison-direction="column"');
+    expect(portraitHtml).toContain('data-comparison-connector-orientation="vertical"');
+    expect(portraitHtml).toContain('data-comparison-connector-symbol="↓"');
+  });
+
+  it('renders FocusInsetFrame in marginalia (70/30 -> column on 9:16) and pip modes respecting social-vertical safeInsets', () => {
+    const marginaliaLandscape = renderToStaticMarkup(
+      <VideoThemeProvider theme={ACADEMIC_PAPER_THEME}>
+        <StaticFrameProvider frame={30} fps={30} width={1920} height={1080}>
+          <StageLayout safeArea="broadcast-action">
+            <FocusInsetFrame
+              mode="marginalia"
+              marginaliaSide="left"
+              insetTitle="Ghi chú Tufte"
+              primary={<div data-test="primary-stage">Primary Graph</div>}
+              inset={<div data-test="rail-note">Marginalia Note</div>}
+            />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(marginaliaLandscape).toContain('data-focus-mode="marginalia"');
+    expect(marginaliaLandscape).toContain('data-focus-direction="row"');
+    expect(marginaliaLandscape).toContain('data-focus-marginalia-side="left"');
+    expect(marginaliaLandscape.indexOf('data-test="rail-note"')).toBeLessThan(
+      marginaliaLandscape.indexOf('data-test="primary-stage"')
+    );
+
+    const marginaliaPortrait = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={30} fps={30} width={1080} height={1920}>
+          <StageLayout safeArea="social-vertical">
+            <FocusInsetFrame
+              mode="marginalia"
+              marginaliaSide="left"
+              primary={<div data-test="primary-stage">Primary Graph</div>}
+              inset={<div data-test="rail-note">Marginalia Note</div>}
+            />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(marginaliaPortrait).toContain('data-focus-direction="column"');
+    expect(marginaliaPortrait.indexOf('data-test="primary-stage"')).toBeLessThan(
+      marginaliaPortrait.indexOf('data-test="rail-note"')
+    );
+
+    const pipPortraitSocial = renderToStaticMarkup(
+      <VideoThemeProvider theme={HIGH_CONTRAST_THEME}>
+        <StaticFrameProvider frame={30} fps={30} width={1080} height={1920}>
+          <StageLayout safeArea="social-vertical">
+            <FocusInsetFrame
+              mode="pip"
+              pipCorner="bottom-right"
+              pipMarginPx={28}
+              insetSurface="glass"
+              insetTitle="Live Formula"
+              primary={<div>Full Bleed Simulation</div>}
+              inset={<Latex latex="E = mc^2" fontSize={28} />}
+            />
+          </StageLayout>
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(pipPortraitSocial).toContain('data-focus-mode="pip"');
+    expect(pipPortraitSocial).toContain('data-focus-pip-corner="bottom-right"');
+    expect(pipPortraitSocial).toContain('data-glass-surface="floating"');
+    // On 1080x1920 social-vertical, bottom safeInset is round(1920*0.28)=538 plus scaled margin > 538
+    const pipBottomMatch = pipPortraitSocial.match(/data-focus-pip-bottom="(\d+)"/);
+    const pipRightMatch = pipPortraitSocial.match(/data-focus-pip-right="(\d+)"/);
+    expect(Number(pipBottomMatch?.[1])).toBeGreaterThan(538);
+    expect(Number(pipRightMatch?.[1])).toBeGreaterThan(162);
+  });
+
+  it('renders all 6 Layout Frames synchronously across all 4 themes under StaticFrameProvider & reducedMotion without NaN', () => {
+    const themes = [DARK_THEME, LIGHT_THEME, ACADEMIC_PAPER_THEME, HIGH_CONTRAST_THEME];
+
+    for (const theme of themes) {
+      const html = renderToStaticMarkup(
+        <VideoThemeProvider theme={theme}>
+          <RenderCapabilitiesProvider reducedMotion>
+            <StaticFrameProvider frame={18} fps={30} width={1920} height={1080}>
+              <StageLayout safeArea="broadcast-action">
+                <TitleCard variant="chapter" chapterNumber={1} title="Layout Matrix" />
+                <SplitFrame divider="gradient" paneSurface="subtle" left={<span>L</span>} right={<span>R</span>} />
+                <SlideFrame kicker="TEST" title="Slide" slideNumber={1} totalSlides={4}>
+                  <BentoGridFrame
+                    columns={2}
+                    items={[
+                      {id: '1', title: 'B1', content: <span>C1</span>},
+                      {id: '2', title: 'B2', content: <span>C2</span>},
+                    ]}
+                  />
+                </SlideFrame>
+                <ComparisonFrame
+                  columns={[
+                    {id: 'x', title: 'X', tone: 'positive', content: <span>1</span>},
+                    {id: 'y', title: 'Y', tone: 'warning', content: <span>2</span>},
+                  ]}
+                />
+                <FocusInsetFrame
+                  mode="pip"
+                  primary={<span>Primary</span>}
+                  inset={<span>Inset</span>}
+                />
+              </StageLayout>
+            </StaticFrameProvider>
+          </RenderCapabilitiesProvider>
+        </VideoThemeProvider>
+      );
+
+      expect(html).toContain('data-title-card-variant="chapter"');
+      expect(html).toContain('data-split-divider="gradient"');
+      expect(html).toContain('data-slide-counter="01 / 04"');
+      expect(html).toContain('data-bento-grid-frame="true"');
+      expect(html).toContain('data-comparison-frame="true"');
+      expect(html).toContain('data-focus-mode="pip"');
+      expect(html).not.toContain('NaN');
+    }
+  });
+});
+
+
+
+
+
+
 

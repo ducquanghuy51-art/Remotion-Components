@@ -7,35 +7,63 @@ import {
 } from '../examples';
 import {
   ACADEMIC_PAPER_THEME,
+  AnimatedNumber,
+  ArcMotion,
+  AtmosphericVignette,
   AuroraMeshBackdrop,
+  BackdropStage,
+  type BackdropStagePreset,
+  BlueprintGridBackdrop,
+  BlurFocusReveal,
+  CameraRig,
   ClipWipe,
+  ConstellationBackdrop,
+  ContourWaveBackdrop,
   DARK_THEME,
+  DepthParallaxStack,
   DotGridBackdrop,
+  EmphasisImpulse,
+  EquationSweep,
   Fade,
   FilmGrainOverlay,
+  FlipCard3D,
   getThemeFontSpecs,
+  GlassSurface,
   HIGH_CONTRAST_THEME,
   HighlighterSweep,
   KATEX_DOM_BACKEND,
+  KineticText,
   Latex,
+  LeaderCallout,
+  LeaderCalloutGroup,
   LIGHT_THEME,
+  MaskedRise,
   MathBackendProvider,
   type MathRenderBackend,
+  MorphContainer,
+  MotionBeat,
   MotionBlurTrail,
+  MotionChoreography,
+  ParallaxLayer,
   ParticleField,
   pickReadableTextColor,
+  PrismSplitReveal,
   PulseWave,
   RenderCapabilitiesProvider,
   SafeAreaBox,
   ScalePop,
   SeedProvider,
+  ShimmerSheen,
   SpotlightMask,
   SpringSlide,
   STAGE_Z_LAYERS,
   StageLayout,
   StaggerGroup,
   StaticFrameProvider,
+  StrokeDraw,
   SvgLatex,
+  SvgLeaderCallout,
+  SvgMotionGroup,
   SvgPulseWave,
   TiltCard3D,
   useMotionProgress,
@@ -48,8 +76,12 @@ import {
   VideoThemeProvider,
 } from '@lib/core';
 import {
+  BentoGridFrame,
   CalloutBox,
+  ComparisonFrame,
+  FocusInsetFrame,
   LowerThird,
+  SlideFrame,
   SplitFrame,
   StepBadge,
   TitleCard,
@@ -444,19 +476,36 @@ const MathBackendProviderDemo: React.FC = () => {
 const FadeDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
-    <StageLayout>
-      <Fade inFrames={20} outFrames={15} totalFrames={90}>
-        <div
-          style={{
-            fontSize: 72,
-            fontWeight: 700,
-            color: theme.colors.textPrimary,
-            letterSpacing: '-0.02em',
-          }}
-        >
-          Fade In &amp; Out
-        </div>
-      </Fade>
+    <StageLayout padding={80}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 36, alignItems: 'center'}}>
+        <Fade inFrames={22} outFrames={14} totalFrames={90} easing="editorialOut" blurPx={8}>
+          <div
+            style={{
+              fontSize: 72,
+              fontWeight: 700,
+              color: theme.colors.textPrimary,
+              letterSpacing: '-0.02em',
+            }}
+          >
+            Editorial Fade + Optical Blur
+          </div>
+        </Fade>
+        <Fade delayFrames={14} inFrames={20} fromOpacity={0.22} toOpacity={1} easing="emphasizedDecelerate">
+          <div
+            style={{
+              padding: '16px 32px',
+              borderRadius: theme.layout.radiusMd,
+              backgroundColor: theme.colors.surface,
+              border: `1px solid ${theme.colors.border}`,
+              fontSize: 30,
+              color: theme.colors.accent,
+              fontFamily: theme.typography.monoFamily,
+            }}
+          >
+            fromOpacity: 0.22 → 1.00 · exit=&quot;emphasizedAccelerate&quot;
+          </div>
+        </Fade>
+      </div>
     </StageLayout>
   );
 };
@@ -464,16 +513,26 @@ const FadeDemo: React.FC = () => {
 const SpringSlideDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
-    <StageLayout>
-      <div style={{display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'center'}}>
-        <SpringSlide fromY={60} delayFrames={0} damping={16} stiffness={120}>
+    <StageLayout padding={80}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 28, alignItems: 'center'}}>
+        <SpringSlide fromY={64} fromOpacity={0} springPreset="editorial" totalFrames={90} exit="auto">
           <div style={{fontSize: 64, fontWeight: 700, color: theme.colors.textPrimary}}>
-            Spring Physics Motion
+            Perceptual Spring &amp; Auto Exit
           </div>
         </SpringSlide>
-        <SpringSlide fromX={-80} fromY={0} delayFrames={14} damping={18} stiffness={130}>
-          <div style={{fontSize: 34, fontWeight: 500, color: theme.colors.accent}}>
-            Zero-based local frame with configurable damping
+        <SpringSlide fromX={-160} fromY={24} arcHeight={-54} delayFrames={10} springPreset="bouncy" fromOpacity={0}>
+          <div
+            style={{
+              padding: '16px 28px',
+              borderRadius: theme.layout.radiusMd,
+              backgroundColor: theme.colors.surface,
+              border: `2px solid ${theme.colors.accent}`,
+              fontSize: 32,
+              fontWeight: 600,
+              color: theme.colors.accent,
+            }}
+          >
+            springPreset=&quot;bouncy&quot; · Disney arcHeight=&#123;-54&#125; · fromOpacity=&#123;0&#125;
           </div>
         </SpringSlide>
       </div>
@@ -484,28 +543,37 @@ const SpringSlideDemo: React.FC = () => {
 const ClipWipeDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
-    <StageLayout>
-      <div style={{display: 'flex', flexDirection: 'column', gap: 28, alignItems: 'center'}}>
-        <ClipWipe direction="ltr" durationFrames={32}>
-          <div
-            style={{
-              padding: '24px 48px',
-              backgroundColor: theme.colors.surface,
-              border: `2px solid ${theme.colors.accent}`,
-              borderRadius: 12,
-              fontSize: 48,
-              fontWeight: 700,
-              color: theme.colors.textPrimary,
-            }}
+    <StageLayout padding={72}>
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 28, width: '100%', maxWidth: 1320}}>
+        {[
+          {dir: 'ltr' as const, label: 'ltr · editorialOut · featherPx=28', feather: 28, delay: 0, color: theme.colors.accent},
+          {dir: 'center-x' as const, label: 'center-x · Symmetrical Open', feather: 0, delay: 10, color: theme.colors.success},
+          {dir: 'circle' as const, label: 'circle · Radial Iris Clip', feather: 0, delay: 20, color: theme.colors.warning},
+          {dir: 'diagonal' as const, label: 'diagonal · Polygon Sweep', feather: 0, delay: 30, color: theme.colors.seriesPalette[1]},
+        ].map((item) => (
+          <ClipWipe
+            key={item.dir}
+            direction={item.dir}
+            delayFrames={item.delay}
+            durationFrames={34}
+            featherPx={item.feather}
           >
-            Left-to-Right Clip Wipe
-          </div>
-        </ClipWipe>
-        <ClipWipe direction="btt" delayFrames={24} durationFrames={28}>
-          <div style={{fontSize: 32, color: theme.colors.textMuted}}>
-            Supports ltr, rtl, ttb, and btt directions
-          </div>
-        </ClipWipe>
+            <div
+              style={{
+                padding: '32px 28px',
+                backgroundColor: theme.colors.surface,
+                border: `2px solid ${item.color}`,
+                borderRadius: theme.layout.radiusLg,
+                fontSize: 30,
+                fontWeight: 700,
+                color: theme.colors.textPrimary,
+                textAlign: 'center',
+              }}
+            >
+              {item.label}
+            </div>
+          </ClipWipe>
+        ))}
       </div>
     </StageLayout>
   );
@@ -951,38 +1019,38 @@ const RenderCapabilitiesProviderDemo: React.FC = () => {
 
 const UseMotionProgressDemo: React.FC = () => {
   const theme = useVideoTheme();
-  const presets = [
-    {label: 'linear', easing: 'linear' as const, color: theme.colors.textMuted},
-    {label: 'easeInOut', easing: 'easeInOut' as const, color: theme.colors.accent},
-    {label: 'easeOutCubic', easing: 'easeOutCubic' as const, color: theme.colors.success},
-    {label: 'easeOutExpo', easing: 'easeOutExpo' as const, color: theme.colors.warning},
-    {label: 'spring', easing: 'spring' as const, color: theme.colors.danger},
+  const tracks = [
+    {label: 'editorialOut (Bezier)', easing: 'editorialOut' as const, color: theme.colors.accent},
+    {label: 'emphasizedDecelerate', easing: 'emphasizedDecelerate' as const, color: theme.colors.success},
+    {label: 'anticipate (Pullback)', easing: 'anticipate' as const, color: theme.colors.warning},
+    {label: 'springPreset="bouncy"', springPreset: 'bouncy' as const, easing: 'spring' as const, color: theme.colors.seriesPalette[1]},
+    {label: 'rate: thereAndBack', rateFunction: 'thereAndBack' as const, color: theme.colors.danger},
   ];
 
-  const TrackRow: React.FC<{label: string; easing: (typeof presets)[number]['easing']; color: string}> = ({
-    label,
-    easing,
-    color,
-  }) => {
-    const {progress, isSettled} = useMotionProgress({
-      delayFrames: 8,
+  const TrackRow: React.FC<{item: (typeof tracks)[number]}> = ({item}) => {
+    const {progress, velocity, phase} = useMotionProgress({
+      delayFrames: 6,
       durationFrames: 45,
-      easing,
+      easing: item.easing ?? 'linear',
+      springPreset: item.springPreset,
+      rateFunction: item.rateFunction,
+      outFrames: 12,
+      totalFrames: 90,
     });
-    const clamped = Math.max(0, Math.min(1.08, progress));
+    const clamped = Math.max(0, Math.min(1, progress));
 
     return (
-      <div style={{display: 'flex', alignItems: 'center', gap: 24, width: '100%'}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 20, width: '100%'}}>
         <div
           style={{
-            width: 210,
+            width: 320,
             fontFamily: theme.typography.monoFamily,
-            fontSize: 24,
+            fontSize: 21,
             fontWeight: 600,
             color: theme.colors.textPrimary,
           }}
         >
-          {label}
+          {item.label}
         </div>
         <div
           style={{
@@ -997,37 +1065,37 @@ const UseMotionProgressDemo: React.FC = () => {
         >
           <div
             style={{
-              width: `${(Math.max(0, Math.min(1, clamped)) * 100).toFixed(2)}%`,
+              width: `${(clamped * 100).toFixed(2)}%`,
               height: '100%',
               borderRadius: 999,
-              backgroundColor: color,
+              backgroundColor: item.color,
             }}
           />
         </div>
         <div
           style={{
-            width: 140,
+            width: 240,
             textAlign: 'right',
             fontFamily: theme.typography.monoFamily,
-            fontSize: 22,
-            color: isSettled ? theme.colors.success : theme.colors.textMuted,
+            fontSize: 19,
+            color: theme.colors.textMuted,
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {(progress * 100).toFixed(0)}%
+          {(progress * 100).toFixed(0)}% · v={velocity.toFixed(1)} · {phase}
         </div>
       </div>
     );
   };
 
   return (
-    <StageLayout padding={110}>
-      <div style={{display: 'flex', flexDirection: 'column', gap: 28, width: '100%', maxWidth: 1200}}>
-        <div style={{fontSize: 42, fontWeight: 700, color: theme.colors.textPrimary}}>
-          useMotionProgress() Easing &amp; Spring Presets
+    <StageLayout padding={88}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 24, width: '100%', maxWidth: 1320}}>
+        <div style={{fontSize: 40, fontWeight: 700, color: theme.colors.textPrimary}}>
+          useMotionProgress v2: Cubic-Bezier, Perceptual Springs, Rate Functions &amp; Dual-Phase Exit
         </div>
-        {presets.map((p) => (
-          <TrackRow key={p.label} label={p.label} easing={p.easing} color={p.color} />
+        {tracks.map((t) => (
+          <TrackRow key={t.label} item={t} />
         ))}
       </div>
     </StageLayout>
@@ -1037,26 +1105,27 @@ const UseMotionProgressDemo: React.FC = () => {
 const ScalePopDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
-    <StageLayout padding={96}>
+    <StageLayout padding={88}>
       <div style={{display: 'flex', gap: 36, alignItems: 'center', justifyContent: 'center'}}>
         {[
-          {title: 'Spring Pop', sub: 'damping: 14', delay: 0, easing: 'spring' as const, color: theme.colors.accent},
-          {title: 'Expo Reveal', sub: 'easeOutExpo', delay: 14, easing: 'easeOutExpo' as const, color: theme.colors.success},
-          {title: 'Smooth Scale', sub: 'easeOutCubic', delay: 28, easing: 'easeOutCubic' as const, color: theme.colors.warning},
+          {title: 'Squash & Stretch', sub: 'springPreset="bouncy" · alpha=0.14', delay: 0, preset: 'bouncy' as const, squash: 0.14, color: theme.colors.accent},
+          {title: 'Snappy Pop', sub: 'springPreset="snappy" · zero overshoot', delay: 12, preset: 'snappy' as const, squash: 0.06, color: theme.colors.success},
+          {title: 'Editorial Settled', sub: 'springPreset="editorial" · exit="auto"', delay: 24, preset: 'editorial' as const, squash: 0, color: theme.colors.warning},
         ].map((card) => (
           <ScalePop
             key={card.title}
             delayFrames={card.delay}
-            durationFrames={26}
-            easing={card.easing}
-            damping={14}
-            fromScale={0.72}
+            springPreset={card.preset}
+            squashStretch={card.squash}
+            totalFrames={90}
+            exit="auto"
+            fromScale={0.68}
           >
             <div
               style={{
-                width: 380,
+                width: 400,
                 padding: '44px 32px',
-                borderRadius: 20,
+                borderRadius: theme.layout.radiusLg,
                 backgroundColor: theme.colors.surface,
                 border: `2px solid ${card.color}`,
                 display: 'flex',
@@ -1065,14 +1134,15 @@ const ScalePopDemo: React.FC = () => {
                 alignItems: 'center',
               }}
             >
-              <div style={{fontSize: 34, fontWeight: 700, color: theme.colors.textPrimary}}>
+              <div style={{fontSize: 32, fontWeight: 700, color: theme.colors.textPrimary}}>
                 {card.title}
               </div>
               <div
                 style={{
-                  fontSize: 22,
+                  fontSize: 19,
                   fontFamily: theme.typography.monoFamily,
                   color: card.color,
+                  textAlign: 'center',
                 }}
               >
                 {card.sub}
@@ -1088,50 +1158,732 @@ const ScalePopDemo: React.FC = () => {
 const StaggerGroupDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
-    <StageLayout padding={96}>
-      <div style={{display: 'flex', flexDirection: 'column', gap: 32, width: '100%', maxWidth: 1120}}>
-        <div style={{fontSize: 38, fontWeight: 700, color: theme.colors.textPrimary}}>
-          StaggerGroup (order=&quot;center-out&quot; · grid 3×2)
+    <StageLayout padding={80}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 28, width: '100%', maxWidth: 1180}}>
+        <div style={{fontSize: 36, fontWeight: 700, color: theme.colors.textPrimary}}>
+          StaggerGroup v2 (order=&quot;grid-radial&quot; · totalStaggerFrames=45 · lagRatio=0.25 · distribution=&quot;easeOut&quot;)
         </div>
         <StaggerGroup
           layout="grid"
           columns={3}
           effect="scale-pop"
-          order="center-out"
-          staggerFrames={9}
-          initialDelayFrames={6}
-          gap={24}
+          order="grid-radial"
+          gridOrigin="center"
+          distribution="easeOut"
+          totalStaggerFrames={45}
+          lagRatio={0.25}
+          initialDelayFrames={4}
+          springPreset="snappy"
+          gap={22}
         >
           {[
-            '1. Tokens',
-            '2. Timeline',
-            '3. Geometry',
-            '4. Attention',
-            '5. Motion',
-            '6. KaTeX',
+            '1. MotionMath',
+            '2. Perceptual',
+            '3. Dual-Phase',
+            '4. Grid Radial',
+            '5. LaggedStart',
+            '6. Velocity ODE',
+            '7. Editorial Out',
+            '8. Squash/Stretch',
+            '9. Reduced Motion',
           ].map((label, idx) => (
             <div
               key={label}
               style={{
-                padding: '32px 24px',
-                borderRadius: 16,
+                padding: '24px 20px',
+                borderRadius: theme.layout.radiusLg,
                 backgroundColor: theme.colors.surface,
                 border: `1px solid ${theme.colors.border}`,
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 8,
+                gap: 6,
               }}
             >
-              <div style={{fontSize: 28, fontWeight: 700, color: theme.colors.accent}}>
+              <div style={{fontSize: 25, fontWeight: 700, color: theme.colors.accent}}>
                 {label}
               </div>
-              <div style={{fontSize: 20, color: theme.colors.textMuted}}>
-                Module #{idx + 1} synchronized cascade
+              <div style={{fontSize: 18, color: theme.colors.textMuted}}>
+                Cell #{idx + 1} bounded radial wave
               </div>
             </div>
           ))}
         </StaggerGroup>
       </div>
+    </StageLayout>
+  );
+};
+
+const MaskedRiseDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={88}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 36, width: '100%', maxWidth: 1420}}>
+        <MaskedRise
+          direction="up"
+          durationFrames={26}
+          tiltDeg={2.2}
+          overflowPadding="0.2em"
+          totalFrames={105}
+          exit="auto"
+        >
+          <div style={{fontSize: 64, fontWeight: 700, color: theme.colors.textPrimary, lineHeight: 1.2}}>
+            Đạo hàm &amp; Tích phân xác định — Định lý Cơ bản
+          </div>
+        </MaskedRise>
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 28}}>
+          {[
+            {dir: 'up' as const, delay: 10, label: 'direction="up" · tiltDeg=1.8', title: 'Trồi từ đường cắt đáy'},
+            {dir: 'left' as const, delay: 18, label: 'direction="left" · editorialOut', title: 'Trượt ngang qua khe cắt'},
+            {dir: 'down' as const, delay: 26, label: 'direction="down" · exit="auto"', title: 'Hạ xuống & rút êm'},
+          ].map((item) => (
+            <MaskedRise
+              key={item.dir}
+              direction={item.dir}
+              delayFrames={item.delay}
+              durationFrames={24}
+              tiltDeg={item.dir === 'up' ? 1.8 : 0}
+              totalFrames={105}
+              exit="auto"
+            >
+              <div
+                style={{
+                  padding: 32,
+                  borderRadius: theme.layout.radiusLg,
+                  backgroundColor: theme.colors.surface,
+                  border: `1px solid ${theme.colors.border}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                }}
+              >
+                <div style={{fontSize: 28, fontWeight: 700, color: theme.colors.accent}}>{item.title}</div>
+                <div style={{fontSize: 20, fontFamily: theme.typography.monoFamily, color: theme.colors.textMuted}}>
+                  {item.label}
+                </div>
+              </div>
+            </MaskedRise>
+          ))}
+        </div>
+      </div>
+    </StageLayout>
+  );
+};
+
+const BlurFocusRevealDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={88}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 36, alignItems: 'center', width: '100%'}}>
+        <BlurFocusReveal fromBlurPx={16} fromScale={0.93} fromY={14} durationFrames={28} totalFrames={105} exit="auto">
+          <div
+            style={{
+              padding: '44px 64px',
+              borderRadius: theme.layout.radiusLg,
+              backgroundColor: theme.colors.surface,
+              border: `2px solid ${theme.colors.accent}`,
+              textAlign: 'center',
+            }}
+          >
+            <Latex
+              latex="\int_a^b f'(x)\,dx = f(b) - f(a)"
+              displayMode
+              fontSize={58}
+              colorMap={{'f\'(x)': 0, 'f(b)': 'accent', 'f(a)': 'success'}}
+            />
+          </div>
+        </BlurFocusReveal>
+        <div style={{display: 'flex', gap: 28}}>
+          <BlurFocusReveal delayFrames={14} fromBlurPx={12} fromScale={1.06} fromY={-8} durationFrames={24}>
+            <div style={{padding: '22px 32px', borderRadius: theme.layout.radiusMd, backgroundColor: theme.colors.surface, border: `1px solid ${theme.colors.border}`, fontSize: 24, color: theme.colors.textSecondary}}>
+              Foreground Focus-In (fromScale=1.06)
+            </div>
+          </BlurFocusReveal>
+          <BlurFocusReveal delayFrames={24} quality="fast" durationFrames={24}>
+            <div style={{padding: '22px 32px', borderRadius: theme.layout.radiusMd, backgroundColor: theme.colors.surface, border: `1px solid ${theme.colors.border}`, fontSize: 24, color: theme.colors.textSecondary}}>
+              Auto-Degrades Blur on quality=&quot;fast&quot;
+            </div>
+          </BlurFocusReveal>
+        </div>
+      </div>
+    </StageLayout>
+  );
+};
+
+const ArcMotionDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={64}>
+      <div style={{position: 'relative', width: 1440, height: 780, borderRadius: theme.layout.radiusLg, backgroundColor: theme.colors.surface, border: `1px solid ${theme.colors.border}`}}>
+        <div style={{position: 'absolute', left: 160, top: 560, transform: 'translate(-50%, -50%)', padding: '14px 24px', borderRadius: theme.layout.radiusMd, backgroundColor: theme.colors.background, border: `2px solid ${theme.colors.border}`, fontSize: 24, fontWeight: 700, color: theme.colors.textPrimary}}>
+          A (Origin)
+        </div>
+        <div style={{position: 'absolute', left: 1260, top: 240, transform: 'translate(-50%, -50%)', padding: '14px 24px', borderRadius: theme.layout.radiusMd, backgroundColor: theme.colors.background, border: `2px solid ${theme.colors.success}`, fontSize: 24, fontWeight: 700, color: theme.colors.success}}>
+          B (Target)
+        </div>
+        <ArcMotion
+          from={{x: 160, y: 560}}
+          to={{x: 1260, y: 240}}
+          curvature={0.34}
+          autoOrient
+          showGhostPath
+          ghostPathColor={theme.colors.accent}
+          delayFrames={8}
+          durationFrames={56}
+          easing="editorialOut"
+        >
+          <div
+            style={{
+              padding: '14px 22px',
+              borderRadius: 999,
+              backgroundColor: theme.colors.accent,
+              color: theme.colors.textOnAccent,
+              fontSize: 24,
+              fontWeight: 700,
+              boxShadow: '0 10px 28px rgba(0,0,0,0.35)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+            }}
+          >
+            <span>Arc Packet</span>
+            <span>→</span>
+          </div>
+        </ArcMotion>
+        <ArcMotion
+          from={{x: 160, y: 560}}
+          to={{x: 1260, y: 240}}
+          curvature={-0.25}
+          showGhostPath
+          ghostPathColor={theme.colors.warning}
+          delayFrames={22}
+          durationFrames={56}
+          springPreset="gentle"
+        >
+          <div
+            style={{
+              padding: '12px 20px',
+              borderRadius: theme.layout.radiusMd,
+              backgroundColor: theme.colors.warning,
+              color: '#0f172a',
+              fontSize: 22,
+              fontWeight: 700,
+            }}
+          >
+            <Latex latex="\Delta E = h\nu" fontSize={26} color="#0f172a" />
+          </div>
+        </ArcMotion>
+      </div>
+    </StageLayout>
+  );
+};
+
+const FlipCard3DDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={88}>
+      <div style={{display: 'flex', gap: 48, alignItems: 'center', justifyContent: 'center', width: '100%'}}>
+        <FlipCard3D
+          delayFrames={28}
+          durationFrames={34}
+          springPreset="gentle"
+          dynamicShading
+          style={{width: 560, height: 340}}
+          front={
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                borderRadius: theme.layout.radiusLg,
+                backgroundColor: theme.colors.surface,
+                border: `2px solid ${theme.colors.accent}`,
+                padding: 40,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: 18,
+              }}
+            >
+              <div style={{fontSize: 22, fontFamily: theme.typography.monoFamily, color: theme.colors.accent}}>
+                ĐỀ BÀI (FRONT FACE · 0°)
+              </div>
+              <Latex latex="\int_0^2 x^2\,dx = \;?" displayMode fontSize={48} />
+            </div>
+          }
+          back={
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                borderRadius: theme.layout.radiusLg,
+                backgroundColor: theme.colors.surfaceElevated,
+                border: `2px solid ${theme.colors.success}`,
+                padding: 40,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: 18,
+              }}
+            >
+              <div style={{fontSize: 22, fontFamily: theme.typography.monoFamily, color: theme.colors.success}}>
+                LỜI GIẢI (BACK FACE · 180°)
+              </div>
+              <Latex latex="\left[\frac{x^3}{3}\right]_0^2 = \frac{8}{3}" displayMode fontSize={48} color={theme.colors.success} />
+            </div>
+          }
+        />
+
+        <FlipCard3D
+          delayFrames={10}
+          durationFrames={30}
+          fromAngleDeg={-78}
+          axis="x"
+          style={{width: 480, height: 340}}
+          front={
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                borderRadius: theme.layout.radiusLg,
+                backgroundColor: theme.colors.surface,
+                border: `2px solid ${theme.colors.warning}`,
+                padding: 40,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                gap: 16,
+              }}
+            >
+              <div style={{fontSize: 22, fontFamily: theme.typography.monoFamily, color: theme.colors.warning}}>
+                UNFOLD MODE (axis=&quot;x&quot;)
+              </div>
+              <div style={{fontSize: 30, fontWeight: 700, color: theme.colors.textPrimary}}>
+                Mở gập bản vẽ từ -78° → 0°
+              </div>
+              <div style={{fontSize: 22, color: theme.colors.textSecondary}}>
+                Tự chuyển sang cross-fade phẳng khi reducedMotion = true.
+              </div>
+            </div>
+          }
+        />
+      </div>
+    </StageLayout>
+  );
+};
+
+const EmphasisImpulseDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const impulses: Array<{type: 'pop' | 'shake-x' | 'nod-y' | 'wiggle' | 'jello-squash' | 'heartbeat' | 'float-ambient'; delay: number; color: string; desc: string}> = [
+    {type: 'pop', delay: 8, color: theme.colors.accent, desc: 'thereAndBack scale'},
+    {type: 'shake-x', delay: 22, color: theme.colors.danger, desc: 'damped error shake'},
+    {type: 'nod-y', delay: 36, color: theme.colors.success, desc: 'vertical confirm nod'},
+    {type: 'wiggle', delay: 50, color: theme.colors.warning, desc: 'Manim Wiggle ±5.5°'},
+    {type: 'jello-squash', delay: 64, color: theme.colors.seriesPalette[1], desc: 'sx * sy = 1 squash'},
+    {type: 'heartbeat', delay: 78, color: theme.colors.seriesPalette[2], desc: 'double pulse beat'},
+    {type: 'float-ambient', delay: 0, color: theme.colors.seriesPalette[3], desc: 'continuous float'},
+  ];
+
+  return (
+    <StageLayout padding={72}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 28, width: '100%', maxWidth: 1400}}>
+        <div style={{fontSize: 40, fontWeight: 700, color: theme.colors.textPrimary}}>
+          EmphasisImpulse — 7 Manim-Inspired Closed-Form Micro-Impulses
+        </div>
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 24}}>
+          {impulses.map((item) => (
+            <EmphasisImpulse
+              key={item.type}
+              type={item.type}
+              atFrame={item.delay}
+              durationFrames={item.type === 'float-ambient' ? 60 : 26}
+              repeatEveryFrames={item.type === 'float-ambient' ? 0 : 90}
+              intensity={1.15}
+            >
+              <div
+                style={{
+                  padding: '28px 22px',
+                  borderRadius: theme.layout.radiusLg,
+                  backgroundColor: theme.colors.surface,
+                  border: `2px solid ${item.color}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                }}
+              >
+                <div style={{fontSize: 26, fontWeight: 700, fontFamily: theme.typography.monoFamily, color: item.color}}>
+                  {item.type}
+                </div>
+                <div style={{fontSize: 20, color: theme.colors.textSecondary}}>{item.desc}</div>
+              </div>
+            </EmphasisImpulse>
+          ))}
+        </div>
+      </div>
+    </StageLayout>
+  );
+};
+
+const SvgMotionGroupDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={72}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 20, width: '100%', maxWidth: 1320}}>
+        <div style={{fontSize: 38, fontWeight: 700, color: theme.colors.textPrimary}}>
+          SvgMotionGroup — Exact User-Space Anchor Matrix inside &lt;svg&gt;
+        </div>
+        <svg viewBox="0 0 1200 520" style={{width: '100%', height: 'auto', display: 'block', backgroundColor: theme.colors.surface, borderRadius: theme.layout.radiusLg, border: `1px solid ${theme.colors.border}`}}>
+          <circle cx={320} cy={260} r={8} fill={theme.colors.danger} />
+          <text x={320} y={440} textAnchor="middle" fill={theme.colors.textSecondary} fontSize={24}>
+            origin=[320, 260] · rotate -45° → 0° &amp; scale
+          </text>
+          <SvgMotionGroup origin={[320, 260]} fromScale={0.45} fromRotateDeg={-45} fromOpacity={0} springPreset="bouncy" delayFrames={8}>
+            <polygon points="320,130 432,325 208,325" fill="none" stroke={theme.colors.accent} strokeWidth={5} />
+            <circle cx={320} cy={260} r={42} fill={theme.colors.accentSoft} stroke={theme.colors.accent} strokeWidth={3} />
+          </SvgMotionGroup>
+
+          <circle cx={860} cy={260} r={8} fill={theme.colors.success} />
+          <text x={860} y={440} textAnchor="middle" fill={theme.colors.textSecondary} fontSize={24}>
+            origin=[860, 260] · squashStretch=0.18
+          </text>
+          <SvgMotionGroup origin={[860, 260]} fromX={140} fromScale={0.5} squashStretch={0.18} springPreset="snappy" delayFrames={16} totalFrames={100} exit="auto">
+            <rect x={750} y={170} width={220} height={180} rx={20} fill={theme.colors.surfaceElevated} stroke={theme.colors.success} strokeWidth={4} />
+            <SvgLatex latex="\vec{v}_0" x={860} y={260} fontSize={44} color={theme.colors.success} />
+          </SvgMotionGroup>
+        </svg>
+      </div>
+    </StageLayout>
+  );
+};
+
+const StrokeDrawDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={72}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 20, width: '100%', maxWidth: 1320}}>
+        <div style={{fontSize: 38, fontWeight: 700, color: theme.colors.textPrimary}}>
+          StrokeDraw — SSR-Safe pathLength=1 (Manim Write &amp; DrawBorderThenFill)
+        </div>
+        <svg viewBox="0 0 1200 500" style={{width: '100%', height: 'auto', display: 'block', backgroundColor: theme.colors.surface, borderRadius: theme.layout.radiusLg, border: `1px solid ${theme.colors.border}`}}>
+          <StrokeDraw direction="forward" durationFrames={38} delayFrames={4} fillFadeRatio={0.3} targetFillOpacity={0.22}>
+            <polygon
+              points="210,110 340,330 80,330"
+              fill={theme.colors.accent}
+              stroke={theme.colors.accent}
+              strokeWidth={5}
+              strokeLinejoin="round"
+            />
+          </StrokeDraw>
+          <text x={210} y={390} textAnchor="middle" fill={theme.colors.textSecondary} fontSize={22}>
+            forward + fillFadeRatio=0.3
+          </text>
+
+          <StrokeDraw direction="center-out" durationFrames={42} delayFrames={16}>
+            <path
+              d="M 430 240 Q 515 90 600 240 T 770 240"
+              fill="none"
+              stroke={theme.colors.warning}
+              strokeWidth={6}
+              strokeLinecap="round"
+            />
+          </StrokeDraw>
+          <text x={600} y={390} textAnchor="middle" fill={theme.colors.textSecondary} fontSize={22}>
+            center-out (symmetric write)
+          </text>
+
+          <StrokeDraw direction="reverse" durationFrames={40} delayFrames={28} fillFadeRatio={0.28} targetFillOpacity={0.25}>
+            <circle
+              cx={990}
+              cy={220}
+              r={105}
+              fill={theme.colors.success}
+              stroke={theme.colors.success}
+              strokeWidth={5}
+            />
+          </StrokeDraw>
+          <text x={990} y={390} textAnchor="middle" fill={theme.colors.textSecondary} fontSize={22}>
+            reverse + fillFadeRatio=0.28
+          </text>
+        </svg>
+      </div>
+    </StageLayout>
+  );
+};
+
+const KineticTextDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={76}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 28, width: '100%', maxWidth: 1460}}>
+        <KineticText
+          text="Đạo hàm & Tích phân xác định — Chuẩn dấu tiếng Việt"
+          splitBy="word"
+          preset="mask-up"
+          totalRevealFrames={28}
+          overflowPadding="0.18em"
+          style={{fontSize: 54, fontWeight: 700, color: theme.colors.textPrimary, lineHeight: 1.25}}
+        />
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 24}}>
+          {[
+            {label: 'blur-fade (splitBy="word")', preset: 'blur-fade' as const, splitBy: 'word' as const, delay: 14, text: 'Biến đổi liên tục không làm mất dấu tiếng Việt'},
+            {label: 'spring-pop (splitBy="grapheme")', preset: 'spring-pop' as const, splitBy: 'grapheme' as const, delay: 22, text: 'Định lý Lagrange: Ước lượng tối ưu'},
+            {label: 'wave-rise (order="center-out")', preset: 'wave-rise' as const, splitBy: 'word' as const, delay: 30, text: 'Phổ quang học & Bước sóng ánh sáng'},
+            {label: 'typewriter (showCursor=true)', preset: 'typewriter' as const, splitBy: 'grapheme' as const, delay: 36, text: 'Kết quả hội tụ: I = 8/3 ≈ 2.667'},
+          ].map((item) => (
+            <div
+              key={item.label}
+              style={{
+                padding: '24px 28px',
+                borderRadius: theme.layout.radiusLg,
+                backgroundColor: theme.colors.surface,
+                border: `1px solid ${theme.colors.border}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              <div style={{fontSize: 19, fontFamily: theme.typography.monoFamily, color: theme.colors.accent}}>
+                {item.label}
+              </div>
+              <KineticText
+                text={item.text}
+                preset={item.preset}
+                splitBy={item.splitBy}
+                order={item.preset === 'wave-rise' ? 'center-out' : 'forward'}
+                delayFrames={item.delay}
+                totalRevealFrames={34}
+                style={{fontSize: 30, fontWeight: 600, color: theme.colors.textPrimary, lineHeight: 1.35}}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </StageLayout>
+  );
+};
+
+const AnimatedNumberDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={84}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 36, width: '100%', maxWidth: 1440}}>
+        <div style={{fontSize: 40, fontWeight: 700, color: theme.colors.textPrimary}}>
+          AnimatedNumber — Tabular Precision, Scientific LaTeX &amp; Mechanical Odometer
+        </div>
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 28}}>
+          <div style={{padding: 36, borderRadius: theme.layout.radiusLg, backgroundColor: theme.colors.surface, border: `2px solid ${theme.colors.accent}`, display: 'flex', flexDirection: 'column', gap: 14}}>
+            <div style={{fontSize: 21, fontFamily: theme.typography.monoFamily, color: theme.colors.accent}}>
+              mode=&quot;odometer&quot;
+            </div>
+            <AnimatedNumber
+              from={0}
+              to={2847}
+              mode="odometer"
+              delayFrames={6}
+              durationFrames={48}
+              style={{fontSize: 74, fontWeight: 700, color: theme.colors.textPrimary}}
+            />
+            <div style={{fontSize: 20, color: theme.colors.textMuted}}>Rolling digit drums with tabular-nums</div>
+          </div>
+
+          <div style={{padding: 36, borderRadius: theme.layout.radiusLg, backgroundColor: theme.colors.surface, border: `2px solid ${theme.colors.success}`, display: 'flex', flexDirection: 'column', gap: 14}}>
+            <div style={{fontSize: 21, fontFamily: theme.typography.monoFamily, color: theme.colors.success}}>
+              mode=&quot;interpolate&quot; · locale=&quot;vi-VN&quot;
+            </div>
+            <AnimatedNumber
+              from={0}
+              to={98.45}
+              decimals={2}
+              suffix="%"
+              locale="vi-VN"
+              delayFrames={12}
+              durationFrames={44}
+              style={{fontSize: 70, fontWeight: 700, color: theme.colors.success}}
+            />
+            <div style={{fontSize: 20, color: theme.colors.textMuted}}>Zero horizontal jitter across digits</div>
+          </div>
+
+          <div style={{padding: 36, borderRadius: theme.layout.radiusLg, backgroundColor: theme.colors.surface, border: `2px solid ${theme.colors.warning}`, display: 'flex', flexDirection: 'column', gap: 14}}>
+            <div style={{fontSize: 21, fontFamily: theme.typography.monoFamily, color: theme.colors.warning}}>
+              formatLatex (Riemann → 8/3)
+            </div>
+            <AnimatedNumber
+              from={1.85}
+              to={2.667}
+              delayFrames={16}
+              durationFrames={50}
+              latexFontSize={48}
+              formatLatex={(v) => `S \\approx ${v.toFixed(3)}`}
+              style={{color: theme.colors.textPrimary}}
+            />
+            <div style={{fontSize: 20, color: theme.colors.textMuted}}>Seamless KaTeX math rendering</div>
+          </div>
+        </div>
+      </div>
+    </StageLayout>
+  );
+};
+
+const MorphContainerDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={64}>
+      <div style={{position: 'relative', width: 1440, height: 780, borderRadius: theme.layout.radiusLg, backgroundColor: theme.colors.background, border: `1px solid ${theme.colors.border}`, overflow: 'hidden'}}>
+        <MorphContainer
+          transitionFrames={28}
+          springPreset="gentle"
+          states={[
+            {
+              atFrame: 0,
+              x: 72,
+              y: 64,
+              width: 340,
+              height: 110,
+              borderRadius: 18,
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.accent,
+              borderWidth: 2,
+            },
+            {
+              atFrame: 42,
+              x: 260,
+              y: 190,
+              width: 920,
+              height: 400,
+              borderRadius: 28,
+              backgroundColor: theme.colors.surfaceElevated,
+              borderColor: theme.colors.success,
+              borderWidth: 3,
+            },
+            {
+              atFrame: 96,
+              x: 880,
+              y: 540,
+              width: 480,
+              height: 150,
+              borderRadius: 999,
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.warning,
+              borderWidth: 3,
+            },
+          ]}
+        >
+          {(curr) => (
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                padding: 28,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: 12,
+                textAlign: 'center',
+              }}
+            >
+              <div style={{fontSize: 20, fontFamily: theme.typography.monoFamily, color: curr.borderColor}}>
+                State #{curr.stateIndex + 1} · {Math.round(curr.width)}×{Math.round(curr.height)}px · r={Math.round(curr.borderRadius)}
+              </div>
+              {curr.stateIndex === 1 ? (
+                <Latex latex="\Delta E = h\nu = \frac{hc}{\lambda}" displayMode fontSize={48} />
+              ) : (
+                <div style={{fontSize: 28, fontWeight: 700, color: theme.colors.textPrimary}}>
+                  {curr.stateIndex === 0 ? 'Magic Move Card' : 'Docked Summary Pill'}
+                </div>
+              )}
+            </div>
+          )}
+        </MorphContainer>
+      </div>
+    </StageLayout>
+  );
+};
+
+const MotionChoreographyDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const stage = useStageContext();
+  const isCompact = stage.isPortrait || stage.aspectRatio < 1.15;
+
+  return (
+    <StageLayout padding={0}>
+      <SafeAreaBox style={{display: 'flex', flexDirection: 'column', justifyContent: 'center', width: '100%', height: '100%'}}>
+        <MotionChoreography defaultOverlapRatio={0.3} gap={isCompact ? 24 : 32}>
+          <MotionBeat durationFrames={26}>
+            <KineticText
+              text="Định lý Cơ bản của Giải tích"
+              preset="mask-up"
+              splitBy="word"
+              totalRevealFrames={22}
+              style={{fontSize: isCompact ? 50 : 62, fontWeight: 700, color: theme.colors.textPrimary}}
+            />
+          </MotionBeat>
+
+          <MotionBeat durationFrames={28} overlapRatio={0.25}>
+            <BlurFocusReveal fromBlurPx={14} fromScale={0.95} durationFrames={24}>
+              <div
+                style={{
+                  padding: isCompact ? '24px 28px' : '28px 44px',
+                  borderRadius: theme.layout.radiusLg,
+                  backgroundColor: theme.colors.surface,
+                  border: `2px solid ${theme.colors.accent}`,
+                  display: 'flex',
+                  flexDirection: isCompact ? 'column' : 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 24,
+                }}
+              >
+                <Latex latex="\int_0^2 x^2\,dx = \frac{8}{3}" displayMode fontSize={isCompact ? 42 : 50} />
+                <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
+                  <span style={{fontSize: 24, color: theme.colors.textMuted}}>Giá trị số:</span>
+                  <AnimatedNumber
+                    from={0}
+                    to={2.667}
+                    decimals={3}
+                    durationFrames={28}
+                    style={{fontSize: 46, fontWeight: 700, color: theme.colors.success}}
+                  />
+                </div>
+              </div>
+            </BlurFocusReveal>
+          </MotionBeat>
+
+          <MotionBeat durationFrames={32}>
+            <StaggerGroup
+              layout="grid"
+              columns={isCompact ? 1 : 3}
+              effect="masked-rise"
+              order="center-out"
+              totalStaggerFrames={28}
+              lagRatio={0.25}
+              gap={18}
+            >
+              {[
+                {step: '1. Nguyên hàm', desc: 'F(x) = x³/3'},
+                {step: '2. Thế cận', desc: 'F(2) - F(0)'},
+                {step: '3. Kết luận', desc: 'Diện tích = 8/3'},
+              ].map((card) => (
+                <div
+                  key={card.step}
+                  style={{
+                    padding: '20px 24px',
+                    borderRadius: theme.layout.radiusMd,
+                    backgroundColor: theme.colors.surfaceElevated,
+                    border: `1px solid ${theme.colors.border}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{fontSize: 24, fontWeight: 700, color: theme.colors.accent}}>{card.step}</div>
+                  <div style={{fontSize: 21, color: theme.colors.textSecondary}}>{card.desc}</div>
+                </div>
+              ))}
+            </StaggerGroup>
+          </MotionBeat>
+        </MotionChoreography>
+      </SafeAreaBox>
     </StageLayout>
   );
 };
@@ -1149,7 +1901,7 @@ const SpotlightMaskDemo: React.FC = () => {
         }}
       >
         {[
-          {title: 'Bước 1: Đọc dữ liệu', latex: 'X \\sim \\mathcal{N}(\\mu, \\sigma^2)'},
+          {title: 'Bước 1: Giả thiết', latex: 'X \\sim \\mathcal{N}(\\mu, \\sigma^2)'},
           {title: 'Bước 2: Chuẩn hóa', latex: 'Z = \\frac{X - \\mu}{\\sigma}'},
           {title: 'Bước 3: Kết luận', latex: 'P(|Z| \\le 1.96) = 95\\%'},
         ].map((card) => (
@@ -1181,9 +1933,46 @@ const SpotlightMaskDemo: React.FC = () => {
         transitionFrames={22}
         featherPx={14}
         targets={[
-          {atFrame: 0, x: 432, y: 540, width: 495, height: 390, borderRadius: 24},
-          {atFrame: 48, x: 960, y: 540, width: 495, height: 390, borderRadius: 24},
-          {atFrame: 96, x: 1488, y: 540, width: 495, height: 390, borderRadius: 24},
+          {
+            atFrame: 0,
+            group: 'step1',
+            x: 432,
+            y: 540,
+            width: 495,
+            height: 390,
+            borderRadius: 24,
+            label: {text: 'Phân phối gốc', placement: 'top'},
+          },
+          {
+            atFrame: 48,
+            group: 'compare',
+            x: 432,
+            y: 540,
+            width: 495,
+            height: 390,
+            borderRadius: 24,
+            label: {latex: 'X', placement: 'bottom'},
+          },
+          {
+            atFrame: 48,
+            group: 'compare',
+            x: 1488,
+            y: 540,
+            width: 495,
+            height: 390,
+            borderRadius: 24,
+            label: {text: 'Đối chiếu 95%', placement: 'bottom'},
+          },
+          {
+            atFrame: 96,
+            group: 'step3',
+            x: 960,
+            y: 540,
+            width: 495,
+            height: 390,
+            borderRadius: 24,
+            label: {latex: 'Z', placement: 'top'},
+          },
         ]}
       />
     </StageLayout>
@@ -1196,11 +1985,11 @@ const HighlighterSweepDemo: React.FC = () => {
     <StageLayout padding={90}>
       <div
         style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 38,
-          alignItems: 'flex-start',
-          fontSize: 40,
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '32px 64px',
+          width: 1540,
+          fontSize: 36,
           fontWeight: 600,
           color: theme.colors.textPrimary,
         }}
@@ -1208,31 +1997,48 @@ const HighlighterSweepDemo: React.FC = () => {
         <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
           <span>Marker:</span>
           <HighlighterSweep variant="marker" delayFrames={4} durationFrames={20}>
-            <span>Xác suất hậu nghiệm Bayes</span>
+            <span>Xác suất Bayes</span>
+          </HighlighterSweep>
+        </div>
+
+        <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
+          <span>Box:</span>
+          <HighlighterSweep variant="box" delayFrames={12} durationFrames={22} padding={10} color={theme.colors.accent}>
+            <Latex latex="F'(x) = f(x)" fontSize={36} />
           </HighlighterSweep>
         </div>
 
         <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
           <span>Underline:</span>
           <HighlighterSweep variant="underline" delayFrames={20} durationFrames={22} color={theme.colors.accent}>
-            <Latex latex="\int_a^b f(x)\,dx = F(b) - F(a)" fontSize={38} />
+            <Latex latex="\int_a^b f(x)\,dx" fontSize={36} />
           </HighlighterSweep>
         </div>
 
         <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
           <span>Double Underline:</span>
-          <HighlighterSweep variant="double-underline" delayFrames={36} durationFrames={24} color={theme.colors.success}>
-            <Latex latex="E = mc^2" fontSize={42} color={theme.colors.success} />
+          <HighlighterSweep variant="double-underline" delayFrames={30} durationFrames={22} color={theme.colors.success}>
+            <Latex latex="E = mc^2" fontSize={38} color={theme.colors.success} />
           </HighlighterSweep>
         </div>
 
-        <div style={{display: 'flex', alignItems: 'center', gap: 28}}>
-          <span>Circle &amp; Bracket:</span>
-          <HighlighterSweep variant="circle" delayFrames={52} durationFrames={24} padding={12} color={theme.colors.warning}>
-            <Latex latex="\Delta > 0" fontSize={40} />
+        <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
+          <span>Cross (Triệt tiêu):</span>
+          <HighlighterSweep variant="cross" delayFrames={42} durationFrames={22} padding={8}>
+            <Latex latex="2x" fontSize={38} />
           </HighlighterSweep>
-          <HighlighterSweep variant="bracket" delayFrames={66} durationFrames={20} padding={10} color={theme.colors.accent}>
-            <span>Điều kiện cần &amp; đủ</span>
+          <HighlighterSweep variant="strikethrough" delayFrames={52} durationFrames={18} padding={6}>
+            <Latex latex="+ 0" fontSize={38} />
+          </HighlighterSweep>
+        </div>
+
+        <div style={{display: 'flex', alignItems: 'center', gap: 20}}>
+          <span>Circle &amp; Wave:</span>
+          <HighlighterSweep variant="circle" delayFrames={60} durationFrames={22} padding={10} color={theme.colors.warning}>
+            <Latex latex="\Delta > 0" fontSize={36} />
+          </HighlighterSweep>
+          <HighlighterSweep variant="underline-wave" delayFrames={70} durationFrames={20} padding={8} color={theme.colors.danger}>
+            <span>Lưu ý dấu</span>
           </HighlighterSweep>
         </div>
       </div>
@@ -1244,20 +2050,49 @@ const PulseWaveDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
     <StageLayout padding={80}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 96}}>
-        <PulseWave maxRadius={96} minRadius={18} rings={3} color={theme.colors.accent}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 76}}>
+        <PulseWave maxRadius={92} minRadius={18} rings={3} color={theme.colors.accent}>
           <div
             style={{
-              padding: '22px 36px',
+              padding: '20px 34px',
               borderRadius: 999,
               backgroundColor: theme.colors.surface,
               border: `2px solid ${theme.colors.accent}`,
-              fontSize: 30,
+              fontSize: 28,
               fontWeight: 700,
               color: theme.colors.textPrimary,
             }}
           >
-            Loop Beacon
+            Circle Beacon
+          </div>
+        </PulseWave>
+
+        <PulseWave
+          shape="rect"
+          boxWidth={230}
+          boxHeight={86}
+          maxRadius={58}
+          minRadius={16}
+          borderRadius={16}
+          rings={3}
+          color={theme.colors.success}
+        >
+          <div
+            style={{
+              width: 230,
+              height: 86,
+              borderRadius: 16,
+              backgroundColor: theme.colors.surface,
+              border: `2px solid ${theme.colors.success}`,
+              fontSize: 26,
+              fontWeight: 700,
+              color: theme.colors.textPrimary,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            Rect Border Ripple
           </div>
         </PulseWave>
 
@@ -1282,8 +2117,9 @@ const PulseWaveDemo: React.FC = () => {
           <SvgPulseWave
             cx={210}
             cy={135}
+            shape="crosshair"
             rings={3}
-            minRadius={8}
+            minRadius={10}
             maxRadius={58}
             color={theme.colors.warning}
             mode="loop"
@@ -1291,16 +2127,148 @@ const PulseWaveDemo: React.FC = () => {
           />
           <text
             x={210}
-            y={56}
+            y={46}
             textAnchor="middle"
             fill={theme.colors.textPrimary}
             fontSize={20}
             fontWeight={600}
             fontFamily={theme.typography.fontFamily}
           >
-            SvgPulseWave (Peak)
+            SvgPulseWave (Crosshair)
           </text>
         </svg>
+      </div>
+    </StageLayout>
+  );
+};
+
+const LeaderCalloutDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={64}>
+      <div
+        style={{
+          position: 'relative',
+          width: 1520,
+          height: 680,
+          borderRadius: 24,
+          backgroundColor: theme.colors.surface,
+          border: `1px solid ${theme.colors.border}`,
+          overflow: 'hidden',
+        }}
+      >
+        <svg
+          width={1520}
+          height={680}
+          viewBox="0 0 1520 680"
+          style={{display: 'block'}}
+        >
+          <line x1={120} y1={560} x2={1380} y2={560} stroke={theme.colors.axis} strokeWidth={2} />
+          <line x1={220} y1={70} x2={220} y2={600} stroke={theme.colors.axis} strokeWidth={2} />
+          <path
+            d="M 220 520 C 440 500 540 160 720 160 C 900 160 1000 440 1280 280"
+            fill="none"
+            stroke={theme.colors.accent}
+            strokeWidth={5}
+          />
+          <SvgLeaderCallout
+            anchorX={720}
+            anchorY={160}
+            placement="top-left"
+            distancePx={125}
+            routing="elbow-45"
+            marker="ring"
+            latex="f'(x_0) = 0"
+            badgeWidth={195}
+            badgeHeight={54}
+            color={theme.colors.warning}
+            delayFrames={6}
+            durationFrames={26}
+          />
+        </svg>
+
+        <LeaderCalloutGroup
+          width={1520}
+          height={680}
+          minGapPx={96}
+          delayFrames={24}
+          staggerFrames={14}
+          items={[
+            {
+              id: 'c1',
+              anchorX: 890,
+              anchorY: 295,
+              labelX: 1120,
+              labelY: 270,
+              routing: 'elbow-45',
+              marker: 'dot',
+              title: 'Điểm uốn đồ thị',
+              latex: "f''(x_1) = 0",
+              color: theme.colors.success,
+              badgeVariant: 'glass',
+            },
+            {
+              id: 'c2',
+              anchorX: 1015,
+              anchorY: 345,
+              labelX: 1120,
+              labelY: 290,
+              routing: 'orthogonal',
+              marker: 'arrow',
+              title: 'Chống đè nhãn tự động',
+              subtitle: 'LeaderCalloutGroup tách dọc',
+              color: theme.colors.accent,
+              badgeVariant: 'solid',
+            },
+          ]}
+        />
+      </div>
+    </StageLayout>
+  );
+};
+
+const EquationSweepDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={90}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 54,
+          alignItems: 'center',
+        }}
+      >
+        <div style={{textAlign: 'center'}}>
+          <div style={{fontSize: 22, color: theme.colors.textMuted, marginBottom: 14}}>
+            mode=&quot;reveal&quot; (Tia sáng bộc lộ công thức KaTeX)
+          </div>
+          <EquationSweep
+            latex="\int_0^2 x^2 \, dx = \left[\frac{x^3}{3}\right]_0^2 = \frac{8}{3}"
+            displayMode
+            fontSize={56}
+            mode="reveal"
+            delayFrames={4}
+            durationFrames={42}
+            beamColor={theme.colors.accent}
+          />
+        </div>
+
+        <div style={{textAlign: 'center'}}>
+          <div style={{fontSize: 22, color: theme.colors.textMuted, marginBottom: 14}}>
+            mode=&quot;sweep-highlight&quot; (Dẫn mắt đọc theo từng hạng tử)
+          </div>
+          <EquationSweep
+            latex="e^{i\pi} + 1 = 0 \quad \Longleftrightarrow \quad \nabla \times \mathbf{E} = -\frac{\partial \mathbf{B}}{\partial t}"
+            displayMode
+            fontSize={48}
+            mode="sweep-highlight"
+            dimBaseOpacity={0.28}
+            delayFrames={36}
+            durationFrames={50}
+            beamColor={theme.colors.warning}
+          />
+        </div>
       </div>
     </StageLayout>
   );
@@ -1310,30 +2278,41 @@ const AuroraMeshBackdropDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
     <StageLayout padding={80}>
-      <AuroraMeshBackdrop periodFrames={180} intensity={1} />
-      <div
+      <AuroraMeshBackdrop
+        variant="ribbons"
+        angleDeg={-22}
+        quietCenter={0.6}
+        periodFrames={180}
+        intensity={1}
+      />
+      <GlassSurface
+        elevation="lg"
+        rimLight
+        sheen
+        borderRadius={24}
+        padding={40}
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '44px 64px',
-          borderRadius: 24,
-          backgroundColor: theme.effects.glassBg,
-          border: `1px solid ${theme.effects.glassBorder}`,
+          padding: '40px 60px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 18,
+          gap: 16,
         }}
       >
-        <div style={{fontSize: 40, fontWeight: 700, color: theme.colors.textPrimary}}>
-          AuroraMeshBackdrop
+        <div style={{fontSize: 38, fontWeight: 700, color: theme.colors.textPrimary}}>
+          AuroraMeshBackdrop v2
+        </div>
+        <div style={{fontSize: 20, color: theme.colors.textMuted}}>
+          variant=&quot;ribbons&quot; · GPU translate3d · quietCenter=0.6 · 5-stop luminance ramp
         </div>
         <Latex
           latex="\mathcal{F}\{f(t)\}(\omega) = \int_{-\infty}^{\infty} f(t)\,e^{-i\omega t}\,dt"
-          fontSize={38}
+          fontSize={36}
           color={theme.colors.accent}
         />
-      </div>
+      </GlassSurface>
     </StageLayout>
   );
 };
@@ -1344,26 +2323,34 @@ const DotGridBackdropDemo: React.FC = () => {
     <StageLayout padding={80}>
       <DotGridBackdrop
         variant="ripple"
-        shape="dot"
-        spacing={58}
-        dotRadius={2.4}
+        shape="hex"
+        spacing={48}
+        dotRadius={3.2}
+        edgeFadePct={18}
+        quietCenter={0.55}
         periodFrames={90}
-        bandWidth={190}
+        bandWidth={210}
       />
       <div
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: '26px 44px',
+          padding: '24px 42px',
           borderRadius: 18,
           backgroundColor: theme.colors.surfaceOverlay,
           border: `1px solid ${theme.colors.border}`,
-          fontSize: 34,
-          fontWeight: 700,
-          color: theme.colors.textPrimary,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 6,
         }}
       >
-        DotGridBackdrop (variant=&quot;ripple&quot;)
+        <div style={{fontSize: 34, fontWeight: 700, color: theme.colors.textPrimary}}>
+          DotGridBackdrop v2 (variant=&quot;ripple&quot; · shape=&quot;hex&quot;)
+        </div>
+        <div style={{fontSize: 20, color: theme.colors.textMuted}}>
+          GPU &lt;mask&gt; wave engine · ≤ 12 SVG nodes · edgeFadePct + quietCenter
+        </div>
       </div>
     </StageLayout>
   );
@@ -1373,13 +2360,21 @@ const ParticleFieldDemo: React.FC = () => {
   const theme = useVideoTheme();
   return (
     <StageLayout padding={80}>
-      <ParticleField preset="electrons" count={40} origin={{x: 50, y: 50}} />
+      <ParticleField
+        preset="flow"
+        shape="streak"
+        count={48}
+        depthStrata={3}
+        edgeFadePx={72}
+        avoidCenterPct={0.6}
+        seamlessLoop
+      />
       <div
         style={{
           position: 'relative',
           zIndex: 1,
           padding: '28px 48px',
-          borderRadius: 999,
+          borderRadius: 20,
           backgroundColor: theme.colors.surfaceOverlay,
           border: `2px solid ${theme.colors.accent}`,
           display: 'flex',
@@ -1389,10 +2384,10 @@ const ParticleFieldDemo: React.FC = () => {
         }}
       >
         <div style={{fontSize: 32, fontWeight: 700, color: theme.colors.textPrimary}}>
-          ParticleField (preset=&quot;electrons&quot;)
+          ParticleField v2 (preset=&quot;flow&quot; · shape=&quot;streak&quot;)
         </div>
-        <div style={{fontSize: 22, color: theme.colors.textMuted}}>
-          Seek-safe closed-form deterministic orbits · supports dust, sparks, confetti, electrons
+        <div style={{fontSize: 21, color: theme.colors.textMuted}}>
+          3 depth strata · seamlessLoop · edgeFadePx=72 · avoidCenterPct=0.6
         </div>
       </div>
     </StageLayout>
@@ -1401,10 +2396,22 @@ const ParticleFieldDemo: React.FC = () => {
 
 const FilmGrainOverlayDemo: React.FC = () => {
   const theme = useVideoTheme();
+  const grainVariant = theme.mode === 'light' ? 'paper-fibers' : 'silver-halide';
   return (
     <StageLayout padding={80}>
-      <AuroraMeshBackdrop intensity={0.9} periodFrames={160} />
-      <FilmGrainOverlay opacity={0.08} quality="high" />
+      <AuroraMeshBackdrop
+        variant="spotlight-wash"
+        quietCenter={0.45}
+        intensity={0.95}
+        periodFrames={160}
+      />
+      <FilmGrainOverlay
+        variant={grainVariant}
+        opacity={0.1}
+        quality="balanced"
+        tiled
+        tileSizePx={256}
+      />
       <div
         style={{
           position: 'relative',
@@ -1412,15 +2419,375 @@ const FilmGrainOverlayDemo: React.FC = () => {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 16,
+          gap: 14,
         }}
       >
-        <div style={{fontSize: 54, fontWeight: 700, color: theme.colors.textPrimary}}>
-          FilmGrainOverlay
+        <div style={{fontSize: 52, fontWeight: 700, color: theme.colors.textPrimary}}>
+          FilmGrainOverlay v2
         </div>
-        <div style={{fontSize: 26, color: theme.colors.textSecondary}}>
-          Subtle SVG feTurbulence micro-texture (codec-safe static seed by default)
+        <div style={{fontSize: 24, color: theme.colors.textSecondary}}>
+          {grainVariant} · 256×256 tiled &lt;pattern&gt; cache · adaptive blendMode
         </div>
+      </div>
+    </StageLayout>
+  );
+};
+
+const BlueprintGridBackdropDemo: React.FC = () => {
+  const frame = useSafeFrame();
+  const baseTheme = useVideoTheme();
+  const variant: 'polar' | 'horizon-3d' | 'graph-paper' =
+    frame < 60 ? 'polar' : frame < 120 ? 'horizon-3d' : 'graph-paper';
+  const activeTheme =
+    variant === 'graph-paper' ? ACADEMIC_PAPER_THEME : baseTheme;
+
+  return (
+    <VideoThemeProvider theme={activeTheme}>
+      <StageLayout padding={80}>
+        <BlueprintGridBackdrop
+          variant={variant}
+          majorStepPx={120}
+          subdivisions={5}
+          radialDivisions={12}
+          showCrosshairs
+          periodFrames={120}
+          radialFade={0.62}
+        />
+        <GlassSurface
+          elevation="lg"
+          rimLight
+          borderRadius={22}
+          padding={36}
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            padding: '36px 56px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 38,
+              fontWeight: 700,
+              color: activeTheme.colors.textPrimary,
+            }}
+          >
+            BlueprintGridBackdrop · variant=&quot;{variant}&quot;
+          </div>
+          <Latex
+            latex={
+              variant === 'polar'
+                ? 'z = r e^{i\\theta} = r(\\cos\\theta + i\\sin\\theta)'
+                : variant === 'horizon-3d'
+                  ? 'y_{\\text{screen}}(z) = y_h + \\frac{f H_0}{z}'
+                  : '\\Delta x = 24\\text{px}, \\quad 5\\times 5\\text{ millimeter drafting grid}'
+            }
+            fontSize={34}
+            color={activeTheme.colors.accent}
+          />
+          <div style={{fontSize: 19, color: activeTheme.colors.textMuted}}>
+            Cycles polar (0–59) · horizon-3d (60–119) · graph-paper on ACADEMIC_PAPER_THEME (120–179)
+          </div>
+        </GlassSurface>
+      </StageLayout>
+    </VideoThemeProvider>
+  );
+};
+
+const ContourWaveBackdropDemo: React.FC = () => {
+  const frame = useSafeFrame();
+  const theme = useVideoTheme();
+  const variant = frame < 90 ? 'topographic' : 'silks';
+
+  return (
+    <StageLayout padding={80}>
+      <ContourWaveBackdrop
+        variant={variant}
+        levels={7}
+        frequency={1}
+        amplitude={variant === 'silks' ? 54 : 1.05}
+        filledBands
+        quietCenter={0.55}
+        periodFrames={180}
+      />
+      <GlassSurface
+        elevation="lg"
+        rimLight
+        sheen
+        borderRadius={22}
+        padding={36}
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          padding: '36px 56px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 14,
+        }}
+      >
+        <div style={{fontSize: 38, fontWeight: 700, color: theme.colors.textPrimary}}>
+          ContourWaveBackdrop · variant=&quot;{variant}&quot;
+        </div>
+        <Latex
+          latex={
+            variant === 'topographic'
+              ? '\\Phi(x,y,\\theta) = c_k \\;\\text{(Marching Squares + Segment Stitching)}'
+              : 'y_k(x,t) = y_{0,k} + A\\big(\\sin(\\omega x + \\theta) + 0.48\\cos(2\\omega x - \\theta)\\big)'
+          }
+          fontSize={30}
+          color={theme.colors.accent}
+        />
+        <div style={{fontSize: 19, color: theme.colors.textMuted}}>
+          Cycles topographic isolines (0–89) · layered harmonic silks (90–179) · quietCenter=0.55
+        </div>
+      </GlassSurface>
+    </StageLayout>
+  );
+};
+
+const ConstellationBackdropDemo: React.FC = () => {
+  const frame = useSafeFrame();
+  const theme = useVideoTheme();
+  const variant = frame < 105 ? 'network' : 'flow-streams';
+
+  return (
+    <StageLayout padding={80}>
+      <AuroraMeshBackdrop variant="spotlight-wash" intensity={0.55} quietCenter={0.5} />
+      <ConstellationBackdrop
+        variant={variant}
+        count={variant === 'network' ? 28 : 22}
+        connectRadiusPx={220}
+        quietCenter={0.5}
+        showPulse
+        periodFrames={210}
+      />
+      <GlassSurface
+        elevation="lg"
+        rimLight
+        sheen
+        borderRadius={22}
+        padding={36}
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          padding: '36px 56px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 14,
+        }}
+      >
+        <div style={{fontSize: 38, fontWeight: 700, color: theme.colors.textPrimary}}>
+          ConstellationBackdrop · variant=&quot;{variant}&quot;
+        </div>
+        <Latex
+          latex={
+            variant === 'network'
+              ? '\\alpha_{ij} = \\max\\!\\left(0,\\, 1 - \\frac{\\|\\mathbf{p}_j - \\mathbf{p}_i\\|}{R}\\right)^2'
+              : '\\nabla \\cdot \\mathbf{v} = 0,\\quad \\mathbf{v} = \\left(\\frac{\\partial \\Psi}{\\partial y}, -\\frac{\\partial \\Psi}{\\partial x}\\right)'
+          }
+          fontSize={32}
+          color={theme.colors.accent}
+        />
+        <div style={{fontSize: 19, color: theme.colors.textMuted}}>
+          Cycles network proximity graph (0–104) · RK2 curl flow-streams (105–209)
+        </div>
+      </GlassSurface>
+    </StageLayout>
+  );
+};
+
+const BACKDROP_STAGE_PRESET_CYCLE: BackdropStagePreset[] = [
+  'studio-aurora',
+  'engineering-blueprint',
+  'academic-notebook',
+  'quantum-mesh',
+  'topographic-zen',
+  'cyber-constellation',
+  'horizon-stage',
+];
+
+const BackdropStageDemo: React.FC = () => {
+  const frame = useSafeFrame();
+  const baseTheme = useVideoTheme();
+  const presetIndex =
+    Math.floor(Math.max(0, frame) / 30) % BACKDROP_STAGE_PRESET_CYCLE.length;
+  const preset = BACKDROP_STAGE_PRESET_CYCLE[presetIndex];
+  const activeTheme =
+    preset === 'academic-notebook' ? ACADEMIC_PAPER_THEME : baseTheme;
+
+  return (
+    <VideoThemeProvider theme={activeTheme}>
+      <StageLayout padding={80}>
+        <BackdropStage
+          preset={preset}
+          quietCenter="strong"
+          withVignette
+          withGrain
+        >
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <GlassSurface
+              elevation="lg"
+              rimLight
+              sheen={preset !== 'academic-notebook'}
+              borderRadius={24}
+              padding={40}
+              style={{
+                padding: '40px 60px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 16,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 38,
+                  fontWeight: 700,
+                  color: activeTheme.colors.textPrimary,
+                }}
+              >
+                BackdropStage · preset=&quot;{preset}&quot;
+              </div>
+              <Latex
+                latex="\text{CR}(\text{text}, \text{bg}) \ge 7.0:1 \quad (\text{quietCenter}=\text{strong})"
+                fontSize={32}
+                color={activeTheme.colors.accent}
+              />
+              <div style={{fontSize: 19, color: activeTheme.colors.textMuted}}>
+                7 curated WCAG-balanced STEM backdrop stacks · automatic vignette, grain &amp; theme calibration
+              </div>
+            </GlassSurface>
+          </div>
+        </BackdropStage>
+      </StageLayout>
+    </VideoThemeProvider>
+  );
+};
+
+const GlassSurfaceDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={72}>
+      <AuroraMeshBackdrop intensity={1} periodFrames={180} />
+      <DotGridBackdrop variant="pattern" intensity={0.45} />
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 32,
+          width: '100%',
+          maxWidth: 1620,
+        }}
+      >
+        <div style={{fontSize: 40, fontWeight: 700, color: theme.colors.textPrimary}}>
+          GlassSurface — Liquid Glass Elevations &amp; 45° Rim Bevel
+        </div>
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 28}}>
+          {(['sm', 'md', 'lg', 'floating'] as const).map((level, idx) => (
+            <GlassSurface
+              key={level}
+              elevation={level}
+              rimLight
+              sheen={idx === 2 || idx === 3}
+              sheenMode="loop"
+              delayFrames={idx * 10}
+              borderRadius={22}
+              padding={30}
+            >
+              <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+                <div
+                  style={{
+                    fontSize: 20,
+                    fontWeight: 700,
+                    color: theme.colors.accent,
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  elevation=&quot;{level}&quot;
+                </div>
+                <Latex
+                  latex={
+                    idx === 0
+                      ? 'E = mc^2'
+                      : idx === 1
+                        ? '\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}'
+                        : idx === 2
+                          ? 'i\\hbar \\frac{\\partial \\psi}{\\partial t} = \\hat{H}\\psi'
+                          : 'e^{i\\pi} + 1 = 0'
+                  }
+                  fontSize={28}
+                />
+                <div style={{fontSize: 19, color: theme.colors.textSecondary, lineHeight: 1.45}}>
+                  Theme-aware elevation shadow + contrast-safe fast fallback.
+                </div>
+              </div>
+            </GlassSurface>
+          ))}
+        </div>
+      </div>
+    </StageLayout>
+  );
+};
+
+const ShimmerSheenDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={80}>
+      <AuroraMeshBackdrop intensity={0.85} periodFrames={180} />
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: 44,
+          width: '100%',
+          maxWidth: 1500,
+        }}
+      >
+        <ShimmerSheen mode="loop" periodSec={2.4} pauseRatio={0.35} borderRadius={24}>
+          <GlassSurface elevation="lg" padding={42} borderRadius={24}>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+              <div style={{fontSize: 24, fontWeight: 700, color: theme.colors.accent}}>
+                mode=&quot;loop&quot; · pauseRatio=0.35
+              </div>
+              <div style={{fontSize: 34, fontWeight: 700, color: theme.colors.textPrimary}}>
+                Keynote Specular Pass
+              </div>
+              <Latex latex="\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}" fontSize={36} />
+            </div>
+          </GlassSurface>
+        </ShimmerSheen>
+
+        <ShimmerSheen mode="impulse" delayFrames={18} durationFrames={32} borderRadius={24}>
+          <GlassSurface elevation="lg" padding={42} borderRadius={24}>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+              <div style={{fontSize: 24, fontWeight: 700, color: theme.colors.success}}>
+                mode=&quot;impulse&quot; · delayFrames=18
+              </div>
+              <div style={{fontSize: 34, fontWeight: 700, color: theme.colors.textPrimary}}>
+                Single Keyframe Glint
+              </div>
+              <Latex latex="\\Delta G^\\circ = \\Delta H^\\circ - T\\Delta S^\\circ" fontSize={36} />
+            </div>
+          </GlassSurface>
+        </ShimmerSheen>
       </div>
     </StageLayout>
   );
@@ -1432,24 +2799,275 @@ const TiltCard3DDemo: React.FC = () => {
     <StageLayout padding={80}>
       <AuroraMeshBackdrop intensity={0.95} periodFrames={180} />
       <div style={{position: 'relative', zIndex: 1, display: 'flex', gap: 48, alignItems: 'center'}}>
-        <TiltCard3D mode="entrance" delayFrames={4} padding={40} borderRadius={22}>
-          <div style={{width: 420, display: 'flex', flexDirection: 'column', gap: 14}}>
+        <TiltCard3D
+          mode="entrance"
+          delayFrames={4}
+          padding={40}
+          borderRadius={22}
+          elevation="lg"
+          rimLight
+          shimmer
+          shimmerMode="impulse"
+        >
+          <div style={{width: 440, display: 'flex', flexDirection: 'column', gap: 14}}>
             <div style={{fontSize: 32, fontWeight: 700, color: theme.colors.textPrimary}}>
-              Entrance Tilt
+              Entrance Tilt + Rim Light
             </div>
             <div style={{fontSize: 22, color: theme.colors.textSecondary}}>
-              Spring-settled 3D perspective card with glass surface and specular sheen.
+              Powered by GlassSurface, Fresnel specular tracking, and theme elevationShadows.
             </div>
           </div>
         </TiltCard3D>
-        <TiltCard3D mode="float" maxRotateX={7} maxRotateY={9} periodFrames={110} padding={40} borderRadius={22}>
-          <div style={{width: 420, display: 'flex', flexDirection: 'column', gap: 14}}>
+        <TiltCard3D
+          mode="float"
+          maxRotateX={7}
+          maxRotateY={9}
+          periodFrames={110}
+          padding={40}
+          borderRadius={22}
+          elevation="floating"
+          rimLight
+        >
+          <div style={{width: 440, display: 'flex', flexDirection: 'column', gap: 14}}>
             <div style={{fontSize: 32, fontWeight: 700, color: theme.colors.accent}}>
-              Ambient Float Tilt
+              Ambient Float + Fresnel
             </div>
-            <Latex latex="|\psi\rangle = \alpha|0\rangle + \beta|1\rangle" fontSize={32} />
+            <Latex latex="|\\psi\\rangle = \\alpha|0\\rangle + \\beta|1\\rangle" fontSize={32} />
           </div>
         </TiltCard3D>
+      </div>
+    </StageLayout>
+  );
+};
+
+const DepthParallaxStackDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={0}>
+      <DepthParallaxStack
+        perspectivePx={1200}
+        driftPx={{x: 56, y: 28}}
+        driftPeriodSec={4}
+        focusZ={0}
+        dofBlurMaxPx={3}
+        quality="high"
+      >
+        <ParallaxLayer z={-420} atmosphericFade={0.28}>
+          <div style={{width: '100%', height: '100%', position: 'relative'}}>
+            <AuroraMeshBackdrop intensity={0.9} periodFrames={180} />
+            <DotGridBackdrop variant="pattern" spacing={48} intensity={0.7} />
+          </div>
+        </ParallaxLayer>
+
+        <ParallaxLayer z={0}>
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <GlassSurface elevation="lg" padding={48} borderRadius={26} sheen sheenMode="loop">
+              <div style={{display: 'flex', flexDirection: 'column', gap: 16, width: 760}}>
+                <div style={{fontSize: 22, fontWeight: 700, color: theme.colors.accent}}>
+                  Focal Plane · z = 0px
+                </div>
+                <div style={{fontSize: 42, fontWeight: 700, color: theme.colors.textPrimary}}>
+                  DepthParallaxStack &amp; ParallaxLayer
+                </div>
+                <Latex
+                  latex="\\Delta x(z) = \\Delta x_{\\text{cam}} \\cdot \\frac{f}{f - z}"
+                  fontSize={36}
+                />
+              </div>
+            </GlassSurface>
+          </div>
+        </ParallaxLayer>
+
+        <ParallaxLayer z={190}>
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              position: 'relative',
+              pointerEvents: 'none',
+            }}
+          >
+            <div style={{position: 'absolute', top: 148, right: 165}}>
+              <GlassSurface
+                elevation="floating"
+                padding={20}
+                borderRadius={16}
+                borderColor={theme.colors.accent}
+              >
+                <div style={{fontSize: 22, fontWeight: 700, color: theme.colors.textPrimary}}>
+                  Foreground Layer · z = +190px
+                </div>
+              </GlassSurface>
+            </div>
+            <div style={{position: 'absolute', bottom: 156, left: 160}}>
+              <GlassSurface elevation="md" padding={18} borderRadius={14}>
+                <div style={{fontSize: 20, fontWeight: 600, color: theme.colors.success}}>
+                  preserveSize=true · 0px static distortion
+                </div>
+              </GlassSurface>
+            </div>
+          </div>
+        </ParallaxLayer>
+      </DepthParallaxStack>
+    </StageLayout>
+  );
+};
+
+const AtmosphericVignetteDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={80}>
+      <AuroraMeshBackdrop intensity={1} periodFrames={180} />
+      <DotGridBackdrop variant="pattern" spacing={44} intensity={0.55} />
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          display: 'grid',
+          gridTemplateColumns: '1.1fr 0.9fr',
+          gap: 48,
+          width: '100%',
+          maxWidth: 1480,
+          alignItems: 'center',
+        }}
+      >
+        <GlassSurface elevation="lg" padding={42} borderRadius={24}>
+          <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+            <div style={{fontSize: 22, fontWeight: 700, color: theme.colors.accent}}>
+              focusCenter=[32, 50]
+            </div>
+            <div style={{fontSize: 40, fontWeight: 700, color: theme.colors.textPrimary}}>
+              AtmosphericVignette
+            </div>
+            <div style={{fontSize: 24, color: theme.colors.textSecondary, lineHeight: 1.5}}>
+              Tier-1 GPU radial framing spotlighting the primary left panel while softly tinting outer corners.
+            </div>
+          </div>
+        </GlassSurface>
+        <GlassSurface elevation="sm" padding={34} borderRadius={20}>
+          <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+            <div style={{fontSize: 24, fontWeight: 700, color: theme.colors.textPrimary}}>
+              Theme-Adapted Edge Falloff
+            </div>
+            <Latex latex="I(r) = I_0 \\cdot \\left(1 - \\text{smoothstep}(r_{\\text{in}}, r_{\\text{out}}, r)\\right)" fontSize={28} />
+          </div>
+        </GlassSurface>
+      </div>
+      <AtmosphericVignette
+        focusCenter={[32, 50]}
+        innerRadiusPct={38}
+        outerRadiusPct={95}
+        cornerGlowColor={theme.colors.accent}
+        cornerGlowPosition={[16, 20]}
+      />
+    </StageLayout>
+  );
+};
+
+const CameraRigDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={0}>
+      <CameraRig
+        unit="percent"
+        keyframes={[
+          {atSec: 0, x: 50, y: 50, zoom: 1},
+          {atSec: 1.5, x: 70, y: 36, zoom: 1.75},
+          {atSec: 3.5, x: 30, y: 66, zoom: 1.55},
+          {atSec: 5.0, x: 50, y: 50, zoom: 1},
+        ]}
+        shakes={[
+          {atSec: 1.5, durationSec: 0.35, amplitudePx: 9, direction: [1, 0]},
+        ]}
+      >
+        <DepthParallaxStack linkCamera perspectivePx={1200}>
+          <ParallaxLayer z={-380} atmosphericFade={0.22}>
+            <div style={{width: '100%', height: '100%', position: 'relative'}}>
+              <AuroraMeshBackdrop intensity={0.95} periodFrames={240} />
+              <DotGridBackdrop variant="pattern" spacing={48} intensity={0.6} />
+            </div>
+          </ParallaxLayer>
+          <ParallaxLayer z={0}>
+            <div style={{width: '100%', height: '100%', position: 'relative'}}>
+              <div style={{position: 'absolute', left: 160, top: 140}}>
+                <GlassSurface elevation="md" padding={28} borderRadius={18}>
+                  <div style={{fontSize: 30, fontWeight: 700, color: theme.colors.textPrimary}}>
+                    CameraRig · Pan, Zoom &amp; Impact Shake
+                  </div>
+                </GlassSurface>
+              </div>
+              <div style={{position: 'absolute', left: 1120, top: 240}}>
+                <GlassSurface
+                  elevation="lg"
+                  padding={32}
+                  borderRadius={20}
+                  borderColor={theme.colors.accent}
+                >
+                  <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+                    <div style={{fontSize: 22, fontWeight: 700, color: theme.colors.accent}}>
+                      Focus Target A · t = 1.5s (1.75×)
+                    </div>
+                    <Latex latex="F = m\\frac{dv}{dt}" fontSize={38} />
+                  </div>
+                </GlassSurface>
+              </div>
+              <div style={{position: 'absolute', left: 320, top: 610}}>
+                <GlassSurface
+                  elevation="lg"
+                  padding={32}
+                  borderRadius={20}
+                  borderColor={theme.colors.success}
+                >
+                  <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+                    <div style={{fontSize: 22, fontWeight: 700, color: theme.colors.success}}>
+                      Focus Target B · t = 3.5s (1.55×)
+                    </div>
+                    <Latex latex="\\Delta p = \\int_{t_1}^{t_2} F(t)\\,dt" fontSize={36} />
+                  </div>
+                </GlassSurface>
+              </div>
+            </div>
+          </ParallaxLayer>
+        </DepthParallaxStack>
+      </CameraRig>
+      <AtmosphericVignette focusCenter={[50, 50]} innerRadiusPct={48} outerRadiusPct={98} />
+    </StageLayout>
+  );
+};
+
+const PrismSplitRevealDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  return (
+    <StageLayout padding={80}>
+      <AuroraMeshBackdrop intensity={0.9} periodFrames={180} />
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 36,
+          alignItems: 'center',
+        }}
+      >
+        <PrismSplitReveal spreadPx={28} durationFrames={30} springPreset="snappy">
+          <div style={{fontSize: 64, fontWeight: 800, color: theme.colors.textPrimary}}>
+            PrismSplitReveal
+          </div>
+        </PrismSplitReveal>
+        <PrismSplitReveal delayFrames={14} spreadPx={24} durationFrames={28}>
+          <GlassSurface elevation="lg" padding={36} borderRadius={22}>
+            <Latex latex="n(\\lambda) = A + \\frac{B}{\\lambda^2}" fontSize={44} />
+          </GlassSurface>
+        </PrismSplitReveal>
       </div>
     </StageLayout>
   );
@@ -1500,9 +3118,17 @@ const MotionBlurTrailDemo: React.FC = () => {
           zIndex: 5,
         }}
       >
-        MotionBlurTrail (5 ghost frames via StaticFrameProvider)
+        MotionBlurTrail v2 (chromatic tintMode · activeStart/End gating)
       </div>
-      <MotionBlurTrail ghostCount={5} stepFrames={2} maxOpacity={0.42} style={{position: 'absolute', inset: 0}}>
+      <MotionBlurTrail
+        ghostCount={4}
+        stepFrames={2}
+        maxOpacity={0.44}
+        tintMode="chromatic"
+        activeStartFrame={0}
+        activeEndFrame={110}
+        style={{position: 'absolute', inset: 0}}
+      >
         <OrbitingOrb />
       </MotionBlurTrail>
     </StageLayout>
@@ -1510,12 +3136,23 @@ const MotionBlurTrailDemo: React.FC = () => {
 };
 
 const TitleCardDemo: React.FC = () => (
-  <StageLayout>
+  <StageLayout safeArea="broadcast-title">
     <TitleCard
-      title="Chapter 1: Calculus"
-      subtitle="Visualizing area under curves with Remotion"
+      variant="glass-card"
+      motionPreset="masked-rise"
+      backdropPreset="studio-aurora"
+      backdropQuietCenter="strong"
+      eyebrow="CHƯƠNG 01 · GIẢI TÍCH HIỆN ĐẠI"
+      title={
+        <span>
+          Tích phân xác định <Latex latex="\int_a^b f(x)\,dx" fontSize={72} />
+        </span>
+      }
+      subtitle="Trực quan hóa diện tích hình thang cong bằng tổng Riemann & GlassSurface"
+      meta="30 fps · Hỗ trợ đa tỷ lệ 16:9 / 9:16"
+      showAccentRule
       fadeInFrames={18}
-      fadeOutEndFrames={12}
+      outFrames={12}
       totalFrames={90}
     />
   </StageLayout>
@@ -1530,33 +3167,319 @@ const SplitFrameDemo: React.FC = () => {
       <SplitFrame
         ratio={[1.2, 1]}
         respectSafeArea={isPortrait}
+        divider="gradient"
+        paneSurface="glass"
+        verticalAlign="stretch"
+        animatePanes
+        staggerFrames={8}
+        header={
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+            <StepBadge step={1} label="Khung chia ngăn SplitFrame v2" />
+            <span style={{fontSize: 22, color: theme.colors.textMuted}}>
+              {isPortrait ? 'Xếp dọc 9:16 (intrinsic)' : 'Chia đôi ngang 16:9'}
+            </span>
+          </div>
+        }
         left={
           <div
             style={{
               width: '100%',
-              height: isPortrait ? 380 : 460,
-              borderRadius: theme.layout.radiusLg,
+              height: isPortrait ? 320 : 380,
+              borderRadius: theme.layout.radiusMd,
               border: `${theme.layout.strokeThin}px solid ${theme.colors.border}`,
-              backgroundColor: theme.colors.surface,
+              backgroundColor: theme.colors.surfaceElevated,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 36,
+              flexDirection: 'column',
+              gap: 12,
+              fontSize: 32,
               fontWeight: 700,
               color: theme.colors.accent,
             }}
           >
-            Visual Pane (ratio 1.2)
+            <span>Visual Pane (ratio 1.2)</span>
+            <Latex latex="y = x^2 \implies \int_0^2 x^2\,dx = \frac{8}{3}" fontSize={28} />
           </div>
         }
         right={
           <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-            <div style={{fontSize: 44, fontWeight: 700, color: theme.colors.textPrimary}}>
-              Adaptive SplitFrame
+            <div style={{fontSize: 40, fontWeight: 700, color: theme.colors.textPrimary}}>
+              Adaptive SplitFrame v2
             </div>
-            <div style={{fontSize: 28, color: theme.colors.textMuted, lineHeight: theme.typography.lineHeightRatio}}>
-              Automatically switches between horizontal row (16:9) and vertical stack (9:16) via useStageContext().
+            <div style={{fontSize: 26, color: theme.colors.textSecondary, lineHeight: theme.typography.lineHeightRatio}}>
+              Hỗ trợ header/footer, đường chia gradient, bề mặt glass/card, swapOnPortrait và tự co ôm chiều cao nội dung trên 9:16.
             </div>
+          </div>
+        }
+      />
+    </StageLayout>
+  );
+};
+
+const SlideFrameDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const {width, height} = useSafeVideoConfig();
+  const isPortrait = height > width;
+  return (
+    <StageLayout safeArea={isPortrait ? 'social-vertical' : 'broadcast-action'} showSafeGuides={isPortrait}>
+      <SlideFrame
+        kicker="PHẦN 2 · GIẢI TÍCH HÀM SỐ"
+        title={
+          <span>
+            Định lý Cơ bản của Giải tích <Latex latex="\int_a^b f(x)\,dx" fontSize={isPortrait ? 32 : 42} />
+          </span>
+        }
+        subtitle="Master presentation container kết hợp BackdropStage, SafeAreaBox và progress bar"
+        step={2}
+        slideNumber={2}
+        totalSlides={6}
+        showProgressBar
+        backdropPreset="topographic-zen"
+        backdropQuietCenter="strong"
+        footerLeft="Khóa học Toán 12 · Chương Nguyên hàm & Tích phân"
+        footerRight="30 fps · Studio Layout"
+      >
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: isPortrait ? 'column' : 'row',
+            gap: isPortrait ? 20 : 32,
+            alignItems: 'stretch',
+            justifyContent: 'center',
+            minHeight: 0,
+          }}
+        >
+          <div
+            style={{
+              flex: isPortrait ? '0 0 auto' : 1.2,
+              borderRadius: theme.layout.radiusLg,
+              border: `1px solid ${theme.colors.border}`,
+              backgroundColor: theme.colors.surfaceOverlay,
+              padding: 32,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: 14,
+            }}
+          >
+            <span style={{fontSize: 22, fontWeight: 700, color: theme.colors.accent}}>
+              CÔNG THỨC NEWTON – LEIBNIZ
+            </span>
+            <Latex latex="\int_a^b f(x)\,dx = F(b) - F(a)" fontSize={isPortrait ? 36 : 48} />
+          </div>
+          <div
+            style={{
+              flex: isPortrait ? '0 0 auto' : 1,
+              borderRadius: theme.layout.radiusLg,
+              border: `1px solid ${theme.colors.borderSubtle}`,
+              backgroundColor: theme.colors.surfaceElevated,
+              padding: 32,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: 12,
+              fontSize: isPortrait ? 22 : 26,
+              color: theme.colors.textSecondary,
+              lineHeight: theme.typography.lineHeightRatio,
+            }}
+          >
+            <strong style={{color: theme.colors.textPrimary}}>Tự động lo trọn bộ khung slide:</strong>
+            <span>• Header có StepBadge, kicker, tiêu đề và bộ đếm 02 / 06</span>
+            <span>• SafeAreaBox bảo vệ lề trên 16:9 và 9:16</span>
+            <span>• Thanh tiến độ ở đáy khớp slideNumber / totalSlides</span>
+          </div>
+        </div>
+      </SlideFrame>
+    </StageLayout>
+  );
+};
+
+const BentoGridFrameDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const {width, height} = useSafeVideoConfig();
+  const isPortrait = height > width;
+  return (
+    <StageLayout safeArea={isPortrait ? 'social-vertical' : 'broadcast-action'} showSafeGuides={isPortrait}>
+      <SlideFrame
+        kicker="TỔNG HỢP KIẾN THỨC"
+        title="Các hằng đẳng thức & Đạo hàm Trọng tâm"
+        slideNumber={4}
+        totalSlides={6}
+        showProgressBar
+      >
+        <BentoGridFrame
+          columns={3}
+          portraitColumns={1}
+          defaultSurface="glass"
+          animateItems
+          staggerFrames={6}
+          items={[
+            {
+              id: 'bento-main',
+              colSpan: 2,
+              eyebrow: 'ĐỊNH LÝ CHÍNH',
+              title: 'Tổng Riemann giới hạn',
+              accentColor: theme.colors.accent,
+              content: (
+                <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+                  <Latex
+                    latex="\lim_{n \to \infty} \sum_{i=1}^n f(x_i^*)\,\Delta x = \int_a^b f(x)\,dx"
+                    fontSize={isPortrait ? 28 : 40}
+                  />
+                  <span style={{fontSize: 22, color: theme.colors.textSecondary}}>
+                    Chiếm colSpan = 2 trên màn hình ngang, tự thu về 1 cột trên 9:16.
+                  </span>
+                </div>
+              ),
+              footer: 'Định nghĩa giải tích cổ điển',
+            },
+            {
+              id: 'bento-power',
+              eyebrow: 'LŨY THỪA',
+              title: 'Hàm đa thức',
+              accentColor: theme.colors.success,
+              surface: 'card',
+              content: <Latex latex="\int x^n\,dx = \frac{x^{n+1}}{n+1} + C" fontSize={30} />,
+              footer: 'Điều kiện: n ≠ -1',
+            },
+            {
+              id: 'bento-exp',
+              eyebrow: 'MŨ TỰ NHIÊN',
+              title: 'Bất biến đạo hàm',
+              accentColor: theme.colors.warning,
+              surface: 'muted',
+              content: <Latex latex="\int e^x\,dx = e^x + C" fontSize={30} />,
+            },
+            {
+              id: 'bento-trig',
+              eyebrow: 'LƯỢNG GIÁC',
+              title: 'Dao động điều hòa',
+              accentColor: theme.colors.danger,
+              surface: 'outline',
+              content: <Latex latex="\int \sin x\,dx = -\cos x + C" fontSize={28} />,
+            },
+            {
+              id: 'bento-area',
+              eyebrow: 'ỨNG DỤNG',
+              title: 'Thể tích tròn xoay',
+              content: <Latex latex="V = \pi \int_a^b [f(x)]^2\,dx" fontSize={28} />,
+            },
+          ]}
+        />
+      </SlideFrame>
+    </StageLayout>
+  );
+};
+
+const ComparisonFrameDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const {width, height} = useSafeVideoConfig();
+  const isPortrait = height > width;
+  return (
+    <StageLayout safeArea={isPortrait ? 'social-vertical' : 'broadcast-action'} showSafeGuides={isPortrait}>
+      <SlideFrame
+        kicker="SO SÁNH PHƯƠNG PHÁP GIẢI"
+        title="Tìm Diện tích Giới hạn bởi Hai Đường cong"
+        slideNumber={5}
+        totalSlides={6}
+        showProgressBar
+      >
+        <ComparisonFrame
+          connector="vs"
+          surface="glass"
+          animateColumns
+          staggerFrames={10}
+          columns={[
+            {
+              id: 'method-classic',
+              badge: 'CÁCH 1 · HÌNH HỌC CỔ ĐIỂN',
+              title: 'Chia nhỏ Tam giác & Hình thang',
+              tone: 'warning',
+              content: (
+                <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+                  <Latex latex="S \approx \sum_{i=1}^n f(x_i^*)\,\Delta x" fontSize={isPortrait ? 26 : 34} />
+                  <span style={{fontSize: isPortrait ? 20 : 24, color: theme.colors.textSecondary, lineHeight: theme.typography.lineHeightRatio}}>
+                    Cần dựng đường phụ và chỉ xấp xỉ được với đường cong phi tuyến.
+                  </span>
+                </div>
+              ),
+              summary: 'Phức tạp khi đường biên cong bậc cao',
+            },
+            {
+              id: 'method-calculus',
+              badge: 'CÁCH 2 · TÍCH PHÂN XÁC ĐỊNH',
+              title: 'Áp dụng Newton – Leibniz',
+              tone: 'positive',
+              content: (
+                <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+                  <Latex latex="S = \int_a^b \big|f(x) - g(x)\big|\,dx" fontSize={isPortrait ? 26 : 34} />
+                  <span style={{fontSize: isPortrait ? 20 : 24, color: theme.colors.textSecondary, lineHeight: theme.typography.lineHeightRatio}}>
+                    Tính chính xác tuyệt đối chỉ qua hai giá trị nguyên hàm tại cận.
+                  </span>
+                </div>
+              ),
+              summary: 'Tối ưu · Chính xác · Mở rộng lên 3D',
+            },
+          ]}
+        />
+      </SlideFrame>
+    </StageLayout>
+  );
+};
+
+const FocusInsetFrameDemo: React.FC = () => {
+  const theme = useVideoTheme();
+  const {width, height} = useSafeVideoConfig();
+  const isPortrait = height > width;
+  return (
+    <StageLayout safeArea={isPortrait ? 'social-vertical' : 'broadcast-action'} showSafeGuides={isPortrait}>
+      <FocusInsetFrame
+        mode={isPortrait ? 'marginalia' : 'pip'}
+        pipCorner="bottom-right"
+        pipWidthPct={32}
+        insetSurface="glass"
+        insetTitle="Công thức Trọng tâm"
+        respectSafeArea
+        primary={
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: isPortrait ? 12 : 36,
+              boxSizing: 'border-box',
+            }}
+          >
+            <CoordinatePlane
+              xDomain={[-0.4, 2.5]}
+              yDomain={[-0.4, 4.6]}
+              width={isPortrait ? 920 : 1480}
+              height={isPortrait ? 640 : 880}
+            >
+              <ShadedArea fn={(x) => x * x} fromX={0} toX={2} delayFrames={16} durationFrames={32} />
+              <AnimatedCurve
+                fn={(x) => x * x}
+                fromX={-0.3}
+                toX={2.3}
+                delayFrames={4}
+                durationFrames={28}
+                label="f(x) = x^2"
+                labelOffset={{x: -20, y: -24}}
+              />
+            </CoordinatePlane>
+          </div>
+        }
+        inset={
+          <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
+            <Latex latex="\int_0^2 x^2\,dx = \left[\frac{x^3}{3}\right]_0^2 = \frac{8}{3}" fontSize={isPortrait ? 28 : 30} />
+            <span style={{fontSize: isPortrait ? 20 : 22, color: theme.colors.textSecondary, lineHeight: 1.4}}>
+              Chế độ PiP giữ đồ thị 100% sân khấu và neo góc tôn trọng safeInsets; chuyển sang marginalia gọn trên 9:16.
+            </span>
           </div>
         }
       />
@@ -3924,7 +5847,7 @@ const RAW_SHOWCASE_ITEMS: RawShowcaseItem[] = [
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'Latex',
-    filePath: 'src/libs/core/Latex.tsx',
+    filePath: 'src/libs/core/typography/Latex.tsx',
     summary: 'Deterministic LaTeX renderer for HTML and inline SVG (<SvgLatex>) with colorMap / colorizeLatex() theme-synced coloring, spokenLabel accessibility, and pluggable MathRenderBackend.',
     durationInFrames: 90,
     fps: 30,
@@ -3961,7 +5884,7 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'MathBackendProvider & Fonts',
-    filePath: 'src/libs/core/MathBackendContext.tsx',
+    filePath: 'src/libs/core/runtime/MathBackendContext.tsx',
     summary: 'Pluggable MathRenderBackend context (enabling pure-SVG math without <foreignObject>) paired with waitForCoreFonts() / useWaitForCoreFonts() headless FOUT guard.',
     durationInFrames: 90,
     fps: 30,
@@ -4006,31 +5929,29 @@ export const Example = () => {
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'Fade',
-    filePath: 'src/libs/core/Fade.tsx',
-    summary: 'Clamped opacity transition supporting relative fade-in and optional sequence-end fade-out.',
+    filePath: 'src/libs/core/motion/transitions/Fade.tsx',
+    summary: 'Asymmetric opacity transition with configurable M3/Keynote easing, fromOpacity/toOpacity partial dimming, optional optical blurPx, and dual-phase exit.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
     height: 1080,
     demoComponent: FadeDemo,
-    usageCode: `import {Sequence} from 'remotion';
-import {Fade, StageLayout} from '@lib/core';
+    usageCode: `import {Fade, StageLayout} from '@lib/core';
 
 export const Example = () => (
   <StageLayout>
-    <Sequence from={0} durationInFrames={90}>
-      <Fade inFrames={20} outFrames={15} totalFrames={90}>
-        <h1 style={{fontSize: 72, margin: 0}}>Fade In & Out</h1>
-      </Fade>
-    </Sequence>
+    <Fade inFrames={22} outFrames={14} totalFrames={90} easing="editorialOut" blurPx={8}>
+      <h1 style={{fontSize: 72, margin: 0}}>Editorial Fade + Blur</h1>
+    </Fade>
   </StageLayout>
 );`,
     props: [
       {name: 'children', type: 'ReactNode', defaultValue: 'required', description: 'Element to fade.'},
-      {name: 'inFrames', type: 'number', defaultValue: '15', description: 'Frames for opacity 0 to 1.'},
-      {name: 'outFrames', type: 'number', defaultValue: '0', description: 'Frames to fade out before totalFrames.'},
-      {name: 'totalFrames', type: 'number', defaultValue: 'undefined', description: 'Sequence length required when outFrames > 0.'},
-      {name: 'delayFrames', type: 'number', defaultValue: '0', description: 'Local frame delay before fading in.'},
+      {name: 'inFrames / inSec', type: 'number', defaultValue: '15 frames', description: 'Entrance fade duration in frames or FPS-independent seconds.'},
+      {name: 'fromOpacity / toOpacity', type: 'number', defaultValue: '0 / 1', description: 'Initial and settled opacity bounds (useful for partial dimming).'},
+      {name: 'easing / exitEasing', type: 'EasingPreset', defaultValue: "'emphasizedDecelerate' / 'emphasizedAccelerate'", description: 'Material 3 / Keynote easing presets for entrance and exit.'},
+      {name: 'blurPx', type: 'number', defaultValue: '0', description: 'Optional optical blur fading to 0px (auto-disabled under quality="fast" or reducedMotion).'},
+      {name: 'outFrames / totalFrames / exit', type: "number | 'auto'", defaultValue: '0', description: 'Exit timing or automatic 0.7x asymmetric exit via theme.motion.exitSpeedMultiplier.'},
     ],
   },
   {
@@ -4039,8 +5960,8 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'SpringSlide',
-    filePath: 'src/libs/core/SpringSlide.tsx',
-    summary: 'GPU-composited translate3d spring entrance driven by Remotion fps and damping.',
+    filePath: 'src/libs/core/motion/transitions/SpringSlide.tsx',
+    summary: 'GPU-composited translate3d spring entrance & exit with perceptual springPreset/bounce, integrated fromOpacity, and Disney parabolic arcHeight.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4050,17 +5971,18 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <SpringSlide fromY={60} delayFrames={10} damping={16} stiffness={120}>
-      <div style={{fontSize: 64, fontWeight: 700}}>Spring Physics Motion</div>
+    <SpringSlide fromX={-140} fromY={24} arcHeight={-48} springPreset="bouncy" fromOpacity={0} totalFrames={90} exit="auto">
+      <div style={{fontSize: 64, fontWeight: 700}}>Spring Arc Motion</div>
     </SpringSlide>
   </StageLayout>
 );`,
     props: [
-      {name: 'fromX', type: 'number', defaultValue: '0', description: 'Initial horizontal offset in pixels.'},
-      {name: 'fromY', type: 'number', defaultValue: '24', description: 'Initial vertical offset in pixels.'},
-      {name: 'delayFrames', type: 'number', defaultValue: '0', description: 'Local frames before spring starts.'},
-      {name: 'damping', type: 'number', defaultValue: '20', description: 'Spring damping coefficient.'},
-      {name: 'stiffness', type: 'number', defaultValue: '120', description: 'Spring stiffness coefficient.'},
+      {name: 'fromX / fromY', type: 'number', defaultValue: '0 / 24', description: 'Initial translation offset in pixels.'},
+      {name: 'springPreset', type: "'spatial' | 'effects' | 'snappy' | 'gentle' | 'bouncy' | 'editorial'", defaultValue: 'theme.motion.springs.spatial', description: 'Semantic spring personality from the active VideoTheme.'},
+      {name: 'bounce', type: 'number', defaultValue: 'undefined', description: 'Perceptual rebound [-0.95, 0.95] (0 = critically damped zero overshoot).'},
+      {name: 'fromOpacity', type: 'number', defaultValue: 'undefined', description: 'Optional paired opacity entrance/exit so <Fade> nesting is unnecessary.'},
+      {name: 'arcHeight', type: 'number', defaultValue: '0', description: 'Parabolic vertical arc deflection (px) during travel (returns to 0 when settled).'},
+      {name: 'outFrames / totalFrames / exit', type: "number | 'auto'", defaultValue: 'none', description: 'Optional exit slide back toward exitX/exitY (defaults to fromX/fromY).'},
     ],
   },
   {
@@ -4069,8 +5991,8 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'ClipWipe',
-    filePath: 'src/libs/core/ClipWipe.tsx',
-    summary: 'Directional reveal mask using CSS clip-path inset interpolation.',
+    filePath: 'src/libs/core/motion/transitions/ClipWipe.tsx',
+    summary: 'Directional & radial CSS clip-path wipe supporting editorialOut easing, symmetrical center/circle/diagonal wipes, soft featherPx edge, and exit.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4080,15 +6002,17 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <ClipWipe direction="ltr" durationFrames={32}>
-      <div style={{fontSize: 48, fontWeight: 700}}>Left-to-Right Clip Wipe</div>
+    <ClipWipe direction="center-x" durationFrames={32} easing="editorialOut">
+      <div style={{fontSize: 48, fontWeight: 700}}>Symmetrical Center Wipe</div>
     </ClipWipe>
   </StageLayout>
 );`,
     props: [
-      {name: 'direction', type: "'ltr' | 'rtl' | 'ttb' | 'btt'", defaultValue: "'ltr'", description: 'Reveal sweep direction.'},
-      {name: 'durationFrames', type: 'number', defaultValue: '30', description: 'Sweep duration in frames.'},
-      {name: 'delayFrames', type: 'number', defaultValue: '0', description: 'Local delay before wipe begins.'},
+      {name: 'direction', type: "'ltr' | 'rtl' | 'ttb' | 'btt' | 'center-x' | 'center-y' | 'circle' | 'diagonal'", defaultValue: "'ltr'", description: 'Reveal sweep geometry.'},
+      {name: 'easing', type: 'EasingPreset', defaultValue: "'editorialOut'", description: 'Easing curve driving the wipe progress.'},
+      {name: 'featherPx', type: 'number', defaultValue: '0', description: 'Optional soft leading gradient mask edge (px) on linear directions.'},
+      {name: 'durationFrames / durationSec', type: 'number', defaultValue: '30 frames', description: 'Sweep duration in frames or seconds.'},
+      {name: 'outFrames / totalFrames / exit', type: "number | 'auto'", defaultValue: 'none', description: 'Optional exit close-wipe lifecycle.'},
     ],
   },
   {
@@ -4097,7 +6021,7 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'StageLayout',
-    filePath: 'src/libs/core/StageLayout.tsx',
+    filePath: 'src/libs/core/stage/StageLayout.tsx',
     summary: 'Multi-aspect StageContext provider & AbsoluteFill wrapper delivering orientation, 1080p scale, STAGE_Z_LAYERS, broadcast/social safeInsets, and authoring guides.',
     durationInFrames: 60,
     fps: 30,
@@ -4132,7 +6056,7 @@ export const Example = () => {
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'SafeAreaBox',
-    filePath: 'src/libs/core/SafeAreaBox.tsx',
+    filePath: 'src/libs/core/stage/SafeAreaBox.tsx',
     summary: 'Foreground safe-zone container inheriting StageContext safeInsets (or custom preset) while keeping background layers edge-to-edge.',
     durationInFrames: 90,
     fps: 30,
@@ -4162,7 +6086,7 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'SeedProvider',
-    filePath: 'src/libs/core/SeedContext.tsx',
+    filePath: 'src/libs/core/runtime/SeedContext.tsx',
     summary: 'Hierarchical deterministic PRNG scope paired with useSvgId() so multiple sibling ParticleField or HighlighterSweep instances differ cleanly yet reproduce 100%.',
     durationInFrames: 90,
     fps: 30,
@@ -4190,7 +6114,7 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'VideoThemeProvider',
-    filePath: 'src/libs/core/ThemeContext.tsx',
+    filePath: 'src/libs/core/runtime/ThemeContext.tsx',
     summary: 'Context provider supplying DARK_THEME, LIGHT_THEME, ACADEMIC_PAPER_THEME, HIGH_CONTRAST_THEME, or partial brand overrides across all 7 libraries.',
     durationInFrames: 90,
     fps: 30,
@@ -4218,7 +6142,7 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'StaticFrameProvider',
-    filePath: 'src/libs/core/TimelineContext.tsx',
+    filePath: 'src/libs/core/timeline/TimelineContext.tsx',
     summary: 'Timeline abstraction enabling static web rendering (defaults to frame 120) plus composable sub-timeline transforms (offsetFrames, playbackRate, loopFrames) without Remotion <Sequence>.',
     durationInFrames: 90,
     fps: 30,
@@ -4256,7 +6180,7 @@ export const SubTimelineExample = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'RenderCapabilitiesProvider',
-    filePath: 'src/libs/core/RenderCapabilitiesContext.tsx',
+    filePath: 'src/libs/core/runtime/RenderCapabilitiesContext.tsx',
     summary: 'Global execution capabilities provider coordinating quality tier, reducedMotion accessibility, staticBehavior, and runtime environment across nested subtrees.',
     durationInFrames: 90,
     fps: 30,
@@ -4299,35 +6223,36 @@ export const Example = () => {
     packageName: '@lib/core',
     name: 'useMotionProgress',
     filePath: 'src/libs/core/timeline/useMotionProgress.ts',
-    summary: 'Unified motion progress hook with dual-unit timing (*Frames or FPS-independent *Sec), easing presets, spring physics, and RenderCapabilities fallback.',
+    summary: 'Unified M1 motion kernel hook with dual-unit timing (*Frames/*Sec), cubic-bezier presets, perceptual springs (springPreset/bounce), Manim RATE_FUNCTIONS, dual-phase exit, and analytical velocity.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
     height: 1080,
     demoComponent: UseMotionProgressDemo,
-    usageCode: `import {StageLayout, useMotionProgress, useSafeTime} from '@lib/core';
+    usageCode: `import {StageLayout, useMotionProgress} from '@lib/core';
 
 export const Example = () => {
-  const {seconds} = useSafeTime();
-  const {progress} = useMotionProgress({
-    delaySec: 0.25,
-    durationSec: 1.2,
-    easing: 'easeOutExpo',
+  const {progress, velocity, phase} = useMotionProgress({
+    delaySec: 0.2,
+    springPreset: 'bouncy',
+    totalSec: 3.0,
+    exit: 'auto',
   });
   return (
     <StageLayout>
-      <div style={{opacity: progress, transform: \`scale(\${0.9 + 0.1 * progress})\`}}>
-        t={seconds.toFixed(2)}s — Progress: {(progress * 100).toFixed(0)}%
+      <div style={{opacity: Math.min(1, progress), transform: \`scale(\${0.85 + 0.15 * progress})\`}}>
+        Phase: {phase} · v={velocity.toFixed(2)}
       </div>
     </StageLayout>
   );
 };`,
     props: [
-      {name: 'delayFrames / delaySec', type: 'number', defaultValue: '0', description: 'Relative 0-based frame delay or FPS-independent delay in seconds (frames takes priority if both set).'},
-      {name: 'durationFrames / durationSec', type: 'number', defaultValue: '24 frames', description: 'Transition duration in frames or seconds for non-spring easings.'},
-      {name: 'easing', type: "'linear' | 'easeInOut' | 'easeOutCubic' | 'easeOutExpo' | 'spring'", defaultValue: "'easeOutCubic'", description: 'Easing curve or Remotion spring solver.'},
-      {name: 'staticBehavior', type: "'final' | 'rest' | 'disabled'", defaultValue: 'inherited (final)', description: 'Settled state outside Remotion when no explicit StaticFrameProvider frame is supplied.'},
-      {name: 'reducedMotion', type: 'boolean', defaultValue: 'inherited (false)', description: 'Snaps entrance progress cleanly once active delay is reached.'},
+      {name: 'delayFrames / delaySec', type: 'number', defaultValue: '0', description: 'Relative 0-based frame delay or FPS-independent delay in seconds.'},
+      {name: 'durationFrames / durationSec', type: 'number', defaultValue: '24 frames', description: 'Transition duration in frames or seconds (or spring settling duration when using springPreset/bounce).'},
+      {name: 'easing', type: 'EasingPreset | ((t: number) => number)', defaultValue: "'easeOutCubic'", description: 'Supports editorialOut, emphasizedDecelerate, emphasizedAccelerate, easeOutBack, anticipate, custom fn, or spring.'},
+      {name: 'springPreset / bounce', type: "SpringPresetName | number", defaultValue: 'undefined', description: 'Perceptual SwiftUI/M3 spring preset (spatial, effects, snappy, gentle, bouncy, editorial) or bounce [-0.95..0.95].'},
+      {name: 'rateFunction', type: 'RateFunctionName | ((t: number) => number)', defaultValue: 'undefined', description: 'Non-monotonic Manim-inspired rate function (thereAndBack, wiggle, runningStart, doubleSmooth, lingering).'},
+      {name: 'outFrames / totalFrames / exit', type: "number | 'auto'", defaultValue: 'none', description: 'Enables dual-phase exit envelope and populates inProgress, outProgress, velocity, and phase.'},
     ],
   },
   {
@@ -4336,8 +6261,8 @@ export const Example = () => {
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'ScalePop',
-    filePath: 'src/libs/core/motion/ScalePop.tsx',
-    summary: 'GPU-composited scale and opacity entrance supporting spring overshoot and easing presets.',
+    filePath: 'src/libs/core/motion/transitions/ScalePop.tsx',
+    summary: 'GPU-composited scale & opacity pop with perceptual springPreset/bounce, area-preserving velocity squashStretch, and dual-phase exit.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4347,16 +6272,17 @@ export const Example = () => {
 
 export const Example = () => (
   <StageLayout>
-    <ScalePop fromScale={0.75} delayFrames={8} damping={14}>
-      <div style={{padding: 32, borderRadius: 16}}>Spring Pop Card</div>
+    <ScalePop fromScale={0.72} springPreset="bouncy" squashStretch={0.14} totalFrames={90} exit="auto">
+      <div style={{padding: 32, borderRadius: 16}}>Spring Pop + Squash & Stretch</div>
     </ScalePop>
   </StageLayout>
 );`,
     props: [
       {name: 'fromScale / toScale', type: 'number', defaultValue: '0.84 / 1', description: 'Initial and settled CSS scale multiplier.'},
-      {name: 'fromOpacity', type: 'number', defaultValue: '0', description: 'Initial opacity before entrance starts.'},
-      {name: 'easing', type: 'EasingPreset', defaultValue: "'spring'", description: 'Spring or cubic/expo easing preset.'},
-      {name: 'delayFrames', type: 'number', defaultValue: '0', description: 'Delay before scale pop begins.'},
+      {name: 'springPreset / bounce', type: 'SpringPresetName / number', defaultValue: 'undefined', description: 'Perceptual spring preset or bounce [-0.95, 0.95] (0 = critically damped).'},
+      {name: 'squashStretch', type: 'number', defaultValue: '0', description: 'Area-preserving deformation intensity (0..0.25) driven by analytical velocity dp/dt.'},
+      {name: 'easing', type: 'EasingPreset', defaultValue: "'spring'", description: 'Spring or cubic/bezier easing preset.'},
+      {name: 'outFrames / totalFrames / exit', type: "number | 'auto'", defaultValue: 'none', description: 'Optional exit scale-down envelope.'},
     ],
   },
   {
@@ -4365,8 +6291,8 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'StaggerGroup',
-    filePath: 'src/libs/core/motion/StaggerGroup.tsx',
-    summary: 'Choreographs child lists or grids with forward, reverse, or center-out rhythmic stagger delays.',
+    filePath: 'src/libs/core/motion/orchestration/StaggerGroup.tsx',
+    summary: 'Rhythmic 1D/2D cascade orchestrator supporting bounded totalStagger* + Manim lagRatio, easeOut/easeIn distributions, 2D grid-radial waves, and 5 effects.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4376,7 +6302,16 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout padding={80}>
-    <StaggerGroup layout="grid" columns={3} effect="scale-pop" order="center-out" staggerFrames={8}>
+    <StaggerGroup
+      layout="grid"
+      columns={3}
+      effect="scale-pop"
+      order="grid-radial"
+      distribution="easeOut"
+      totalStaggerFrames={45}
+      lagRatio={0.25}
+      springPreset="snappy"
+    >
       <div>Item A</div>
       <div>Item B</div>
       <div>Item C</div>
@@ -4384,10 +6319,361 @@ export const Example = () => (
   </StageLayout>
 );`,
     props: [
-      {name: 'staggerFrames', type: 'number', defaultValue: '8', description: 'Frame offset between consecutive items.'},
-      {name: 'effect', type: "'fade-slide' | 'scale-pop' | 'fade' | 'clip-ltr'", defaultValue: "'fade-slide'", description: 'Entrance primitive applied to each child.'},
-      {name: 'order', type: "'forward' | 'reverse' | 'center-out'", defaultValue: "'forward'", description: 'Cascade ordering strategy.'},
-      {name: 'layout', type: "'column' | 'row' | 'grid'", defaultValue: "'column'", description: 'Flex or CSS grid container arrangement.'},
+      {name: 'staggerFrames / totalStaggerFrames', type: 'number', defaultValue: '8 / undefined', description: 'Fixed per-item delay or bounded Manim LaggedStart total duration window.'},
+      {name: 'lagRatio / distribution', type: "number / 'linear' | 'easeOut' | 'easeIn'", defaultValue: "0.25 / 'linear'", description: 'Controls overlap inside totalStaggerFrames and non-linear delay spacing.'},
+      {name: 'effect', type: "'fade-slide' | 'scale-pop' | 'fade' | 'clip-ltr' | 'blur-fade'", defaultValue: "'fade-slide'", description: 'Entrance primitive applied to each child.'},
+      {name: 'order', type: "'forward' | 'reverse' | 'center-out' | 'edges-in' | 'grid-radial' | 'seeded-random'", defaultValue: "'forward'", description: '1D, 2D Euclidean wave, or deterministic seeded-random cascade order.'},
+      {name: 'gridOrigin', type: "[number, number] | 'center' | 'top-left'", defaultValue: "'center'", description: 'Wave epicenter cell when order="grid-radial".'},
+    ],
+  },
+  {
+    id: 'core-masked-rise',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'MaskedRise',
+    filePath: 'src/libs/core/motion/transitions/MaskedRise.tsx',
+    summary: 'Editorial mask-window text/block reveal with Vietnamese diacritic-safe overflowPadding, micro tiltDeg, 4 directions, and dual-phase exit.',
+    durationInFrames: 105,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: MaskedRiseDemo,
+    usageCode: `import {MaskedRise, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout padding={88}>
+    <MaskedRise direction="up" tiltDeg={2.0} overflowPadding="0.18em" durationFrames={26} totalFrames={105} exit="auto">
+      <h1 style={{fontSize: 64}}>Đạo hàm & Tích phân xác định</h1>
+    </MaskedRise>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'direction', type: "'up' | 'down' | 'left' | 'right'", defaultValue: "'up'", description: 'Direction the element enters from behind the overflow mask.'},
+      {name: 'distancePct', type: 'number', defaultValue: '108', description: 'Starting translation percentage outside the mask clip.'},
+      {name: 'tiltDeg', type: 'number', defaultValue: '0', description: 'Subtle editorial rotation angle that resolves smoothly to 0°.'},
+      {name: 'overflowPadding', type: 'string | number', defaultValue: "'0.16em'", description: 'Compensated padding preventing clipping of Vietnamese diacritics and descenders.'},
+      {name: 'easing / exit', type: "EasingPreset / 'auto' | 'none'", defaultValue: "'editorialOut' / 'none'", description: 'Entrance curve and optional automatic 0.7x exit.'},
+    ],
+  },
+  {
+    id: 'core-blur-focus-reveal',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'BlurFocusReveal',
+    filePath: 'src/libs/core/motion/transitions/BlurFocusReveal.tsx',
+    summary: 'Optical depth-of-field reveal interpolating blur, scale, vertical offset, and opacity with automatic degradation under quality="fast" or reducedMotion.',
+    durationInFrames: 105,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: BlurFocusRevealDemo,
+    usageCode: `import {BlurFocusReveal, Latex, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <BlurFocusReveal fromBlurPx={14} fromScale={0.94} durationFrames={26} totalFrames={105} exit="auto">
+      <Latex latex="\\\\int_a^b f'(x)\\\\,dx = f(b) - f(a)" displayMode fontSize={54} />
+    </BlurFocusReveal>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'fromBlurPx', type: 'number', defaultValue: '12', description: 'Initial Gaussian blur radius in pixels (disabled under quality="fast").'},
+      {name: 'fromScale', type: 'number', defaultValue: '0.96', description: 'Initial optical scale (<1 grows into focus; >1 settles down into focus).'},
+      {name: 'fromY', type: 'number', defaultValue: '8', description: 'Initial vertical offset in pixels.'},
+      {name: 'quality', type: "'fast' | 'balanced' | 'high'", defaultValue: 'from context', description: 'Overrides RenderCapabilities quality tier.'},
+    ],
+  },
+  {
+    id: 'core-arc-motion',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'ArcMotion',
+    filePath: 'src/libs/core/motion/transitions/ArcMotion.tsx',
+    summary: 'Arc-length parameterized quadratic Bezier trajectory following Disney Arcs with tangent autoOrient and optional ghost guide path.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: ArcMotionDemo,
+    usageCode: `import {ArcMotion, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <div style={{position: 'relative', width: 1200, height: 600}}>
+      <ArcMotion from={{x: 150, y: 460}} to={{x: 1050, y: 180}} curvature={0.32} autoOrient showGhostPath>
+        <div>→</div>
+      </ArcMotion>
+    </div>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'from / to', type: 'Point2D ({x, y})', defaultValue: 'required', description: 'Start and target pixel coordinates inside the positioned parent.'},
+      {name: 'curvature / controlPoint', type: 'number / Point2D', defaultValue: '0.28 / undefined', description: 'Perpendicular sagitta curvature (-1..1) or explicit Bezier control point.'},
+      {name: 'autoOrient / orientOffsetDeg', type: 'boolean / number', defaultValue: 'false / 0', description: 'Automatically rotates the child along the instantaneous arc tangent.'},
+      {name: 'showGhostPath', type: 'boolean', defaultValue: 'false', description: 'Renders a dashed SVG trajectory path behind the moving element.'},
+    ],
+  },
+  {
+    id: 'core-flip-card-3d',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'FlipCard3D',
+    filePath: 'src/libs/core/motion/transitions/FlipCard3D.tsx',
+    summary: '3D perspective card supporting single-face unfold reveals and two-face 180-degree front/back flips with edge shading and reducedMotion cross-fade.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: FlipCard3DDemo,
+    usageCode: `import {FlipCard3D, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <FlipCard3D
+      delayFrames={28}
+      durationFrames={32}
+      style={{width: 520, height: 320}}
+      front={<div>Question: d/dx(x^3)</div>}
+      back={<div>Answer: 3x^2</div>}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'front / back', type: 'ReactNode / ReactNode?', defaultValue: 'required / undefined', description: 'Front face and optional back face (enables 180° flip when back is passed).'},
+      {name: 'axis / direction', type: "'y' | 'x' / 1 | -1", defaultValue: "'y' / 1", description: '3D rotation axis and sign.'},
+      {name: 'fromAngleDeg / perspectivePx', type: 'number / number', defaultValue: '-78 / 1200', description: 'Starting fold angle in single-face unfold mode and CSS perspective depth.'},
+      {name: 'dynamicShading', type: 'boolean', defaultValue: 'true', description: 'Subtle brightness dip near 90° edge-on rotation for depth.'},
+    ],
+  },
+  {
+    id: 'core-emphasis-impulse',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'EmphasisImpulse',
+    filePath: 'src/libs/core/motion/EmphasisImpulse.tsx',
+    summary: '7 seek-safe Manim-inspired in-place micro-impulses (pop, shake-x, nod-y, wiggle, jello-squash, heartbeat, float-ambient) with repeat support.',
+    durationInFrames: 110,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: EmphasisImpulseDemo,
+    usageCode: `import {EmphasisImpulse, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <EmphasisImpulse type="wiggle" atFrame={15} durationFrames={24} repeatEveryFrames={75} intensity={1.1}>
+      <div style={{padding: 24}}>Check Boundary Condition!</div>
+    </EmphasisImpulse>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'type', type: "'pop' | 'shake-x' | 'nod-y' | 'wiggle' | 'jello-squash' | 'heartbeat' | 'float-ambient'", defaultValue: "'pop'", description: 'Closed-form emphasis profile.'},
+      {name: 'atFrame / atSec', type: 'number', defaultValue: '0', description: 'Trigger timestamp for the impulse.'},
+      {name: 'durationFrames / repeatEveryFrames', type: 'number', defaultValue: '24 / 0', description: 'Impulse duration and optional periodic cycle interval.'},
+      {name: 'intensity', type: 'number', defaultValue: '1', description: 'Normalized amplitude factor in [0, 2].'},
+    ],
+  },
+  {
+    id: 'core-svg-motion-group',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'SvgMotionGroup',
+    filePath: 'src/libs/core/motion/svg/SvgMotionGroup.tsx',
+    summary: 'Pure SVG <g> motion primitive computing matrix-ordered user-space origin transforms without CSS transform-origin browser discrepancies.',
+    durationInFrames: 100,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: SvgMotionGroupDemo,
+    usageCode: `import {StageLayout, SvgMotionGroup} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <svg viewBox="0 0 800 450" style={{width: '100%', height: 'auto'}}>
+      <SvgMotionGroup origin={[400, 225]} fromScale={0.5} fromRotateDeg={-35} springPreset="bouncy">
+        <circle cx={400} cy={225} r={80} fill="none" stroke="#38bdf8" strokeWidth={4} />
+      </SvgMotionGroup>
+    </svg>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'origin', type: '[number, number]', defaultValue: '[0, 0]', description: 'User-space SVG anchor [ox, oy] for scale & rotation.'},
+      {name: 'fromX / fromY / fromScale / fromRotateDeg', type: 'number', defaultValue: '0 / 0 / 1 / 0', description: 'Initial SVG coordinate offsets, scale, and angle.'},
+      {name: 'squashStretch', type: 'number', defaultValue: '0', description: 'Area-preserving velocity deformation in [0, 0.25].'},
+      {name: 'springPreset / outFrames / exit', type: "SpringPresetName / number / 'auto' | 'none'", defaultValue: "'none'", description: 'Perceptual springs and dual-phase SVG exit.'},
+    ],
+  },
+  {
+    id: 'core-stroke-draw',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'StrokeDraw',
+    filePath: 'src/libs/core/motion/svg/StrokeDraw.tsx',
+    summary: 'SSR-safe SVG2 pathLength=1 stroke reveal supporting forward, reverse, center-out drawing, DrawBorderThenFill fillFadeRatio, and round-cap dot suppression.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: StrokeDrawDemo,
+    usageCode: `import {StageLayout, StrokeDraw} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <svg viewBox="0 0 800 450" style={{width: '100%', height: 'auto'}}>
+      <StrokeDraw direction="center-out" durationFrames={36} fillFadeRatio={0.3} targetFillOpacity={0.25}>
+        <polygon points="400,90 540,330 260,330" fill="#38bdf8" stroke="#38bdf8" strokeWidth={5} />
+      </StrokeDraw>
+    </svg>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'direction', type: "'forward' | 'reverse' | 'center-out'", defaultValue: "'forward'", description: 'Path stroke progression direction.'},
+      {name: 'fillFadeRatio', type: 'number', defaultValue: '0', description: 'Tail fraction [0, 0.85] reserved for fading in fill after stroke finishes (Manim DrawBorderThenFill).'},
+      {name: 'targetFillOpacity / targetStrokeOpacity', type: 'number', defaultValue: '1 / 1', description: 'Settled fill and stroke opacities.'},
+      {name: 'children', type: 'ReactElement | ((props: StrokeDrawRenderProps) => ReactNode)', defaultValue: 'required', description: 'Direct SVG shape element or render-prop callback.'},
+    ],
+  },
+  {
+    id: 'core-kinetic-text',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'KineticText',
+    filePath: 'src/libs/core/typography/KineticText.tsx',
+    summary: 'Vietnamese grapheme-safe (NFC + Intl.Segmenter) kinetic typography with 5 presets (mask-up, blur-fade, spring-pop, wave-rise, typewriter), bounded totalReveal*, and WCAG aria-label.',
+    durationInFrames: 110,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: KineticTextDemo,
+    usageCode: `import {KineticText, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout padding={80}>
+    <KineticText
+      text="Đạo hàm & Tích phân xác định"
+      splitBy="grapheme"
+      preset="mask-up"
+      totalRevealFrames={28}
+      style={{fontSize: 56, fontWeight: 700}}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'text', type: 'string', defaultValue: 'required', description: 'Input string automatically NFC-normalized to preserve Vietnamese diacritics.'},
+      {name: 'splitBy', type: "'word' | 'grapheme' | 'line'", defaultValue: "'word'", description: 'Tokenization granularity using Intl.Segmenter.'},
+      {name: 'preset', type: "'mask-up' | 'blur-fade' | 'spring-pop' | 'wave-rise' | 'typewriter'", defaultValue: "'mask-up'", description: 'Per-token reveal choreography preset.'},
+      {name: 'totalRevealFrames / totalRevealSec', type: 'number', defaultValue: 'undefined', description: 'Bounded reveal window using Manim lagRatio to prevent timeline overflow.'},
+      {name: 'order / overflowPadding', type: "'forward' | 'reverse' | 'center-out' / string", defaultValue: "'forward' / '0.16em'", description: 'Cascade order and diacritic-safe clip window padding.'},
+    ],
+  },
+  {
+    id: 'core-animated-number',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'AnimatedNumber',
+    filePath: 'src/libs/core/typography/AnimatedNumber.tsx',
+    summary: 'Tabular-nums numeric counter with NaN guards, mechanical vertical digit odometer drums, locale formatting, and direct KaTeX <Latex /> output via formatLatex.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: AnimatedNumberDemo,
+    usageCode: `import {AnimatedNumber, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <AnimatedNumber from={0} to={2847} mode="odometer" durationFrames={42} style={{fontSize: 72, fontWeight: 700}} />
+    <AnimatedNumber from={0} to={2.667} formatLatex={(v) => \`S \\\\approx \${v.toFixed(3)}\`} />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'from / to', type: 'number / number', defaultValue: '0 / required', description: 'Starting and target finite numbers.'},
+      {name: 'mode', type: "'interpolate' | 'odometer'", defaultValue: "'interpolate'", description: 'Smooth numeric interpolation or rolling vertical digit drums (auto-degrades under reducedMotion).'},
+      {name: 'decimals / locale', type: 'number / string', defaultValue: '0 / undefined', description: 'Decimal precision and Intl.NumberFormat locale.'},
+      {name: 'formatValue / formatLatex', type: '(val: number) => string', defaultValue: 'undefined', description: 'Custom plain formatter or KaTeX math expression formatter.'},
+    ],
+  },
+  {
+    id: 'core-morph-container',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'MorphContainer',
+    filePath: 'src/libs/core/motion/orchestration/MorphContainer.tsx',
+    summary: 'Deterministic Keynote Magic Move / FLIP geometric container interpolating position, size, radius, rotation, opacity, and RGB colors across keyframed states.',
+    durationInFrames: 135,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: MorphContainerDemo,
+    usageCode: `import {MorphContainer, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <div style={{position: 'relative', width: 1200, height: 600}}>
+      <MorphContainer
+        transitionFrames={26}
+        states={[
+          {atFrame: 0, x: 60, y: 60, width: 280, height: 96, borderRadius: 16},
+          {atFrame: 40, x: 260, y: 140, width: 680, height: 320, borderRadius: 28},
+        ]}
+      >
+        {(curr) => <div style={{padding: 24}}>Width: {Math.round(curr.width)}px</div>}
+      </MorphContainer>
+    </div>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'states', type: 'MorphGeometryState[]', defaultValue: 'required', description: 'Array of keyframed geometry/color states {atFrame, x, y, width, height, borderRadius, backgroundColor, borderColor}.'},
+      {name: 'transitionFrames / transitionSec', type: 'number', defaultValue: 'undefined', description: 'Optional transition duration inside each state segment, holding smoothly afterwards.'},
+      {name: 'springPreset / bounce / easing', type: 'SpringPresetName / number / EasingPreset', defaultValue: "'editorialOut'", description: 'Perceptual spring or cubic-bezier curve between states.'},
+      {name: 'children', type: 'ReactNode | ((curr: MorphContainerCurrentState) => ReactNode)', defaultValue: 'required', description: 'Static children or adaptive render-prop.'},
+    ],
+  },
+  {
+    id: 'core-motion-choreography',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'MotionChoreography',
+    filePath: 'src/libs/core/motion/orchestration/MotionChoreography.tsx',
+    summary: 'Declarative overlapping beat orchestrator powered by StaticFrameProvider sub-timelines—zero manual delay math, identical frame timing in Remotion & Static React, responsive 16:9 / 9:16.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    supportsMultiAspect: true,
+    demoComponent: MotionChoreographyDemo,
+    usageCode: `import {BlurFocusReveal, KineticText, MotionBeat, MotionChoreography, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout padding={72}>
+    <MotionChoreography defaultOverlapRatio={0.3} gap={24}>
+      <MotionBeat durationSec={0.8}>
+        <KineticText text="Định lý Cơ bản của Giải tích" preset="mask-up" />
+      </MotionBeat>
+      <MotionBeat durationSec={0.9}>
+        <BlurFocusReveal>
+          <div>f(b) - f(a)</div>
+        </BlurFocusReveal>
+      </MotionBeat>
+    </MotionChoreography>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'defaultOverlapRatio', type: 'number', defaultValue: '0', description: 'Default fraction [0, 0.95] of each MotionBeat overlapped by the following beat.'},
+      {name: 'delayFrames / defaultGapFrames', type: 'number', defaultValue: '0 / 0', description: 'Initial offset and default gap between beats (also accepts *Sec variants).'},
+      {name: 'layout / gap', type: "'column' | 'row' | 'stack' | 'contents' / number", defaultValue: "'column' / 20", description: 'Beat container layout arrangement.'},
+      {name: 'beforeStart', type: "'hidden' | 'unmount' | 'visible'", defaultValue: "'hidden'", description: 'Visibility strategy before a beat reaches its computed startFrame.'},
     ],
   },
   {
@@ -4397,7 +6683,7 @@ export const Example = () => (
     packageName: '@lib/core',
     name: 'SpotlightMask',
     filePath: 'src/libs/core/effects/attention/SpotlightMask.tsx',
-    summary: 'Keyframed SVG spotlight overlay that dims the background and glides smoothly across focus targets.',
+    summary: 'Keyframed SVG spotlight overlay supporting simultaneous multi-target groups, zero-blur radial gradients, editorial easing, and optional target labels.',
     durationInFrames: 135,
     fps: 30,
     width: 1920,
@@ -4410,20 +6696,21 @@ export const Example = () => (
     <div>Slide Content</div>
     <SpotlightMask
       featherPx={14}
+      blurMode="auto"
       transitionFrames={20}
       targets={[
-        {atFrame: 0, x: 480, y: 540, width: 420, height: 320, borderRadius: 24},
-        {atFrame: 50, x: 1440, y: 540, width: 420, height: 320, borderRadius: 24},
+        {atSec: 0, group: 'a', x: 480, y: 540, width: 420, height: 320, label: {text: 'Step A'}},
+        {atSec: 1.5, group: 'compare', x: 480, y: 540, width: 420, height: 320},
+        {atSec: 1.5, group: 'compare', x: 1440, y: 540, width: 420, height: 320},
       ]}
     />
   </StageLayout>
 );`,
     props: [
-      {name: 'targets', type: 'SpotlightTarget[]', defaultValue: 'required', description: 'Sorted keyframe regions {atFrame, x, y, width, height, shape, borderRadius}.'},
-      {name: 'unit', type: "'px' | 'percent'", defaultValue: "'px'", description: 'Coordinate unit (percent maps safely to composition pixel aspect ratio).'},
-      {name: 'featherPx', type: 'number', defaultValue: '12', description: 'Gaussian blur feather radius on the spotlight cutout.'},
-      {name: 'transitionFrames', type: 'number', defaultValue: '20', description: 'Smooth easing duration when gliding between targets.'},
-      {name: 'showRing', type: 'boolean', defaultValue: 'true', description: 'Draws themed focus border around the illuminated target.'},
+      {name: 'targets', type: 'SpotlightTarget[]', defaultValue: 'required', description: 'Targets {atFrame/atSec, group, x, y, width, height, shape, label}; targets sharing a group illuminate simultaneously.'},
+      {name: 'blurMode', type: "'auto' | 'gradient' | 'filter'", defaultValue: "'auto'", description: "Selects zero-blur radial gradients for circles or quality-capped Gaussian blur."},
+      {name: 'transitionEasing / rateFunction', type: 'EasingPreset / RateFunctionName', defaultValue: "'editorialOut'", description: 'Motion curve used when gliding and morphing between spotlight steps.'},
+      {name: 'featherPx / showRing', type: 'number / boolean', defaultValue: '12 / true', description: 'Soft cutout edge radius and themed spotlight border ring.'},
     ],
   },
   {
@@ -4433,8 +6720,8 @@ export const Example = () => (
     packageName: '@lib/core',
     name: 'HighlighterSweep',
     filePath: 'src/libs/core/effects/attention/HighlighterSweep.tsx',
-    summary: 'Deterministic highlighter marker band and hand-drawn SVG underline, double-underline, circle, or bracket callouts.',
-    durationInFrames: 100,
+    summary: 'Deterministic highlighter marker, hand-drawn underlines, algebraic cross cancellation, strikethrough, box, and wave strokes with dual-phase exit.',
+    durationInFrames: 110,
     fps: 30,
     width: 1920,
     height: 1080,
@@ -4443,16 +6730,16 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <HighlighterSweep variant="underline" delayFrames={12} durationFrames={22}>
-      <Latex latex="E = mc^2" fontSize={48} />
+    <HighlighterSweep variant="cross" delayFrames={12} durationFrames={22} exit="auto" totalFrames={90}>
+      <Latex latex="2x" fontSize={48} />
     </HighlighterSweep>
   </StageLayout>
 );`,
     props: [
-      {name: 'variant', type: "'marker' | 'underline' | 'double-underline' | 'circle' | 'bracket'", defaultValue: "'underline'", description: 'Callout stroke or marker style.'},
+      {name: 'variant', type: "'marker' | 'underline' | 'double-underline' | 'circle' | 'bracket' | 'strikethrough' | 'cross' | 'box' | 'underline-wave'", defaultValue: "'underline'", description: 'Callout stroke, box, marker, or algebraic cancellation style.'},
       {name: 'organicRoughness', type: 'number', defaultValue: '0.35', description: 'Deterministic Bézier jitter simulating hand-drawn strokes.'},
-      {name: 'color', type: 'string', defaultValue: 'theme.effects.highlightStroke', description: 'Stroke or marker color override.'},
-      {name: 'delayFrames / durationFrames', type: 'number', defaultValue: '0 / 20', description: 'Sweep start delay and draw duration in frames.'},
+      {name: 'easing / exit / totalFrames', type: 'EasingPreset / auto|none / number', defaultValue: "'editorialOut'", description: 'Custom draw curve and symmetric or accelerated exit retraction.'},
+      {name: 'delayFrames / durationFrames', type: 'number', defaultValue: '0 / 20', description: 'Sweep start delay and draw duration (also accepts *Sec variants).'},
     ],
   },
   {
@@ -4462,7 +6749,7 @@ export const Example = () => (
     packageName: '@lib/core',
     name: 'PulseWave',
     filePath: 'src/libs/core/effects/attention/PulseWave.tsx',
-    summary: 'Concentric attention pulse rings for DOM badges (<PulseWave>) and inline SVG plots (<SvgPulseWave>).',
+    summary: 'Concentric attention pulse rings supporting circle, rect/pill border ripple, and crosshair radar lock for DOM and SVG (<SvgPulseWave>).',
     durationInFrames: 120,
     fps: 30,
     width: 1920,
@@ -4472,17 +6759,82 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <PulseWave rings={3} maxRadius={84} mode="loop">
-      <div style={{padding: '16px 28px', borderRadius: 999}}>Key Point</div>
+    <PulseWave shape="rect" boxWidth={220} boxHeight={80} maxRadius={56} mode="loop">
+      <div>Target Card</div>
     </PulseWave>
   </StageLayout>
 );`,
     props: [
-      {name: 'rings', type: 'number', defaultValue: '3', description: 'Number of concentric expanding rings (1–5).'},
-      {name: 'minRadius / maxRadius', type: 'number', defaultValue: '8 / 64', description: 'Inner and outer pulse radii in pixels.'},
-      {name: 'mode', type: "'loop' | 'impulse'", defaultValue: "'loop'", description: 'Continuous rhythmic beacon or single impulse wave.'},
-      {name: 'periodFrames / durationFrames', type: 'number', defaultValue: '60 / 45', description: 'Loop cycle frames or single-impulse duration.'},
-      {name: 'quality / intensity / staticBehavior', type: 'BaseEffectProps', defaultValue: "'balanced' / 1 / 'final'", description: 'Inherits standard BaseEffectProps (fast caps rings to 2, style, disabled).'},
+      {name: 'shape', type: "'circle' | 'rect' | 'pill' | 'crosshair'", defaultValue: "'circle'", description: 'Wave ring shape (rounded rectangle ripples or crosshair target lock).'},
+      {name: 'rings / minRadius / maxRadius', type: 'number', defaultValue: '3 / 8 / 64', description: 'Ring count (1–5) and expansion radii in pixels.'},
+      {name: 'mode / easing', type: "'loop' | 'impulse' / EasingPreset", defaultValue: "'loop' / 'easeOutCubic'", description: 'Continuous rhythmic beacon or single impulse wave.'},
+      {name: 'boxWidth / boxHeight / borderRadius', type: 'number', defaultValue: 'minRadius*2 / 14', description: 'Base card dimensions when shape is rect or pill.'},
+    ],
+  },
+  {
+    id: 'core-leader-callout',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'LeaderCallout',
+    filePath: 'src/libs/core/effects/attention/LeaderCallout.tsx',
+    summary: 'Editorial scientific leader-line callouts (<LeaderCallout>, <SvgLeaderCallout>, <LeaderCalloutGroup>) with 45°/orthogonal elbow routing, optical halo, LaTeX support, and deterministic vertical de-overlap.',
+    durationInFrames: 110,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: LeaderCalloutDemo,
+    usageCode: `import {LeaderCalloutGroup, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <LeaderCalloutGroup
+      minGapPx={72}
+      items={[
+        {id: 'a', anchorX: 640, anchorY: 320, title: 'Cực đại', latex: "f'(x_0) = 0", routing: 'elbow-45'},
+        {id: 'b', anchorX: 820, anchorY: 350, title: 'Điểm uốn', latex: "f''(x_1) = 0", routing: 'orthogonal'},
+      ]}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'anchorX / anchorY / placement', type: 'number / CalloutPlacement', defaultValue: "required / 'auto'", description: 'Target anchor coordinate and automatic quadrant placement.'},
+      {name: 'routing / marker / halo', type: "'elbow-45' | 'orthogonal' | 'straight' / CalloutAnchorMarker / boolean", defaultValue: "'elbow-45' / 'dot' / true", description: 'Leader line routing geometry, anchor endpoint style, and background stroke halo.'},
+      {name: 'latex / title / subtitle / badgeVariant', type: "string / 'glass' | 'solid' | 'minimal'", defaultValue: "'glass'", description: 'LaTeX formula or text badge rendered synchronously after line draw.'},
+      {name: 'LeaderCalloutGroup (minGapPx)', type: 'number', defaultValue: '64', description: 'Deterministic 1D vertical label spacing relaxation preventing overlapping badges.'},
+    ],
+  },
+  {
+    id: 'core-equation-sweep',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'EquationSweep',
+    filePath: 'src/libs/core/typography/EquationSweep.tsx',
+    summary: 'Directional laser-beam reveal and focus-sweeping highlighter for KaTeX equations preserving trust: false.',
+    durationInFrames: 105,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: EquationSweepDemo,
+    usageCode: `import {EquationSweep, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <EquationSweep
+      latex="\\int_0^2 x^2 \\, dx = \\frac{8}{3}"
+      displayMode
+      fontSize={52}
+      mode="reveal"
+      durationSec={1.2}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'latex / displayMode / fontSize', type: 'string / boolean / number', defaultValue: 'optional / false', description: 'LaTeX expression rendered cleanly via <Latex> (or custom children).'},
+      {name: 'mode / direction', type: "'reveal' | 'sweep-highlight' | 'dual-wave' / 'ltr' | 'rtl'", defaultValue: "'reveal' / 'ltr'", description: 'Clipped beam reveal or dim-to-lit term spotlighting sweep.'},
+      {name: 'beamWidthPx / beamColor / dimBaseOpacity', type: 'number / string / number', defaultValue: '44 / accent / 0.28', description: 'Scan beam width, tint, and unread opacity for sweep-highlight.'},
+      {name: 'delayFrames / durationFrames / exit', type: 'MotionTimingProps', defaultValue: '0 / 28 / auto|none', description: 'Timing in frames or *Sec variants with dual-phase exit.'},
     ],
   },
   {
@@ -4492,7 +6844,7 @@ export const Example = () => (
     packageName: '@lib/core',
     name: 'AuroraMeshBackdrop',
     filePath: 'src/libs/core/effects/backdrops/AuroraMeshBackdrop.tsx',
-    summary: 'Deterministic Lissajous radial-gradient aurora mesh backdrop tailored for Dark and Light themes without heavy GPU blur passes.',
+    summary: 'GPU translate3d-only Lissajous radial-gradient aurora backdrop with orbs, tilted ribbons, studio spotlight-wash variants, and central quietCenter protection.',
     durationInFrames: 180,
     fps: 30,
     width: 1920,
@@ -4502,17 +6854,25 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <AuroraMeshBackdrop periodFrames={240} intensity={0.9} />
+    <AuroraMeshBackdrop
+      variant="ribbons"
+      angleDeg={-22}
+      quietCenter={0.6}
+      periodFrames={240}
+      intensity={0.9}
+    />
     <div style={{position: 'relative', zIndex: 1}}>
       <Latex latex="e^{i\\pi} + 1 = 0" fontSize={56} />
     </div>
   </StageLayout>
 );`,
     props: [
-      {name: 'palette', type: 'string[]', defaultValue: 'theme.effects.auroraPalette', description: 'Array of orb colors (hex or rgb).'},
-      {name: 'periodFrames', type: 'number', defaultValue: '240', description: 'Full ambient Lissajous cycle length in frames.'},
-      {name: 'speed', type: 'number', defaultValue: '1', description: 'Angular speed multiplier.'},
-      {name: 'baseOpacity', type: 'number', defaultValue: '0.28 dark / 0.17 light', description: 'Peak orb opacity scaled by intensity.'},
+      {name: 'variant', type: "'orbs' | 'ribbons' | 'spotlight-wash'", defaultValue: "'orbs'", description: 'Visual topology (isotropic orbs, tilted ribbon bands, or overhead spotlight wash).'},
+      {name: 'quietCenter', type: 'number', defaultValue: '0', description: 'Attenuates central focal area (0..0.9) so foreground titles remain crisp.'},
+      {name: 'angleDeg', type: 'number', defaultValue: '-24', description: 'Tilt angle in degrees for ribbons variant.'},
+      {name: 'palette', type: 'string[]', defaultValue: 'theme.effects.auroraPalette', description: 'Array of orb/ribbon colors (hex or rgb).'},
+      {name: 'periodFrames / periodSec', type: 'number', defaultValue: '240', description: 'Full ambient Lissajous cycle length.'},
+      {name: 'baseOpacity', type: 'number', defaultValue: 'luminance-calibrated', description: 'Peak gradient opacity scaled by intensity.'},
     ],
   },
   {
@@ -4522,7 +6882,7 @@ export const Example = () => (
     packageName: '@lib/core',
     name: 'DotGridBackdrop',
     filePath: 'src/libs/core/effects/backdrops/DotGridBackdrop.tsx',
-    summary: 'Technical dot or crosshair SVG grid supporting ultra-light <pattern> mode, expanding radial ripple, and horizontal radar sweep.',
+    summary: 'Technical SVG marker grid supporting GPU <mask> wave engine (ripple/radar/wave-mask in <=12 nodes), 5 marker shapes, edgeFadePct, and quietCenter.',
     durationInFrames: 120,
     fps: 30,
     width: 1920,
@@ -4532,14 +6892,23 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <DotGridBackdrop variant="ripple" shape="dot" spacing={60} periodFrames={90} />
+    <DotGridBackdrop
+      variant="ripple"
+      shape="hex"
+      spacing={48}
+      edgeFadePct={18}
+      quietCenter={0.55}
+      periodFrames={90}
+    />
   </StageLayout>
 );`,
     props: [
-      {name: 'variant', type: "'pattern' | 'ripple' | 'radar'", defaultValue: "'pattern'", description: 'Static SVG pattern or wave-reactive dot field.'},
-      {name: 'shape', type: "'dot' | 'cross'", defaultValue: "'dot'", description: 'Grid marker geometry.'},
+      {name: 'variant', type: "'pattern' | 'ripple' | 'radar' | 'wave-mask'", defaultValue: "'pattern'", description: 'Static SVG pattern or animated wave modulation.'},
+      {name: 'shape', type: "'dot' | 'cross' | 'plus' | 'diamond' | 'hex'", defaultValue: "'dot'", description: 'Grid marker geometry.'},
+      {name: 'renderMode', type: "'auto' | 'mask' | 'nodes'", defaultValue: "'auto'", description: "'mask' uses GPU <pattern>+<mask> (<=12 SVG nodes); 'nodes' scales per-dot radii."},
+      {name: 'edgeFadePct', type: 'number', defaultValue: '0', description: 'Soft border fade percentage (0..50) avoiding hard stage edges.'},
+      {name: 'quietCenter', type: 'number', defaultValue: '0', description: 'Attenuates grid density inside central title basin (0..0.85).'},
       {name: 'spacing', type: 'number', defaultValue: '64', description: 'Grid cell spacing in composition pixels.'},
-      {name: 'origin', type: '{x: number; y: number}', defaultValue: '{x: 50, y: 50}', description: 'Wave epicenter for ripple mode.'},
     ],
   },
   {
@@ -4549,7 +6918,7 @@ export const Example = () => (
     packageName: '@lib/core',
     name: 'ParticleField',
     filePath: 'src/libs/core/effects/backdrops/ParticleField.tsx',
-    summary: 'Seek-safe closed-form deterministic particle generator for ambient dust, rising sparks, celebratory confetti, and orbital electrons.',
+    summary: 'Seek-safe closed-form particle generator with 5 presets (including flow curl streams), 5 shapes, depthStrata, edgeFadePx, avoidCenterPct, and exact seamlessLoop.',
     durationInFrames: 150,
     fps: 30,
     width: 1920,
@@ -4559,14 +6928,24 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <ParticleField preset="electrons" count={40} origin={{x: 50, y: 50}} />
+    <ParticleField
+      preset="flow"
+      shape="streak"
+      count={48}
+      depthStrata={3}
+      edgeFadePx={72}
+      avoidCenterPct={0.6}
+      seamlessLoop
+    />
   </StageLayout>
 );`,
     props: [
-      {name: 'preset', type: "'dust' | 'sparks' | 'confetti' | 'electrons'", defaultValue: "'dust'", description: 'Closed-form trajectory model.'},
-      {name: 'count', type: 'number', defaultValue: '36', description: 'Particle count (capped by quality tier).'},
-      {name: 'speed', type: 'number', defaultValue: '1', description: 'Velocity multiplier.'},
-      {name: 'origin', type: '{x: number; y: number}', defaultValue: '{x: 50, y: 50}', description: 'Percent launch or orbit center for confetti/electrons.'},
+      {name: 'preset', type: "'dust' | 'sparks' | 'confetti' | 'electrons' | 'flow'", defaultValue: "'dust'", description: 'Closed-form trajectory model.'},
+      {name: 'shape', type: "'circle' | 'rect' | 'streak' | 'star' | 'hexagon'", defaultValue: "'circle' (or 'rect' for confetti)", description: 'Particle vector geometry.'},
+      {name: 'depthStrata', type: '1 | 2 | 3', defaultValue: '2', description: 'Depth parallax planes scaling particle speed, size, and opacity.'},
+      {name: 'edgeFadePx', type: 'number', defaultValue: '64', description: 'Border fade margin in px eliminating wrap-around pop-in seams.'},
+      {name: 'avoidCenterPct', type: 'number', defaultValue: '0', description: 'Attenuates opacity in central focal zone (0..0.9).'},
+      {name: 'seamlessLoop', type: 'boolean', defaultValue: 'false', description: 'Locks velocities to integer cycle harmonics across durationInFrames.'},
     ],
   },
   {
@@ -4575,8 +6954,8 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'FilmGrainOverlay',
-    filePath: 'src/libs/core/effects/backdrops/FilmGrainOverlay.tsx',
-    summary: 'Micro-texture SVG feTurbulence overlay with collision-safe filter IDs and codec-friendly static seed by default.',
+    filePath: 'src/libs/core/effects/atmosphere/FilmGrainOverlay.tsx',
+    summary: 'Micro-texture SVG feTurbulence overlay with tiled 256x256 <pattern> cache for fast Chromium rasterization and silver-halide / paper-fibers variants.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4586,15 +6965,211 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <AuroraMeshBackdrop />
-    <FilmGrainOverlay opacity={0.04} />
+    <AuroraMeshBackdrop variant="spotlight-wash" quietCenter={0.45} />
+    <FilmGrainOverlay variant="paper-fibers" tiled tileSizePx={256} opacity={0.08} />
   </StageLayout>
 );`,
     props: [
+      {name: 'variant', type: "'silver-halide' | 'paper-fibers'", defaultValue: "'silver-halide'", description: 'Cinema film grain or woven paper fiber aesthetic (multiply blend on light themes).'},
+      {name: 'tiled', type: 'boolean', defaultValue: "true outside 'high'", description: 'Caches turbulence inside a small tiled SVG <pattern> for ~30x faster raster.'},
+      {name: 'tileSizePx', type: 'number', defaultValue: '256', description: 'Square pattern tile size in px when tiled=true (64..512).'},
+      {name: 'blendMode', type: "CSSProperties['mixBlendMode']", defaultValue: 'auto by variant/theme', description: 'Optional CSS mix-blend-mode override.'},
       {name: 'opacity', type: 'number', defaultValue: 'theme.effects.grainOpacity', description: 'Grain layer opacity.'},
-      {name: 'baseFrequency', type: 'number', defaultValue: '0.78', description: 'SVG feTurbulence baseFrequency.'},
       {name: 'animated', type: 'boolean', defaultValue: 'false', description: 'Steps turbulence seed every holdFrames when enabled.'},
-      {name: 'quality', type: "'fast' | 'balanced' | 'high'", defaultValue: "'balanced'", description: "'fast' bypasses turbulence filter; 'high' uses multi-octave noise."},
+    ],
+  },
+  {
+    id: 'core-blueprint-grid-backdrop',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'BlueprintGridBackdrop',
+    filePath: 'src/libs/core/effects/backdrops/BlueprintGridBackdrop.tsx',
+    summary: 'StageContext-responsive technical drafting blueprint backdrop supporting graph-paper (nested patterns < 15 SVG nodes), polar radar sweep, and horizon-3d perspective floor.',
+    durationInFrames: 180,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: BlueprintGridBackdropDemo,
+    usageCode: `import {BlueprintGridBackdrop, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <BlueprintGridBackdrop
+      variant="graph-paper"
+      majorStepPx={120}
+      subdivisions={5}
+      showCrosshairs
+      radialFade={0.65}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'variant', type: "'graph-paper' | 'polar' | 'horizon-3d'", defaultValue: "'graph-paper'", description: 'Technical grid, circular polar radar, or vanishing-point 3D floor grid.'},
+      {name: 'majorStepPx', type: 'number', defaultValue: '120', description: 'Major grid spacing scaled automatically across 16:9, 9:16, and 4K stages.'},
+      {name: 'subdivisions', type: 'number', defaultValue: '5', description: 'Minor subdivisions per major cell in graph-paper mode.'},
+      {name: 'radialDivisions', type: 'number', defaultValue: '12', description: 'Angular spokes in polar mode or converging lines in horizon-3d.'},
+      {name: 'radialFade', type: 'number', defaultValue: '0.65', description: 'Radial mask edge attenuation (0..1).'},
+      {name: 'animated', type: 'boolean', defaultValue: 'true', description: 'Slow pan / radar sweep / floor travel (frozen under reducedMotion).'},
+    ],
+  },
+  {
+    id: 'core-contour-wave-backdrop',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'ContourWaveBackdrop',
+    filePath: 'src/libs/core/effects/backdrops/ContourWaveBackdrop.tsx',
+    summary: 'Periodic 2*pi-seamless vector contour waves supporting Marching Squares topographic isolines with stitched paths and layered harmonic silk ribbons with quietCenter protection.',
+    durationInFrames: 180,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: ContourWaveBackdropDemo,
+    usageCode: `import {ContourWaveBackdrop, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <ContourWaveBackdrop
+      variant="topographic"
+      levels={7}
+      quietCenter={0.5}
+      periodFrames={180}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'variant', type: "'topographic' | 'silks'", defaultValue: "'topographic'", description: 'Marching Squares topographic isolines or layered harmonic silk ribbons.'},
+      {name: 'levels', type: 'number', defaultValue: '7', description: 'Contour level or silk ribbon count (capped by quality tier).'},
+      {name: 'frequency', type: 'number', defaultValue: '1', description: 'Spatial frequency multiplier.'},
+      {name: 'amplitude', type: 'number', defaultValue: '52 (silks) / 1 (topo)', description: 'Wave amplitude or harmonic field steepness.'},
+      {name: 'filledBands', type: 'boolean', defaultValue: 'true', description: 'Adds soft gradient skirts beneath silk curves.'},
+      {name: 'quietCenter', type: 'number', defaultValue: '0.45', description: 'Attenuates central focal area (0..0.9) to preserve text contrast.'},
+    ],
+  },
+  {
+    id: 'core-constellation-backdrop',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'ConstellationBackdrop',
+    filePath: 'src/libs/core/effects/backdrops/ConstellationBackdrop.tsx',
+    summary: 'Periodic 2*pi knowledge-network graph and divergence-free RK2 curl flow-streams with area-scaled density, quality caps, quietCenter, and traveling pulse highlights.',
+    durationInFrames: 210,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: ConstellationBackdropDemo,
+    usageCode: `import {ConstellationBackdrop, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <ConstellationBackdrop
+      variant="network"
+      count={26}
+      connectRadiusPx={210}
+      quietCenter={0.45}
+      showPulse
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'variant', type: "'network' | 'flow-streams'", defaultValue: "'network'", description: 'Proximity node-link constellation or divergence-free RK2 curl streamlines.'},
+      {name: 'count', type: 'number', defaultValue: '24 / 20', description: 'Node or streamline count (capped by quality tier).'},
+      {name: 'connectRadiusPx', type: 'number', defaultValue: '210', description: 'Connection distance threshold in px at 1080p reference.'},
+      {name: 'quietCenter', type: 'number', defaultValue: '0.45', description: 'Central attenuation strength (0..0.85) protecting title readability.'},
+      {name: 'showPulse', type: 'boolean', defaultValue: 'true', description: 'Deterministic hub pulse rings and traveling dash highlights along streamlines.'},
+    ],
+  },
+  {
+    id: 'core-backdrop-stage',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'BackdropStage',
+    filePath: 'src/libs/core/effects/backdrops/BackdropStage.tsx',
+    summary: 'Single-tag STEM backdrop orchestrator providing 7 curated multi-layer presets with automatic quietCenter scrim, vignette, film grain, and 4-theme contrast balance.',
+    durationInFrames: 210,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: BackdropStageDemo,
+    usageCode: `import {BackdropStage, Latex, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <BackdropStage preset="topographic-zen" quietCenter="strong">
+      <div style={{display: 'grid', placeItems: 'center', height: '100%'}}>
+        <Latex latex="\\nabla^2 \\phi = 0" fontSize={64} />
+      </div>
+    </BackdropStage>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'preset', type: "'studio-aurora' | 'engineering-blueprint' | 'academic-notebook' | 'quantum-mesh' | 'topographic-zen' | 'cyber-constellation' | 'horizon-stage'", defaultValue: "'studio-aurora'", description: 'Curated multi-layer STEM backdrop recipe.'},
+      {name: 'quietCenter', type: "'none' | 'subtle' | 'strong'", defaultValue: "'subtle'", description: 'Central figure-ground protection scrim & attenuation level.'},
+      {name: 'withVignette', type: 'boolean', defaultValue: 'true', description: 'Overlays AtmosphericVignette edge framing.'},
+      {name: 'withGrain', type: 'boolean', defaultValue: 'true', description: 'Adds theme-appropriate silver-halide or paper-fibers micro-texture.'},
+      {name: 'focusCenter', type: '[number, number]', defaultValue: '[50, 50]', description: 'Focal clear coordinates [x%, y%] for SplitFrame layouts.'},
+      {name: 'accentColor', type: 'string', defaultValue: 'theme.colors.accent', description: 'Optional accent tint override across composed layers.'},
+    ],
+  },
+  {
+    id: 'core-glass-surface',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'GlassSurface',
+    filePath: 'src/libs/core/surfaces/GlassSurface.tsx',
+    summary: 'Composable Apple Liquid Glass material container with 5 elevation shadow levels, 45deg specular rim bevel, contrast-safe fast fallback, and optional frost noise + shimmer.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: GlassSurfaceDemo,
+    usageCode: `import {GlassSurface, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <GlassSurface elevation="lg" rimLight sheen padding={32} borderRadius={20}>
+      <div>Liquid Glass Card</div>
+    </GlassSurface>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'elevation', type: "'flat' | 'sm' | 'md' | 'lg' | 'floating'", defaultValue: "'md'", description: 'Maps directly to theme.effects.elevationShadows.'},
+      {name: 'rimLight', type: 'boolean', defaultValue: 'true', description: 'Renders 45deg top-left highlight and bottom-right shadow bevel.'},
+      {name: 'sheen', type: 'boolean', defaultValue: 'false', description: 'Overlays a synchronized ShimmerSheen specular pass.'},
+      {name: 'frostNoiseOpacity', type: 'number', defaultValue: '0', description: 'Micro frost texture rendered strictly at quality="high".'},
+    ],
+  },
+  {
+    id: 'core-shimmer-sheen',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'ShimmerSheen',
+    filePath: 'src/libs/core/surfaces/ShimmerSheen.tsx',
+    summary: 'Tier-1 GPU diagonal specular highlight sweep with periodic loop/pauseRatio or single-shot impulse mode and automatic reducedMotion suppression.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: ShimmerSheenDemo,
+    usageCode: `import {GlassSurface, ShimmerSheen, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <ShimmerSheen mode="loop" periodSec={2.5} pauseRatio={0.4} borderRadius={20}>
+      <GlassSurface elevation="lg" padding={36}>Keynote Highlight</GlassSurface>
+    </ShimmerSheen>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'mode', type: "'loop' | 'impulse'", defaultValue: "'loop'", description: 'Repeats periodically or plays a single sweep impulse.'},
+      {name: 'angleDeg', type: 'number', defaultValue: '115', description: 'Diagonal gradient angle in degrees.'},
+      {name: 'periodSec', type: 'number', defaultValue: '3', description: 'Cycle duration in seconds when mode="loop".'},
+      {name: 'pauseRatio', type: 'number', defaultValue: '0.45', description: 'Fraction of cycle kept resting between sweeps.'},
     ],
   },
   {
@@ -4603,8 +7178,8 @@ export const Example = () => (
     libraryLabel: 'Core Primitives',
     packageName: '@lib/core',
     name: 'TiltCard3D',
-    filePath: 'src/libs/core/effects/depth/TiltCard3D.tsx',
-    summary: '2.5D perspective container with spring entrance or ambient float tilt, glassmorphism surface, and synchronized specular sheen.',
+    filePath: 'src/libs/core/surfaces/TiltCard3D.tsx',
+    summary: '2.5D perspective container v2 built on GlassSurface with Fresnel-modulated specular sheen, theme elevationShadows, and optional ShimmerSheen.',
     durationInFrames: 120,
     fps: 30,
     width: 1920,
@@ -4614,16 +7189,140 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <TiltCard3D mode="float" maxRotateX={6} maxRotateY={8} padding={36}>
-      <div>2.5D Specular Glass Card</div>
+    <TiltCard3D mode="float" elevation="floating" rimLight shimmer padding={36}>
+      <div>2.5D Fresnel Liquid Glass Card</div>
     </TiltCard3D>
   </StageLayout>
 );`,
     props: [
       {name: 'mode', type: "'float' | 'entrance'", defaultValue: "'float'", description: 'Continuous gentle breathing tilt or spring entrance settle.'},
-      {name: 'perspective', type: 'number', defaultValue: '1200', description: 'CSS 3D perspective depth in pixels.'},
-      {name: 'glass', type: 'boolean', defaultValue: 'true', description: 'Applies theme.effects glass background, border, and blur.'},
-      {name: 'showSheen', type: 'boolean', defaultValue: 'true', description: 'Renders dynamic angle-coupled specular highlight.'},
+      {name: 'elevation', type: "'flat' | 'sm' | 'md' | 'lg' | 'floating'", defaultValue: "'lg'", description: 'Theme elevation shadow level.'},
+      {name: 'rimLight', type: 'boolean', defaultValue: 'true', description: 'Applies Fresnel-modulated 45deg Liquid Glass rim bevel.'},
+      {name: 'shimmer', type: 'boolean', defaultValue: 'false', description: 'Adds an animated ShimmerSheen sweep across the face.'},
+    ],
+  },
+  {
+    id: 'core-depth-parallax-stack',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'DepthParallaxStack',
+    filePath: 'src/libs/core/effects/camera/DepthParallaxStack.tsx',
+    summary: 'Multi-plane 2.5D Z-depth parallax stack preserving rest scale (preserveSize), optical DoF blur capped by quality tier, and seamless CameraContext coupling.',
+    durationInFrames: 120,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: DepthParallaxStackDemo,
+    usageCode: `import {DepthParallaxStack, ParallaxLayer, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <DepthParallaxStack driftPx={{x: 40, y: 20}} focusZ={0} dofBlurMaxPx={3}>
+      <ParallaxLayer z={-400} atmosphericFade={0.25}><div>Background</div></ParallaxLayer>
+      <ParallaxLayer z={0}><div>Focal Subject</div></ParallaxLayer>
+      <ParallaxLayer z={180}><div>Foreground Badge</div></ParallaxLayer>
+    </DepthParallaxStack>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'perspectivePx', type: 'number', defaultValue: '1200', description: 'Focal distance used to scale f/(f-z) parallax gain.'},
+      {name: 'driftPx', type: '{x: number; y: number}', defaultValue: 'undefined', description: 'Deterministic ambient camera drift amplitude.'},
+      {name: 'focusZ', type: 'number', defaultValue: '0', description: 'Sharp focal Z-plane for optional DoF blur.'},
+      {name: 'dofBlurMaxPx', type: 'number', defaultValue: '0', description: 'Max DoF blur (capped at 3px in balanced, 0 in fast).'},
+    ],
+  },
+  {
+    id: 'core-atmospheric-vignette',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'AtmosphericVignette',
+    filePath: 'src/libs/core/effects/atmosphere/AtmosphericVignette.tsx',
+    summary: 'Tier-1 GPU radial-gradient framing overlay with asymmetrical focusCenter, optional studio corner glow, and theme-tuned edge tint for Dark, Light, and Academic Paper.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: AtmosphericVignetteDemo,
+    usageCode: `import {AtmosphericVignette, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <div>Main Slide Content</div>
+    <AtmosphericVignette focusCenter={[35, 50]} innerRadiusPct={40} outerRadiusPct={95} />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'focusCenter', type: '[number, number]', defaultValue: '[50, 50]', description: 'Clear visual focus [x%, y%] allowing asymmetrical framing.'},
+      {name: 'innerRadiusPct', type: 'number', defaultValue: '42', description: 'Clear interior radius percentage before falloff begins.'},
+      {name: 'outerRadiusPct', type: 'number', defaultValue: '98', description: 'Outer radius percentage reaching full vignetteColor.'},
+      {name: 'cornerGlowColor', type: 'string', defaultValue: 'undefined', description: 'Optional subtle ambient corner studio glow tint.'},
+    ],
+  },
+  {
+    id: 'core-camera-rig',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'CameraRig',
+    filePath: 'src/libs/core/effects/camera/CameraRig.tsx',
+    summary: 'Deterministic 2D/2.5D virtual camera orchestrating smooth keyframe pan/zoom/rotation, damped directional shakes, automatic DepthParallaxStack coupling, and vestibular-safe reducedMotion cuts.',
+    durationInFrames: 165,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: CameraRigDemo,
+    usageCode: `import {CameraRig, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout padding={0}>
+    <CameraRig
+      unit="percent"
+      keyframes={[
+        {atSec: 0, x: 50, y: 50, zoom: 1},
+        {atSec: 1.5, x: 75, y: 30, zoom: 2},
+      ]}
+      shakes={[{atSec: 1.5, durationSec: 0.35, amplitudePx: 8, direction: [1, 0]}]}
+    >
+      <div>STEM Diagram Content</div>
+    </CameraRig>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'keyframes', type: 'CameraKeyframe[]', defaultValue: 'required', description: 'Sorted timeline keyframes with atSec/atFrame, x/y, zoom, rotationDeg, tilt.'},
+      {name: 'unit', type: "'px' | 'percent'", defaultValue: "'percent'", description: 'Coordinate unit for focus points x and y.'},
+      {name: 'shakes', type: 'CameraShakeEvent[]', defaultValue: 'undefined', description: 'Deterministic damped impact vibrations (disabled under reducedMotion).'},
+      {name: 'defaultEasing', type: 'NonSpringEasingPreset', defaultValue: "'editorialOut'", description: 'Default interpolation curve between camera keyframes.'},
+    ],
+  },
+  {
+    id: 'core-prism-split-reveal',
+    libraryId: 'core',
+    libraryLabel: 'Core Primitives',
+    packageName: '@lib/core',
+    name: 'PrismSplitReveal',
+    filePath: 'src/libs/core/motion/transitions/PrismSplitReveal.tsx',
+    summary: 'Tier-1 GPU chromatic dispersion entrance converging two theme-calibrated prism color channels into crisp zero-overhead content upon settle.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    demoComponent: PrismSplitRevealDemo,
+    usageCode: `import {PrismSplitReveal, StageLayout} from '@lib/core';
+
+export const Example = () => (
+  <StageLayout>
+    <PrismSplitReveal spreadPx={24} durationFrames={26}>
+      <h1>Chromatic Optical Reveal</h1>
+    </PrismSplitReveal>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'spreadPx', type: 'number', defaultValue: '22', description: 'Maximum horizontal chromatic split distance at t=0.'},
+      {name: 'prismColors', type: '[string, string]', defaultValue: 'theme.effects.prismColors', description: 'Two dispersion channel tints.'},
+      {name: 'springPreset / easing', type: "SpringPresetName / EasingPreset", defaultValue: "'snappy' / 'spring'", description: 'Perceptual spring preset or custom easing driving convergence.'},
+      {name: 'ghostOpacity', type: 'number', defaultValue: '0.72', description: 'Peak ghost channel opacity mid-transition.'},
     ],
   },
   {
@@ -4633,7 +7332,7 @@ export const Example = () => (
     packageName: '@lib/core',
     name: 'MotionBlurTrail',
     filePath: 'src/libs/core/effects/temporal/MotionBlurTrail.tsx',
-    summary: 'Temporal strobe echo trail rendering historical ghost snapshots via nested StaticFrameProvider frames.',
+    summary: 'Temporal strobe echo trail v2 with stepSec timing, activeStart/activeEnd ghost gating, and neutral/chromatic/accent tint modes.',
     durationInFrames: 120,
     fps: 30,
     width: 1920,
@@ -4643,7 +7342,7 @@ export const Example = () => (
 
 export const Example = () => (
   <StageLayout>
-    <MotionBlurTrail ghostCount={4} stepFrames={2} maxOpacity={0.36}>
+    <MotionBlurTrail ghostCount={4} stepFrames={2} tintMode="chromatic" activeEndFrame={30}>
       <SpringSlide fromX={-240} fromY={0}>
         <div>Strobe Motion Trail</div>
       </SpringSlide>
@@ -4652,9 +7351,9 @@ export const Example = () => (
 );`,
     props: [
       {name: 'ghostCount', type: 'number', defaultValue: '4', description: 'Number of trailing historical frames (capped by quality tier).'},
-      {name: 'stepFrames', type: 'number', defaultValue: '2', description: 'Frame interval between consecutive trailing ghosts.'},
-      {name: 'maxOpacity / decay', type: 'number', defaultValue: '0.36 / 0.65', description: 'Leading ghost opacity and exponential fade factor.'},
-      {name: 'blurPx', type: 'number', defaultValue: '0', description: "Optional progressive ghost blur when quality='high'."},
+      {name: 'stepFrames / stepSec', type: 'number', defaultValue: '2', description: 'Interval between trailing historical ghosts in frames or seconds.'},
+      {name: 'activeStartFrame / activeEndFrame', type: 'number', defaultValue: 'undefined', description: 'Emits 0 ghost clones outside the active motion window.'},
+      {name: 'tintMode', type: "'neutral' | 'chromatic' | 'accent'", defaultValue: "'neutral'", description: 'Echo tinting mode across theme prismColors or accent.'},
     ],
   },
   {
@@ -4664,7 +7363,7 @@ export const Example = () => (
     packageName: '@lib/general',
     name: 'TitleCard',
     filePath: 'src/libs/general/TitleCard.tsx',
-    summary: 'Responsive opening or chapter title screen scaled dynamically from StageContext (scaleFrom1080p & safeInsets).',
+    summary: 'Studio title & chapter card v2 with 5 variants, ReactNode/LaTeX support, aspect-aware computeLayoutScale (sharp >= 60px on 9:16), optical centering, accent rule, and optional BackdropStage.',
     durationInFrames: 90,
     fps: 30,
     width: 1920,
@@ -4672,28 +7371,40 @@ export const Example = () => (
     supportsMultiAspect: true,
     demoComponent: TitleCardDemo,
     usageCode: `import {Sequence} from 'remotion';
-import {StageLayout} from '@lib/core';
+import {Latex, StageLayout} from '@lib/core';
 import {TitleCard} from '@lib/general';
 
 export const Example = () => (
   <StageLayout safeArea="broadcast-title">
     <Sequence from={0} durationInFrames={90}>
       <TitleCard
-        title="Chapter 1: Calculus"
-        subtitle="Visualizing area under curves with Remotion"
+        variant="glass-card"
+        motionPreset="masked-rise"
+        backdropPreset="studio-aurora"
+        eyebrow="CHƯƠNG 01 · GIẢI TÍCH"
+        title={<span>Tích phân <Latex latex="\\int_a^b f(x)\\,dx" fontSize={72} /></span>}
+        subtitle="Trực quan hóa diện tích hình thang cong"
+        showAccentRule
         fadeInFrames={18}
-        fadeOutEndFrames={12}
+        outFrames={12}
         totalFrames={90}
       />
     </Sequence>
   </StageLayout>
 );`,
     props: [
-      {name: 'title', type: 'string', defaultValue: 'required', description: 'Main heading text.'},
-      {name: 'subtitle', type: 'string', defaultValue: 'undefined', description: 'Optional secondary line.'},
-      {name: 'align', type: "'center' | 'left'", defaultValue: "'center'", description: 'Horizontal text alignment.'},
+      {name: 'title', type: 'ReactNode', defaultValue: 'required', description: 'Main display title (plain string, JSX, or <Latex />).'},
+      {name: 'subtitle', type: 'ReactNode', defaultValue: 'undefined', description: 'Optional secondary subtitle line.'},
+      {name: 'eyebrow', type: 'ReactNode', defaultValue: 'undefined', description: 'Uppercase tracked kicker displayed above title.'},
+      {name: 'chapterNumber', type: 'string | number', defaultValue: 'undefined', description: 'Section/chapter index shown in chapter & split-hero variants.'},
+      {name: 'meta', type: 'ReactNode', defaultValue: 'undefined', description: 'Metadata footer line (author, unit, duration).'},
+      {name: 'variant', type: "'centered' | 'editorial' | 'chapter' | 'split-hero' | 'glass-card'", defaultValue: "'centered'", description: 'Visual framing archetype.'},
+      {name: 'motionPreset', type: "'spring-slide' | 'masked-rise' | 'kinetic'", defaultValue: "'spring-slide'", description: 'Entrance choreography preset for title/subtitle.'},
+      {name: 'showAccentRule', type: 'boolean', defaultValue: 'auto', description: 'Draws animated horizontal accent rule below title.'},
+      {name: 'backdropPreset', type: 'BackdropStagePreset', defaultValue: 'undefined', description: 'Optional BackdropStage rendered behind the title card.'},
+      {name: 'align', type: "'center' | 'left'", defaultValue: 'auto by variant', description: 'Horizontal text alignment override.'},
       {name: 'fadeInFrames', type: 'number', defaultValue: '20', description: 'Fade-in duration in frames.'},
-      {name: 'fadeOutEndFrames', type: 'number', defaultValue: '0', description: 'Fade-out duration before totalFrames.'},
+      {name: 'outFrames', type: 'number', defaultValue: 'fadeOutEndFrames (0)', description: 'Exit fade duration before totalFrames.'},
       {name: 'totalFrames', type: 'number', defaultValue: 'useSafeVideoConfig()', description: 'Sequence frame count for fade-out.'},
     ],
   },
@@ -4704,7 +7415,7 @@ export const Example = () => (
     packageName: '@lib/general',
     name: 'SplitFrame',
     filePath: 'src/libs/general/SplitFrame.tsx',
-    summary: 'Two-pane layout switching automatically between row (16:9) and column (9:16) via useStageContext().orientation.',
+    summary: 'Adaptive two-pane frame v2 with header/footer slots, hairline/gradient dividers, pane surfaces (none/subtle/card/glass), portraitRatio, swapOnPortrait, and intrinsic vertical stacking.',
     durationInFrames: 60,
     fps: 30,
     width: 1920,
@@ -4712,26 +7423,220 @@ export const Example = () => (
     supportsMultiAspect: true,
     demoComponent: SplitFrameDemo,
     usageCode: `import {StageLayout} from '@lib/core';
-import {SplitFrame} from '@lib/general';
+import {SplitFrame, StepBadge} from '@lib/general';
 
 export const Example = () => (
   <StageLayout safeArea="social-vertical">
     <SplitFrame
       ratio={[1.2, 1]}
+      divider="gradient"
+      paneSurface="glass"
+      verticalAlign="stretch"
+      animatePanes
       respectSafeArea
+      header={<StepBadge step={1} label="Trực quan & Công thức" />}
       left={<VisualContent />}
       right={<FormulaContent />}
     />
   </StageLayout>
 );`,
     props: [
-      {name: 'left', type: 'ReactNode', defaultValue: 'required', description: 'Primary visual or graph slot.'},
-      {name: 'right', type: 'ReactNode', defaultValue: 'required', description: 'Explanation or formula slot.'},
-      {name: 'ratio', type: '[number, number]', defaultValue: '[1.3, 1]', description: 'Flex ratio between left and right panes.'},
-      {name: 'direction', type: "'row' | 'column'", defaultValue: 'auto (stage.orientation)', description: 'Optional explicit stack direction overriding automatic portrait/landscape switching.'},
+      {name: 'left', type: 'ReactNode', defaultValue: 'required', description: 'Primary visual or graph pane.'},
+      {name: 'right', type: 'ReactNode', defaultValue: 'required', description: 'Explanation or formula pane.'},
+      {name: 'header / footer', type: 'ReactNode', defaultValue: 'undefined', description: 'Shared header and footer strips spanning both panes.'},
+      {name: 'ratio', type: '[number, number]', defaultValue: '[1.3, 1]', description: 'Horizontal flex ratio between left and right panes.'},
+      {name: 'portraitRatio', type: '[number, number]', defaultValue: 'undefined (intrinsic)', description: 'Optional height ratio when stacked on 9:16 portrait.'},
+      {name: 'swapOnPortrait', type: 'boolean', defaultValue: 'false', description: 'Swaps pane order vertically on portrait stages.'},
+      {name: 'divider', type: "'none' | 'hairline' | 'gradient'", defaultValue: "'none'", description: 'Divider rendered between the two panes.'},
+      {name: 'paneSurface', type: "'none' | 'subtle' | 'card' | 'glass'", defaultValue: "'none'", description: 'Container surface wrapping each pane.'},
+      {name: 'verticalAlign', type: "'center' | 'start' | 'stretch'", defaultValue: "'center'", description: 'Cross-axis alignment across row panes.'},
+      {name: 'animatePanes', type: 'boolean', defaultValue: 'false', description: 'Staggers MaskedRise + Fade across panes.'},
+      {name: 'direction', type: "'row' | 'column'", defaultValue: 'auto (stage.orientation)', description: 'Optional explicit stack direction override.'},
       {name: 'respectSafeArea', type: 'boolean', defaultValue: 'false', description: 'Adds StageContext safeInsets around outer padding.'},
-      {name: 'gap', type: 'number', defaultValue: '64 (36 portrait)', description: 'Space between panes in pixels.'},
-      {name: 'padding', type: 'number', defaultValue: '80 (1.5×panelPadding portrait)', description: 'Outer safe padding in pixels.'},
+      {name: 'gap / padding', type: 'number', defaultValue: '64 / 80 (36 / 42 portrait)', description: 'Pane spacing and outer padding in pixels.'},
+    ],
+  },
+  {
+    id: 'general-slide-frame',
+    libraryId: 'general',
+    libraryLabel: 'General Presentation',
+    packageName: '@lib/general',
+    name: 'SlideFrame',
+    filePath: 'src/libs/general/SlideFrame.tsx',
+    summary: 'Master presentation slide container integrating BackdropStage, SafeAreaBox, structured header (step badge, kicker, title, slide counter), flexible body, and bottom progress bar.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    supportsMultiAspect: true,
+    demoComponent: SlideFrameDemo,
+    usageCode: `import {Latex, StageLayout} from '@lib/core';
+import {SlideFrame} from '@lib/general';
+
+export const Example = () => (
+  <StageLayout safeArea="broadcast-action">
+    <SlideFrame
+      kicker="PHẦN 2 · GIẢI TÍCH"
+      title="Định lý Cơ bản của Giải tích"
+      step={2}
+      slideNumber={2}
+      totalSlides={6}
+      showProgressBar
+      backdropPreset="topographic-zen"
+      footerLeft="Toán 12 · Tích phân"
+    >
+      <Latex latex="\\int_a^b f(x)\\,dx = F(b) - F(a)" fontSize={48} />
+    </SlideFrame>
+  </StageLayout>
+);`,
+    props: [
+      {name: 'kicker / title / subtitle', type: 'ReactNode', defaultValue: 'undefined', description: 'Header eyebrow, main heading, and secondary description.'},
+      {name: 'step', type: 'string | number', defaultValue: 'undefined', description: 'Optional step number badge anchored left of the header.'},
+      {name: 'slideNumber / totalSlides', type: 'number', defaultValue: 'undefined', description: 'Displays formatted counter pill and computes bottom progress bar.'},
+      {name: 'showProgressBar', type: 'boolean', defaultValue: 'auto (when slideNumber & totalSlides set)', description: 'Shows bottom completion progress bar.'},
+      {name: 'backdropPreset', type: 'BackdropStagePreset', defaultValue: 'undefined', description: 'Optional BackdropStage preset rendered beneath the slide.'},
+      {name: 'contentAlign', type: "'center' | 'start' | 'stretch'", defaultValue: "'stretch'", description: 'Alignment of the flex body zone.'},
+      {name: 'footerLeft / footerRight', type: 'ReactNode', defaultValue: 'undefined', description: 'Footer metadata slots above the progress bar.'},
+      {name: 'respectSafeArea', type: 'boolean', defaultValue: 'true', description: 'Wraps layout inside SafeAreaBox honoring StageContext safeInsets.'},
+    ],
+  },
+  {
+    id: 'general-bento-grid-frame',
+    libraryId: 'general',
+    libraryLabel: 'General Presentation',
+    packageName: '@lib/general',
+    name: 'BentoGridFrame',
+    filePath: 'src/libs/general/BentoGridFrame.tsx',
+    summary: 'Asymmetric modular Bento grid supporting colSpan/rowSpan, card/glass/muted/outline surfaces, automatic 3→2→1 portrait reflow, and bounded staggered ScalePop reveal.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    supportsMultiAspect: true,
+    demoComponent: BentoGridFrameDemo,
+    usageCode: `import {Latex, StageLayout} from '@lib/core';
+import {BentoGridFrame} from '@lib/general';
+
+export const Example = () => (
+  <StageLayout safeArea="broadcast-action" padding={48}>
+    <BentoGridFrame
+      columns={3}
+      defaultSurface="glass"
+      items={[
+        {
+          id: 'main',
+          colSpan: 2,
+          eyebrow: 'ĐỊNH LÝ',
+          title: 'Tổng Riemann',
+          content: <Latex latex="\\int_a^b f(x)\\,dx" fontSize={40} />,
+        },
+        {
+          id: 'rule',
+          eyebrow: 'LŨY THỪA',
+          title: 'Hàm đa thức',
+          surface: 'card',
+          content: <Latex latex="\\int x^n\\,dx = \\frac{x^{n+1}}{n+1}+C" fontSize={28} />,
+        },
+      ]}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'items', type: 'BentoItem[]', defaultValue: 'required', description: 'Array of Bento cells with id, colSpan, rowSpan, surface, eyebrow, badge, title, content, and footer.'},
+      {name: 'columns', type: 'number', defaultValue: '3', description: 'Landscape grid columns (1..4); clamps to <= 2 on square stages.'},
+      {name: 'portraitColumns', type: '1 | 2', defaultValue: '1', description: 'Grid columns when automatically reflowed onto 9:16 portrait stages.'},
+      {name: 'defaultSurface', type: "'card' | 'glass' | 'muted' | 'outline'", defaultValue: "'card'", description: 'Default surface style for items without explicit surface.'},
+      {name: 'animateItems', type: 'boolean', defaultValue: 'true', description: 'Staggers ScalePop entrance cleanly within maxStaggerWindowFrames.'},
+      {name: 'staggerFrames / maxStaggerWindowFrames', type: 'number', defaultValue: '5 / 24', description: 'Per-card stagger and bounded total stagger window in frames.'},
+      {name: 'respectSafeArea', type: 'boolean', defaultValue: 'false', description: 'Adds StageContext safeInsets when rendered standalone outside SlideFrame.'},
+    ],
+  },
+  {
+    id: 'general-comparison-frame',
+    libraryId: 'general',
+    libraryLabel: 'General Presentation',
+    packageName: '@lib/general',
+    name: 'ComparisonFrame',
+    filePath: 'src/libs/general/ComparisonFrame.tsx',
+    summary: '2–3 column semantic contrast frame with themed badges (neutral/accent/positive/negative/warning), center connector (VS / arrow / neq) that flips vertically on 9:16, and staggered reveal.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    supportsMultiAspect: true,
+    demoComponent: ComparisonFrameDemo,
+    usageCode: `import {Latex, StageLayout} from '@lib/core';
+import {ComparisonFrame} from '@lib/general';
+
+export const Example = () => (
+  <StageLayout safeArea="broadcast-action" padding={48}>
+    <ComparisonFrame
+      connector="vs"
+      surface="glass"
+      columns={[
+        {
+          id: 'a',
+          badge: 'CÁCH 1',
+          title: 'Xấp xỉ Riemann',
+          tone: 'warning',
+          content: <Latex latex="\\sum f(x_i^*)\\Delta x" fontSize={32} />,
+        },
+        {
+          id: 'b',
+          badge: 'CÁCH 2',
+          title: 'Newton – Leibniz',
+          tone: 'positive',
+          content: <Latex latex="F(b) - F(a)" fontSize={32} />,
+        },
+      ]}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'columns', type: 'ComparisonColumn[]', defaultValue: 'required', description: '2–3 comparison columns with id, badge, title, tone, content, and summary.'},
+      {name: 'connector', type: "'vs' | 'arrow' | 'neq' | 'line' | 'none'", defaultValue: "'vs'", description: 'Center motif bridging columns (rotates vertically on 9:16).'},
+      {name: 'surface', type: "'card' | 'glass' | 'subtle'", defaultValue: "'card'", description: 'Container surface across columns.'},
+      {name: 'header / footer', type: 'ReactNode', defaultValue: 'undefined', description: 'Shared header and footer strips above/below columns.'},
+      {name: 'animateColumns', type: 'boolean', defaultValue: 'true', description: 'Staggers MaskedRise + Fade and connector ScalePop.'},
+      {name: 'respectSafeArea', type: 'boolean', defaultValue: 'false', description: 'Adds StageContext safeInsets when rendered standalone.'},
+    ],
+  },
+  {
+    id: 'general-focus-inset-frame',
+    libraryId: 'general',
+    libraryLabel: 'General Presentation',
+    packageName: '@lib/general',
+    name: 'FocusInsetFrame',
+    filePath: 'src/libs/general/FocusInsetFrame.tsx',
+    summary: 'Dual-mode focus layout: Tufte 70/30 marginalia rail (stacks cleanly on 9:16) OR full-bleed 100% primary stage with safe-inset-aware corner PiP GlassSurface overlay.',
+    durationInFrames: 90,
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    supportsMultiAspect: true,
+    demoComponent: FocusInsetFrameDemo,
+    usageCode: `import {Latex, StageLayout} from '@lib/core';
+import {FocusInsetFrame} from '@lib/general';
+
+export const Example = () => (
+  <StageLayout safeArea="social-vertical">
+    <FocusInsetFrame
+      mode="pip"
+      pipCorner="bottom-right"
+      insetSurface="glass"
+      insetTitle="Công thức"
+      primary={<MainDiagram />}
+      inset={<Latex latex="\\int_0^2 x^2\\,dx = \\frac{8}{3}" fontSize={28} />}
+    />
+  </StageLayout>
+);`,
+    props: [
+      {name: 'primary / inset', type: 'ReactNode', defaultValue: 'required', description: 'Primary full-stage visual and secondary rail / PiP inset content.'},
+      {name: 'mode', type: "'marginalia' | 'pip'", defaultValue: "'marginalia'", description: '70/30 Tufte rail or 100% primary + floating corner PiP overlay.'},
+      {name: 'marginaliaSide / marginaliaRatio', type: "'left' | 'right' / number", defaultValue: "'right' / 0.30", description: 'Side and width fraction (0.22..0.42) in marginalia mode.'},
+      {name: 'pipCorner / pipWidthPct / pipMarginPx', type: 'corner / number / number', defaultValue: "'bottom-right' / auto / 28", description: 'Corner anchor, width %, and margin added to StageContext safeInsets in pip mode.'},
+      {name: 'insetSurface', type: "'glass' | 'card' | 'subtle'", defaultValue: "'glass' (pip) / 'card' (marginalia)", description: 'Visual container surface for the inset slot.'},
+      {name: 'respectSafeArea', type: 'boolean', defaultValue: 'true', description: 'Keeps PiP and marginalia clear of StageContext safeInsets (e.g. social-vertical bottom 28%).'},
     ],
   },
   {

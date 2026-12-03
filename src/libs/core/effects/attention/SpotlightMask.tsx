@@ -1,29 +1,52 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {useRenderCapabilities} from '../../RenderCapabilitiesContext';
-import {useVideoTheme} from '../../ThemeContext';
+import {pickReadableTextColor} from '../../kernel/colorUtils';
+import {Latex} from '../../typography/Latex';
+import {useRenderCapabilities} from '../../runtime/RenderCapabilitiesContext';
+import {STAGE_Z_LAYERS} from '../../stage/StageLayout';
+import {useVideoTheme} from '../../runtime/ThemeContext';
 import {
   resolveTimingFrames,
   useSafeFrame,
   useSafeVideoConfig,
-} from '../../TimelineContext';
-import {useSvgId} from '../../useSvgId';
-import {STAGE_Z_LAYERS} from '../../StageLayout';
+} from '../../timeline/TimelineContext';
 import {
   applyEasing,
+  applyRateFunction,
   BaseEffectProps,
+  NonSpringEasingPreset,
+  RateFunctionName,
 } from '../../timeline/useMotionProgress';
+import {useSvgId} from '../../kernel/useSvgId';
 
 export type SpotlightShape = 'rect' | 'circle' | 'pill';
 
+export type SpotlightBlurMode = 'auto' | 'gradient' | 'filter';
+
+export interface SpotlightTargetLabel {
+  text?: string;
+  latex?: string;
+  placement?: 'top' | 'bottom';
+  color?: string;
+  backgroundColor?: string;
+  fontSize?: number;
+}
+
 export interface SpotlightTarget {
-  atFrame: number;
+  /** Keyframe frame offset (relative to component delay). */
+  atFrame?: number;
+  /** Keyframe time offset in seconds (converted via fps when `atFrame` is omitted). */
+  atSec?: number;
+  /** Targets sharing the same `group` (or identical timestamp) illuminate simultaneously for side-by-side comparison. */
+  group?: string;
   x: number;
   y: number;
   width: number;
   height: number;
   shape?: SpotlightShape;
   borderRadius?: number;
+  /** Optional annotation badge anchored cleanly to this spotlight cutout. */
+  label?: SpotlightTargetLabel;
 }
 
 export interface SpotlightMaskProps extends BaseEffectProps {
@@ -33,11 +56,19 @@ export interface SpotlightMaskProps extends BaseEffectProps {
   dimColor?: string;
   dimOpacity?: number;
   featherPx?: number;
+  /** Controls mask feathering engine: 'auto' uses zero-blur radial gradients for circles & caps filter cost. */
+  blurMode?: SpotlightBlurMode;
   ringColor?: string;
   ringWidth?: number;
   showRing?: boolean;
   transitionFrames?: number;
   transitionSec?: number;
+  /** Easing curve for gliding between spotlight steps (default 'editorialOut'). */
+  transitionEasing?: NonSpringEasingPreset | ((t: number) => number);
+  /** Easing curve for mask fade-in / fade-out envelope. */
+  easing?: NonSpringEasingPreset | ((t: number) => number);
+  /** Optional Manim-style rate function modulating the transition progression. */
+  rateFunction?: RateFunctionName | ((t: number) => number);
   inFrames?: number;
   inSec?: number;
   outFrames?: number;
@@ -54,7 +85,16 @@ interface ResolvedBox {
   height: number;
   borderRadius: number;
   shape: SpotlightShape;
+  label?: SpotlightTargetLabel;
 }
+
+interface ResolvedTargetStep {
+  key: string;
+  atFrame: number;
+  boxes: ResolvedBox[];
+}
+
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
 const resolveTargetBox = (
   target: SpotlightTarget,
@@ -88,6 +128,7 @@ const resolveTargetBox = (
     height: Math.max(1, h),
     borderRadius: target.borderRadius ?? defaultRadius,
     shape,
+    label: target.label,
   };
 };
 
@@ -102,7 +143,29 @@ const interpolateBoxes = (
   height: a.height + (b.height - a.height) * t,
   borderRadius: a.borderRadius + (b.borderRadius - a.borderRadius) * t,
   shape: t >= 0.5 ? b.shape : a.shape,
+  label: t >= 0.5 ? b.label : a.label,
 });
+
+const interpolateBoxArrays = (
+  boxesA: ResolvedBox[],
+  boxesB: ResolvedBox[],
+  t: number
+): ResolvedBox[] => {
+  if (t <= 0) {
+    return boxesA;
+  }
+  if (t >= 1) {
+    return boxesB;
+  }
+  const count = Math.max(boxesA.length, boxesB.length);
+  return Array.from({length: count}, (_, i) =>
+    interpolateBoxes(
+      boxesA[i % boxesA.length],
+      boxesB[i % boxesB.length],
+      t
+    )
+  );
+};
 
 export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
   targets,
@@ -111,11 +174,15 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
   dimColor,
   dimOpacity = 1,
   featherPx = 12,
+  blurMode = 'auto',
   ringColor,
   ringWidth,
   showRing = true,
   transitionFrames,
   transitionSec,
+  transitionEasing = 'editorialOut',
+  easing = 'editorialOut',
+  rateFunction,
   inFrames,
   inSec,
   outFrames,
@@ -133,6 +200,7 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
 }) => {
   const maskId = useSvgId('spotlight-mask');
   const blurId = useSvgId('spotlight-blur');
+  const gradBaseId = useSvgId('spotlight-grad');
   const theme = useVideoTheme();
   const capabilities = useRenderCapabilities();
   const frame = useSafeFrame();
@@ -190,35 +258,64 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
     return null;
   }
 
-  const sortedTargets = [...targets].sort((a, b) => a.atFrame - b.atFrame);
-  const localFrame = frame - resolvedDelay;
-
-  let activeBox: ResolvedBox;
-  let fadeOpacity = 1;
-
   const defaultRectRadius = theme.layout.radiusLg;
 
-  if (isStatic && !hasExplicitFrame) {
-    activeBox = resolveTargetBox(
-      sortedTargets[sortedTargets.length - 1],
+  // Group multi-target simultaneous cuts by explicit `group` or matching resolved timestamp
+  const stepMap = new Map<string, ResolvedTargetStep>();
+  targets.forEach((t, idx) => {
+    const resolvedAt = resolveTimingFrames({
+      frames: t.atFrame,
+      seconds: t.atSec,
+      fps,
+      fallbackFrames: 0,
+    });
+    const key = t.group ? `group:${t.group}` : `frame:${resolvedAt}`;
+    const box = resolveTargetBox(
+      t,
       unit,
       anchor,
       canvasWidth,
       canvasHeight,
       defaultRectRadius
     );
+    const existing = stepMap.get(key);
+    if (existing) {
+      existing.atFrame = Math.min(existing.atFrame, resolvedAt);
+      existing.boxes.push(box);
+    } else {
+      stepMap.set(key || `idx:${idx}`, {
+        key: key || `idx:${idx}`,
+        atFrame: resolvedAt,
+        boxes: [box],
+      });
+    }
+  });
+
+  const sortedSteps = Array.from(stepMap.values()).sort(
+    (a, b) => a.atFrame - b.atFrame
+  );
+  const localFrame = frame - resolvedDelay;
+
+  let activeBoxes: ResolvedBox[];
+  let fadeOpacity = 1;
+
+  if (isStatic && !hasExplicitFrame) {
+    activeBoxes = sortedSteps[sortedSteps.length - 1].boxes;
   } else {
     if (localFrame < 0) {
       return null;
     }
 
-    const fadeIn =
+    const rawFadeIn =
       capabilities.reducedMotion || resolvedIn <= 0
         ? 1
         : interpolate(localFrame, [0, resolvedIn], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
           });
+    const fadeIn = capabilities.reducedMotion
+      ? rawFadeIn
+      : applyEasing(rawFadeIn, easing);
 
     let fadeOut = 1;
     if (resolvedOut > 0 && typeof resolvedTotal === 'number') {
@@ -226,40 +323,27 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
         fadeOut = frame >= resolvedTotal ? 0 : 1;
       } else {
         const outStart = Math.max(0, resolvedTotal - resolvedOut);
-        fadeOut = interpolate(frame, [outStart, resolvedTotal], [1, 0], {
+        const rawOut = interpolate(frame, [outStart, resolvedTotal], [1, 0], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         });
+        fadeOut = applyEasing(rawOut, 'emphasizedDecelerate');
       }
     }
-    fadeOpacity = fadeIn * fadeOut;
+    fadeOpacity = clamp01(fadeIn * fadeOut);
 
     if (fadeOpacity <= 0.001) {
       return null;
     }
 
-    activeBox = resolveTargetBox(
-      sortedTargets[0],
-      unit,
-      anchor,
-      canvasWidth,
-      canvasHeight,
-      defaultRectRadius
-    );
+    activeBoxes = sortedSteps[0].boxes;
 
-    for (let i = 0; i < sortedTargets.length - 1; i++) {
-      const curr = sortedTargets[i];
-      const next = sortedTargets[i + 1];
+    for (let i = 0; i < sortedSteps.length - 1; i++) {
+      const curr = sortedSteps[i];
+      const next = sortedSteps[i + 1];
 
       if (localFrame >= next.atFrame) {
-        activeBox = resolveTargetBox(
-          next,
-          unit,
-          anchor,
-          canvasWidth,
-          canvasHeight,
-          defaultRectRadius
-        );
+        activeBoxes = next.boxes;
       } else if (!capabilities.reducedMotion) {
         const transitionStart = Math.max(
           curr.atFrame,
@@ -271,26 +355,10 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
               ? (localFrame - transitionStart) /
                 (next.atFrame - transitionStart)
               : 1;
-          const easedT = applyEasing(rawT, 'easeInOut');
-          activeBox = interpolateBoxes(
-            resolveTargetBox(
-              curr,
-              unit,
-              anchor,
-              canvasWidth,
-              canvasHeight,
-              defaultRectRadius
-            ),
-            resolveTargetBox(
-              next,
-              unit,
-              anchor,
-              canvasWidth,
-              canvasHeight,
-              defaultRectRadius
-            ),
-            easedT
-          );
+          const curveT = rateFunction
+            ? applyRateFunction(rawT, rateFunction)
+            : applyEasing(rawT, transitionEasing);
+          activeBoxes = interpolateBoxArrays(curr.boxes, next.boxes, curveT);
           break;
         } else {
           break;
@@ -301,34 +369,29 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
     }
   }
 
-  const useBlur = resolvedQuality !== 'fast' && featherPx > 0;
+  const allTargetsAreCircles = targets.every((t) => t.shape === 'circle');
+  const allBoxesAreCircles = activeBoxes.every((b) => b.shape === 'circle');
+  const wantsFeather = featherPx > 0 && resolvedQuality !== 'fast';
+  const useGradientFeather =
+    wantsFeather &&
+    ((blurMode === 'gradient' && allBoxesAreCircles) ||
+      (blurMode === 'auto' && allTargetsAreCircles && resolvedQuality !== 'high'));
+  const useFilterBlur = wantsFeather && !useGradientFeather;
+  const effectiveBlurStdDev =
+    resolvedQuality === 'balanced'
+      ? Math.min(4, featherPx / 2)
+      : featherPx / 2;
 
   const resolvedDimColor =
     dimColor ?? theme.effects?.spotlightBackdrop ?? 'rgba(2, 6, 23, 0.76)';
   const resolvedRingColor =
     ringColor ?? theme.effects?.spotlightRing ?? theme.colors.accent;
   const resolvedRingWidth = ringWidth ?? theme.layout.strokeBase;
-  const clampedIntensity = Math.max(0, Math.min(1, intensity));
-
-  const xPos = activeBox.cx - activeBox.width / 2;
-  const yPos = activeBox.cy - activeBox.height / 2;
-  const circleRadius = Math.max(activeBox.width, activeBox.height) / 2;
-  const rectRadius =
-    activeBox.shape === 'pill'
-      ? Math.min(activeBox.width, activeBox.height) / 2
-      : Math.min(
-          activeBox.borderRadius,
-          activeBox.width / 2,
-          activeBox.height / 2
-        );
+  const clampedIntensity = clamp01(intensity);
+  const labeledBoxes = activeBoxes.filter((b) => Boolean(b.label));
 
   return (
-    <svg
-      width="100%"
-      height="100%"
-      viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-      preserveAspectRatio="none"
-      aria-hidden="true"
+    <div
       style={{
         position: 'absolute',
         inset: 0,
@@ -338,78 +401,200 @@ export const SpotlightMask: React.FC<SpotlightMaskProps> = ({
         ...style,
       }}
     >
-      <defs>
-        {useBlur && (
-          <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation={featherPx / 2} />
-          </filter>
-        )}
-        <mask id={maskId}>
-          <rect
-            x={0}
-            y={0}
-            width={canvasWidth}
-            height={canvasHeight}
-            fill="white"
-          />
-          {activeBox.shape === 'circle' ? (
-            <circle
-              cx={activeBox.cx}
-              cy={activeBox.cy}
-              r={circleRadius}
-              fill="black"
-              filter={useBlur ? `url(#${blurId})` : undefined}
-            />
-          ) : (
-            <rect
-              x={xPos}
-              y={yPos}
-              width={activeBox.width}
-              height={activeBox.height}
-              rx={rectRadius}
-              ry={rectRadius}
-              fill="black"
-              filter={useBlur ? `url(#${blurId})` : undefined}
-            />
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+        }}
+      >
+        <defs>
+          {useFilterBlur && (
+            <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation={effectiveBlurStdDev} />
+            </filter>
           )}
-        </mask>
-      </defs>
+          {useGradientFeather &&
+            activeBoxes.map((box, idx) => {
+              const r = Math.max(box.width, box.height) / 2;
+              const outerR = Math.max(1, r + featherPx * 0.65);
+              const innerR = Math.max(0, r - featherPx * 0.5);
+              const innerPct = `${((innerR / outerR) * 100).toFixed(2)}%`;
+              return (
+                <radialGradient
+                  key={`grad-${idx}`}
+                  id={`${gradBaseId}-${idx}`}
+                  cx="50%"
+                  cy="50%"
+                  r="50%"
+                >
+                  <stop offset="0%" stopColor="black" stopOpacity={1} />
+                  <stop offset={innerPct} stopColor="black" stopOpacity={1} />
+                  <stop offset="100%" stopColor="black" stopOpacity={0} />
+                </radialGradient>
+              );
+            })}
+          <mask id={maskId}>
+            <rect
+              x={0}
+              y={0}
+              width={canvasWidth}
+              height={canvasHeight}
+              fill="white"
+            />
+            {activeBoxes.map((box, idx) => {
+              const xPos = box.cx - box.width / 2;
+              const yPos = box.cy - box.height / 2;
+              const circleRadius = Math.max(box.width, box.height) / 2;
+              const rectRadius =
+                box.shape === 'pill'
+                  ? Math.min(box.width, box.height) / 2
+                  : Math.min(
+                      box.borderRadius,
+                      box.width / 2,
+                      box.height / 2
+                    );
 
-      <rect
-        x={0}
-        y={0}
-        width={canvasWidth}
-        height={canvasHeight}
-        fill={resolvedDimColor}
-        fillOpacity={dimOpacity * clampedIntensity}
-        mask={`url(#${maskId})`}
-      />
+              if (box.shape === 'circle') {
+                const gradRadius = useGradientFeather
+                  ? circleRadius + featherPx * 0.65
+                  : circleRadius;
+                return (
+                  <circle
+                    key={`cutout-${idx}`}
+                    cx={box.cx}
+                    cy={box.cy}
+                    r={gradRadius}
+                    fill={
+                      useGradientFeather
+                        ? `url(#${gradBaseId}-${idx})`
+                        : 'black'
+                    }
+                    filter={useFilterBlur ? `url(#${blurId})` : undefined}
+                  />
+                );
+              }
 
-      {showRing &&
-        (activeBox.shape === 'circle' ? (
-          <circle
-            cx={activeBox.cx}
-            cy={activeBox.cy}
-            r={circleRadius}
-            fill="none"
-            stroke={resolvedRingColor}
-            strokeWidth={resolvedRingWidth}
-            strokeOpacity={0.9 * clampedIntensity}
-          />
-        ) : (
-          <rect
-            x={xPos}
-            y={yPos}
-            width={activeBox.width}
-            height={activeBox.height}
-            rx={rectRadius}
-            ry={rectRadius}
-            fill="none"
-            stroke={resolvedRingColor}
-            strokeWidth={resolvedRingWidth}
-            strokeOpacity={0.9 * clampedIntensity}
-          />
-        ))}
-    </svg>
+              return (
+                <rect
+                  key={`cutout-${idx}`}
+                  x={xPos}
+                  y={yPos}
+                  width={box.width}
+                  height={box.height}
+                  rx={rectRadius}
+                  ry={rectRadius}
+                  fill="black"
+                  filter={useFilterBlur ? `url(#${blurId})` : undefined}
+                />
+              );
+            })}
+          </mask>
+        </defs>
+
+        <rect
+          x={0}
+          y={0}
+          width={canvasWidth}
+          height={canvasHeight}
+          fill={resolvedDimColor}
+          fillOpacity={dimOpacity * clampedIntensity}
+          mask={`url(#${maskId})`}
+        />
+
+        {showRing &&
+          activeBoxes.map((box, idx) => {
+            const xPos = box.cx - box.width / 2;
+            const yPos = box.cy - box.height / 2;
+            const circleRadius = Math.max(box.width, box.height) / 2;
+            const rectRadius =
+              box.shape === 'pill'
+                ? Math.min(box.width, box.height) / 2
+                : Math.min(box.borderRadius, box.width / 2, box.height / 2);
+
+            return box.shape === 'circle' ? (
+              <circle
+                key={`ring-${idx}`}
+                cx={box.cx}
+                cy={box.cy}
+                r={circleRadius}
+                fill="none"
+                stroke={resolvedRingColor}
+                strokeWidth={resolvedRingWidth}
+                strokeOpacity={0.9 * clampedIntensity}
+              />
+            ) : (
+              <rect
+                key={`ring-${idx}`}
+                x={xPos}
+                y={yPos}
+                width={box.width}
+                height={box.height}
+                rx={rectRadius}
+                ry={rectRadius}
+                fill="none"
+                stroke={resolvedRingColor}
+                strokeWidth={resolvedRingWidth}
+                strokeOpacity={0.9 * clampedIntensity}
+              />
+            );
+          })}
+      </svg>
+
+      {labeledBoxes.map((box, idx) => {
+        const label = box.label!;
+        const placement = label.placement ?? 'top';
+        const leftPct = (box.cx / Math.max(1, canvasWidth)) * 100;
+        const edgeY =
+          placement === 'bottom'
+            ? box.cy + box.height / 2 + 14
+            : box.cy - box.height / 2 - 14;
+        const topPct = (edgeY / Math.max(1, canvasHeight)) * 100;
+        const badgeBg = label.backgroundColor ?? resolvedRingColor;
+        const badgeText =
+          label.color ?? pickReadableTextColor(badgeBg);
+
+        return (
+          <div
+            key={`spotlight-label-${idx}`}
+            style={{
+              position: 'absolute',
+              left: `${leftPct.toFixed(3)}%`,
+              top: `${topPct.toFixed(3)}%`,
+              transform:
+                placement === 'bottom'
+                  ? 'translate(-50%, 0%)'
+                  : 'translate(-50%, -100%)',
+              backgroundColor: badgeBg,
+              color: badgeText,
+              borderRadius: theme.layout.radiusMd,
+              padding: '8px 16px',
+              fontSize: label.fontSize ?? theme.typography.labelSize,
+              fontWeight: 600,
+              fontFamily: theme.typography.fontFamily,
+              boxShadow: theme.effects?.elevationShadows?.sm,
+              whiteSpace: 'nowrap',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            {label.text && <span>{label.text}</span>}
+            {label.latex && (
+              <Latex
+                latex={label.latex}
+                color={badgeText}
+                fontSize={label.fontSize ?? theme.typography.labelSize}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 };

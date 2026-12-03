@@ -23,14 +23,29 @@
       "@lib/core/katex.css": [
         "./src/libs/core/katex.css"
       ],
-      "@lib/core/effects": [
-        "./src/libs/core/effects/index.ts"
+      "@lib/core/kernel": [
+        "./src/libs/core/kernel/index.ts"
+      ],
+      "@lib/core/runtime": [
+        "./src/libs/core/runtime/index.ts"
+      ],
+      "@lib/core/timeline": [
+        "./src/libs/core/timeline/index.ts"
+      ],
+      "@lib/core/stage": [
+        "./src/libs/core/stage/index.ts"
+      ],
+      "@lib/core/surfaces": [
+        "./src/libs/core/surfaces/index.ts"
+      ],
+      "@lib/core/typography": [
+        "./src/libs/core/typography/index.ts"
       ],
       "@lib/core/motion": [
         "./src/libs/core/motion/index.ts"
       ],
-      "@lib/core/timeline": [
-        "./src/libs/core/timeline/index.ts"
+      "@lib/core/effects": [
+        "./src/libs/core/effects/index.ts"
       ],
       "@lib/*": [
         "./src/libs/*/index.ts"

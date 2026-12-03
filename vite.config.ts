@@ -39,6 +39,10 @@ export default defineConfig(() => {
           replacement: path.resolve(__dirname, 'src/libs/core/katex.css'),
         },
         {
+          find: /^@lib\/core\/(kernel|runtime|timeline|stage|surfaces|typography|motion|effects)$/,
+          replacement: path.resolve(__dirname, 'src/libs/core/$1/index.ts'),
+        },
+        {
           find: /^@lib\/([^/]+)$/,
           replacement: path.resolve(__dirname, 'src/libs/$1/index.ts'),
         },

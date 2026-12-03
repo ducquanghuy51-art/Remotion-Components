@@ -1,14 +1,19 @@
 import React from 'react';
-import {useRenderCapabilities} from '../../RenderCapabilitiesContext';
-import {useVideoTheme} from '../../ThemeContext';
+import {useRenderCapabilities} from '../../runtime/RenderCapabilitiesContext';
+import {useVideoTheme} from '../../runtime/ThemeContext';
 import {
   resolveTimingFrames,
   useSafeFrame,
   useSafeVideoConfig,
-} from '../../TimelineContext';
-import {applyEasing, BaseEffectProps} from '../../timeline/useMotionProgress';
+} from '../../timeline/TimelineContext';
+import {
+  applyEasing,
+  BaseEffectProps,
+  NonSpringEasingPreset,
+} from '../../timeline/useMotionProgress';
 
 export type PulseWaveMode = 'loop' | 'impulse';
+export type PulseWaveShape = 'circle' | 'rect' | 'pill' | 'crosshair';
 
 export interface SvgPulseWaveProps extends BaseEffectProps {
   cx: number;
@@ -16,11 +21,20 @@ export interface SvgPulseWaveProps extends BaseEffectProps {
   rings?: number;
   minRadius?: number;
   maxRadius?: number;
+  /** Ring geometry shape (circle, rect border ripple, pill border ripple, or crosshair radar lock). */
+  shape?: PulseWaveShape;
+  /** Optional base box width for 'rect' / 'pill' shapes (defaults to minRadius * 2). */
+  boxWidth?: number;
+  /** Optional base box height for 'rect' / 'pill' shapes (defaults to minRadius * 2). */
+  boxHeight?: number;
+  /** Base corner radius for 'rect' shape. */
+  borderRadius?: number;
   color?: string;
   strokeWidth?: number;
   fillCenterDot?: boolean;
   centerDotRadius?: number;
   mode?: PulseWaveMode;
+  easing?: NonSpringEasingPreset | ((t: number) => number);
   periodFrames?: number;
   periodSec?: number;
 }
@@ -40,11 +54,16 @@ export const SvgPulseWave: React.FC<SvgPulseWaveProps> = ({
   rings = 3,
   minRadius = 8,
   maxRadius = 64,
+  shape = 'circle',
+  boxWidth,
+  boxHeight,
+  borderRadius = 14,
   color,
   strokeWidth = 3,
   fillCenterDot = true,
   centerDotRadius = 5,
   mode = 'loop',
+  easing = 'easeOutCubic',
   delayFrames,
   delaySec,
   periodFrames,
@@ -108,6 +127,10 @@ export const SvgPulseWave: React.FC<SvgPulseWaveProps> = ({
   const freezeOscillation =
     (isStatic && !hasExplicitFrame) || capabilities.reducedMotion;
 
+  const baseW = boxWidth ?? minRadius * 2;
+  const baseH = boxHeight ?? minRadius * 2;
+  const radialGrow = Math.max(0, maxRadius - minRadius);
+
   return (
     <g pointerEvents="none" style={style}>
       {ringIndices.map((idx) => {
@@ -125,13 +148,37 @@ export const SvgPulseWave: React.FC<SvgPulseWaveProps> = ({
           }
         }
 
-        const eased = applyEasing(u, 'easeOutCubic');
-        const radius = minRadius + (maxRadius - minRadius) * eased;
+        const eased = applyEasing(u, easing);
+        const radius = minRadius + radialGrow * eased;
         const opacity = Math.pow(1 - u, 1.8) * 0.85 * clampedIntensity;
         const width = Math.max(0.75, strokeWidth * (1 - 0.7 * u));
 
         if (opacity <= 0.005) {
           return null;
+        }
+
+        if (shape === 'rect' || shape === 'pill') {
+          const w = baseW + radialGrow * 2 * eased;
+          const h = baseH + radialGrow * 2 * eased;
+          const rx =
+            shape === 'pill'
+              ? Math.min(w, h) / 2
+              : Math.min(Math.min(w, h) / 2, borderRadius + radialGrow * 0.5 * eased);
+          return (
+            <rect
+              key={`pulse-ring-${idx}`}
+              x={cx - w / 2}
+              y={cy - h / 2}
+              width={w}
+              height={h}
+              rx={rx}
+              ry={rx}
+              fill="none"
+              stroke={resolvedColor}
+              strokeWidth={width}
+              strokeOpacity={opacity}
+            />
+          );
         }
 
         return (
@@ -148,7 +195,21 @@ export const SvgPulseWave: React.FC<SvgPulseWaveProps> = ({
         );
       })}
 
-      {fillCenterDot && (
+      {shape === 'crosshair' && (
+        <g
+          stroke={resolvedColor}
+          strokeWidth={Math.max(1.5, strokeWidth * 0.75)}
+          strokeLinecap="round"
+          strokeOpacity={0.85 * clampedIntensity}
+        >
+          <line x1={cx - maxRadius * 0.9} y1={cy} x2={cx - minRadius * 0.9} y2={cy} />
+          <line x1={cx + minRadius * 0.9} y1={cy} x2={cx + maxRadius * 0.9} y2={cy} />
+          <line x1={cx} y1={cy - maxRadius * 0.9} x2={cx} y2={cy - minRadius * 0.9} />
+          <line x1={cx} y1={cy + minRadius * 0.9} x2={cx} y2={cy + maxRadius * 0.9} />
+        </g>
+      )}
+
+      {fillCenterDot && shape !== 'rect' && shape !== 'pill' && (
         <circle
           cx={cx}
           cy={cy}
@@ -167,10 +228,22 @@ export const PulseWave: React.FC<PulseWaveProps> = ({
   cy = '50%',
   size,
   maxRadius = 64,
+  shape = 'circle',
+  boxWidth,
+  boxHeight,
   style,
   ...svgProps
 }) => {
-  const boxSize = size ?? maxRadius * 2 + 16;
+  const boxSizeW =
+    size ??
+    (shape === 'rect' || shape === 'pill'
+      ? Math.max(boxWidth ?? maxRadius * 2, maxRadius * 2) + 24
+      : maxRadius * 2 + 16);
+  const boxSizeH =
+    size ??
+    (shape === 'rect' || shape === 'pill'
+      ? Math.max(boxHeight ?? maxRadius * 2, maxRadius * 2) + 24
+      : maxRadius * 2 + 16);
 
   if (children) {
     return (
@@ -184,9 +257,9 @@ export const PulseWave: React.FC<PulseWaveProps> = ({
         }}
       >
         <svg
-          width={boxSize}
-          height={boxSize}
-          viewBox={`0 0 ${boxSize} ${boxSize}`}
+          width={boxSizeW}
+          height={boxSizeH}
+          viewBox={`0 0 ${boxSizeW} ${boxSizeH}`}
           aria-hidden="true"
           style={{
             position: 'absolute',
@@ -199,9 +272,12 @@ export const PulseWave: React.FC<PulseWaveProps> = ({
           }}
         >
           <SvgPulseWave
-            cx={boxSize / 2}
-            cy={boxSize / 2}
+            cx={boxSizeW / 2}
+            cy={boxSizeH / 2}
             maxRadius={maxRadius}
+            shape={shape}
+            boxWidth={boxWidth}
+            boxHeight={boxHeight}
             {...svgProps}
           />
         </svg>
@@ -212,9 +288,9 @@ export const PulseWave: React.FC<PulseWaveProps> = ({
 
   return (
     <svg
-      width={boxSize}
-      height={boxSize}
-      viewBox={`0 0 ${boxSize} ${boxSize}`}
+      width={boxSizeW}
+      height={boxSizeH}
+      viewBox={`0 0 ${boxSizeW} ${boxSizeH}`}
       aria-hidden="true"
       style={{
         overflow: 'visible',
@@ -223,9 +299,12 @@ export const PulseWave: React.FC<PulseWaveProps> = ({
       }}
     >
       <SvgPulseWave
-        cx={boxSize / 2}
-        cy={boxSize / 2}
+        cx={boxSizeW / 2}
+        cy={boxSizeH / 2}
         maxRadius={maxRadius}
+        shape={shape}
+        boxWidth={boxWidth}
+        boxHeight={boxHeight}
         {...svgProps}
       />
     </svg>
