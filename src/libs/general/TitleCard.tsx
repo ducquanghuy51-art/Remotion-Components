@@ -27,8 +27,9 @@ export const TitleCard: React.FC<TitleCardProps> = ({
 }) => {
   const theme = useVideoTheme();
   const {width, durationInFrames, isStatic} = useSafeVideoConfig();
-  const titleSize = Math.round(width * 0.05);
-  const subtitleSize = Math.round(width * 0.02);
+  const widthScale = width / 1920;
+  const titleSize = Math.round(theme.typography.titleSize * widthScale);
+  const subtitleSize = Math.round(theme.typography.headingSize * 0.68 * widthScale);
   const resolvedTotal = totalFrames ?? durationInFrames;
   const resolvedAccent = accentColor ?? theme.colors.textMuted;
 
@@ -54,7 +55,7 @@ export const TitleCard: React.FC<TitleCardProps> = ({
     letterSpacing: '-0.02em',
     color: theme.colors.textPrimary,
     margin: 0,
-    lineHeight: 1.1,
+    lineHeight: 1.18,
   };
 
   const subtitleStyle: React.CSSProperties = {

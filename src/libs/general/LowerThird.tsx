@@ -63,14 +63,14 @@ export const LowerThird: React.FC<LowerThirdProps> = ({
   };
 
   const headingStyle: React.CSSProperties = {
-    fontSize: 34,
+    fontSize: Math.round(theme.typography.headingSize * 0.607),
     fontWeight: 700,
     color: theme.colors.textPrimary,
     lineHeight: 1.2,
   };
 
   const subheadingStyle: React.CSSProperties = {
-    fontSize: 22,
+    fontSize: Math.round(theme.typography.bodySize * 0.786),
     fontWeight: 500,
     color: theme.colors.textMuted,
     lineHeight: 1.3,

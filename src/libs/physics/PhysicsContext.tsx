@@ -6,6 +6,7 @@ export interface PhysicsContextValue {
   pixelsPerMeter: number;
   origin: [number, number];
   timeScale: number;
+  stageClipId?: string;
   toSvgX: (metersX: number) => number;
   toSvgY: (metersY: number) => number;
 }

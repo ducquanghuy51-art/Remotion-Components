@@ -44,14 +44,14 @@ export const CalloutBox: React.FC<CalloutBoxProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 22,
+    fontSize: Math.round(theme.typography.bodySize * 0.786),
     fontWeight: 700,
     letterSpacing: '0.02em',
     color: resolvedAccent,
   };
 
   const bodyStyle: React.CSSProperties = {
-    fontSize: 30,
+    fontSize: Math.round(theme.typography.bodySize * 1.071),
     fontWeight: 500,
     lineHeight: 1.45,
     color: theme.colors.textPrimary,

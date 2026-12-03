@@ -58,14 +58,14 @@ export const StepBadge: React.FC<StepBadgeProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 38,
+    fontSize: Math.round(theme.typography.headingSize * 0.68),
     fontWeight: 700,
     color: theme.colors.textPrimary,
     lineHeight: 1.2,
   };
 
   const descStyle: React.CSSProperties = {
-    fontSize: 24,
+    fontSize: Math.round(theme.typography.bodySize * 0.857),
     fontWeight: 500,
     color: theme.colors.textMuted,
     marginTop: 6,

@@ -24,6 +24,8 @@ Tài liệu này mô tả cơ chế thiết kế và tổ chức **nhiều thư 
 | [`08-lib-charts-tables.md`](./08-lib-charts-tables.md) | Thư viện `@lib/charts`: bảng số liệu (`DataTable`), biểu đồ cột, đường, tròn/donut và ma trận so sánh. |
 | [`09-lib-code-walkthrough.md`](./09-lib-code-walkthrough.md) | Thư viện `@lib/code`: khung code, gõ/hiện từng dòng, thanh highlight, chú thích SVG và diff. |
 | [`10-lib-math-vietnam-thpt-hsg.md`](./10-lib-math-vietnam-thpt-hsg.md) | Đánh giá & thiết kế nâng cấp toàn diện `@lib/math` cho Toán THPT và HSG Việt Nam. |
+| [`11-lib-physics-vietnam-thpt-hsg.md`](./11-lib-physics-vietnam-thpt-hsg.md) | Đánh giá & thiết kế nâng cấp toàn diện `@lib/physics` cho Vật lý THPT (GDPT 2018) và HSG Việt Nam. |
+| [`12-lib-chemistry-vietnam-thpt-hsg.md`](./12-lib-chemistry-vietnam-thpt-hsg.md) | Đánh giá & thiết kế nâng cấp toàn diện `@lib/chemistry` cho Hóa học THPT (GDPT 2018), Hóa Lý – Vật lý và HSG Việt Nam. |
 
 ## 3. Sơ đồ phụ thuộc giữa các thư viện
 

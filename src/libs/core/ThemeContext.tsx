@@ -27,6 +27,8 @@ export const VideoThemeProvider: React.FC<VideoThemeProviderProps> = ({
       typography: {
         ...parentTheme.typography,
         ...theme.typography,
+        mathScale:
+          theme.typography?.mathScale ?? parentTheme.typography.mathScale ?? 1,
       },
       motion: {
         ...parentTheme.motion,

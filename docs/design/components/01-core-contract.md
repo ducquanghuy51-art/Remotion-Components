@@ -62,14 +62,76 @@ export interface VideoTheme {
   };
   typography: {
     fontFamily: string;
+    monoFamily: string;
     titleSize: number;
     headingSize: number;
     bodySize: number;
+    mathScale?: number;
   };
   motion: {
     defaultDamping: number;
     defaultStiffness: number;
   };
+}
+```
+
+### Tùy biến & Tải Font Bất Kỳ (Không FOUT khi render Video / SSR)
+
+- **Cân chỉnh tỷ lệ công thức toán (`inlineScale` & `mathScale`)**: Mặc định KaTeX nhân cỡ chữ lên `1.21em`. Component `<Latex>` tự động áp dụng `inlineScale = 0.85` khi `!displayMode` (và hỗ trợ `fontSize="inherit"`) để công thức inline khớp chiều cao văn bản xung quanh, đồng thời nhân theo `theme.typography.mathScale` (mặc định `1`).
+- **Đồng bộ tiếng Việt trong `\text{...}`**: Biến CSS `--remotion-ui-font` do `<Latex>` gắn tự động giúp `@lib/core/katex.css` đồng bộ font chữ tiếng Việt bên trong `\text{...}` theo `theme.typography.fontFamily`. Tuy vậy, nên tách riêng văn bản giải thích tiếng Việt ra HTML/SVG `<text>` và chỉ dùng KaTeX cho ký hiệu toán học.
+- **Tích hợp trong Remotion Video (tránh FOUT với `@remotion/google-fonts`)**:
+
+```tsx
+import {loadFont as loadBeVietnam} from '@remotion/google-fonts/BeVietnamPro';
+import {loadFont as loadJetBrains} from '@remotion/google-fonts/JetBrainsMono';
+import {VideoThemeProvider, DARK_THEME} from '@lib/core';
+import '@lib/core/katex.css';
+
+const {fontFamily: uiFont} = loadBeVietnam('normal', {weights: ['400', '500', '600', '700'], subsets: ['vietnamese']});
+const {fontFamily: monoFont} = loadJetBrains('normal', {weights: ['400', '500', '600', '700'], subsets: ['vietnamese']});
+
+export const AppVideo = () => (
+  <VideoThemeProvider
+    theme={{
+      ...DARK_THEME,
+      typography: {
+        fontFamily: uiFont,
+        monoFamily: monoFont,
+        mathScale: 1,
+      },
+    }}
+  >
+    {/* Các Composition sử dụng @lib/* */}
+  </VideoThemeProvider>
+);
+```
+
+- **Tích hợp trong Next.js / Web (`next/font`)**:
+
+```tsx
+import {Be_Vietnam_Pro, JetBrains_Mono} from 'next/font/google';
+import '@lib/core/katex.css';
+import {LIGHT_THEME, StaticFrameProvider, VideoThemeProvider} from '@lib/core';
+
+const uiFont = Be_Vietnam_Pro({subsets: ['vietnamese'], weight: ['400', '500', '600', '700']});
+const monoFont = JetBrains_Mono({subsets: ['vietnamese'], weight: ['400', '500', '600', '700']});
+
+export function MathWidget({children}: {children: React.ReactNode}) {
+  return (
+    <VideoThemeProvider
+      theme={{
+        ...LIGHT_THEME,
+        typography: {
+          fontFamily: uiFont.style.fontFamily,
+          monoFamily: monoFont.style.fontFamily,
+          bodySize: 24,
+          mathScale: 0.95,
+        },
+      }}
+    >
+      <StaticFrameProvider frame={120}>{children}</StaticFrameProvider>
+    </VideoThemeProvider>
+  );
 }
 ```
 

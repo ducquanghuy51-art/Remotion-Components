@@ -64,6 +64,9 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({
     ...style,
   };
 
+  const baseCellSize = Math.round(theme.typography.bodySize * 0.857);
+  const valueCellSize = Math.round(theme.typography.bodySize * 0.786);
+
   return (
     <div style={wrapperStyle}>
       <Fade delayFrames={delayFrames} inFrames={12}>
@@ -79,7 +82,7 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({
             style={{
               flex: 1.6,
               padding: '20px 26px',
-              fontSize: 24,
+              fontSize: baseCellSize,
               fontWeight: 700,
               color: theme.colors.textMuted,
             }}
@@ -92,7 +95,7 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({
               style={{
                 flex: 1,
                 padding: '20px 22px',
-                fontSize: 24,
+                fontSize: baseCellSize,
                 fontWeight: 700,
                 textAlign: 'center',
                 color:
@@ -127,7 +130,7 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({
                   style={{
                     flex: 1.6,
                     padding: '18px 26px',
-                    fontSize: 24,
+                    fontSize: baseCellSize,
                     fontWeight: 500,
                     color: theme.colors.textPrimary,
                   }}
@@ -147,7 +150,7 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({
                         highlightColumn === cIdx
                           ? theme.colors.accentSoft
                           : 'transparent',
-                      fontSize: 22,
+                      fontSize: valueCellSize,
                       fontWeight: 600,
                       color: theme.colors.textSecondary,
                       fontVariantNumeric: 'tabular-nums',

@@ -12,6 +12,9 @@ export interface ShadedAreaProps {
   fill?: string;
   boundaryColor?: string;
   showBoundary?: boolean;
+  pattern?: 'solid' | 'hatch' | 'crosshatch';
+  hatchAngle?: number;
+  hatchSpacing?: number;
   delayFrames?: number;
   durationFrames?: number;
 }
@@ -25,6 +28,9 @@ export const ShadedArea: React.FC<ShadedAreaProps> = ({
   fill,
   boundaryColor,
   showBoundary = true,
+  pattern = 'solid',
+  hatchAngle = 45,
+  hatchSpacing = 12,
   delayFrames = 0,
   durationFrames = 36,
 }) => {
@@ -33,8 +39,13 @@ export const ShadedArea: React.FC<ShadedAreaProps> = ({
   const resolvedBoundary = boundaryColor ?? theme.colors.accent;
   const frame = useSafeFrame();
   const rawId = useId();
-  const clipId = `shaded-area-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const clipId = `shaded-area-${cleanId}`;
+  const patternId = `shaded-pattern-${cleanId}`;
   const {viewBoxHeight, toSvgX, toSvgY} = useCoordinateSystem();
+
+  const minX = Math.min(fromX, toX);
+  const maxX = Math.max(fromX, toX);
 
   const areaPath = useMemo(() => {
     const safeSamples = Math.max(2, samples);
@@ -43,21 +54,23 @@ export const ShadedArea: React.FC<ShadedAreaProps> = ({
     const resolvedLower = lowerFn ?? (() => 0);
 
     for (let i = 0; i <= safeSamples; i++) {
-      const x = fromX + ((toX - fromX) * i) / safeSamples;
+      const x = minX + ((maxX - minX) * i) / safeSamples;
       const sx = toSvgX(x).toFixed(2);
-      const syUpper = toSvgY(fn(x)).toFixed(2);
+      const yUpper = fn(x);
+      const syUpper = toSvgY(Number.isFinite(yUpper) ? yUpper : 0).toFixed(2);
       upperPts.push(`${i === 0 ? 'M' : 'L'} ${sx} ${syUpper}`);
     }
 
     for (let i = safeSamples; i >= 0; i--) {
-      const x = fromX + ((toX - fromX) * i) / safeSamples;
+      const x = minX + ((maxX - minX) * i) / safeSamples;
       const sx = toSvgX(x).toFixed(2);
-      const syLower = toSvgY(resolvedLower(x)).toFixed(2);
+      const yLower = resolvedLower(x);
+      const syLower = toSvgY(Number.isFinite(yLower) ? yLower : 0).toFixed(2);
       lowerPts.push(`L ${sx} ${syLower}`);
     }
 
     return [...upperPts, ...lowerPts, 'Z'].join(' ');
-  }, [fn, lowerFn, fromX, toX, samples, toSvgX, toSvgY]);
+  }, [fn, lowerFn, minX, maxX, samples, toSvgX, toSvgY]);
 
   const localFrame = frame - delayFrames;
   const wipeProgress =
@@ -70,13 +83,15 @@ export const ShadedArea: React.FC<ShadedAreaProps> = ({
         ? 1
         : 0;
 
-  const startSvgX = Math.min(toSvgX(fromX), toSvgX(toX));
-  const fullSpan = Math.abs(toSvgX(toX) - toSvgX(fromX));
+  const startSvgX = Math.min(toSvgX(minX), toSvgX(maxX));
+  const fullSpan = Math.abs(toSvgX(maxX) - toSvgX(minX));
   const wipeWidth = wipeProgress * fullSpan;
 
   const resolvedLower = lowerFn ?? (() => 0);
   const boundaryTopY = toSvgY(fn(toX));
   const boundaryBottomY = toSvgY(resolvedLower(toX));
+
+  const pathFill = pattern === 'solid' ? resolvedFill : `url(#${patternId})`;
 
   return (
     <g>
@@ -84,9 +99,39 @@ export const ShadedArea: React.FC<ShadedAreaProps> = ({
         <clipPath id={clipId}>
           <rect x={startSvgX} y={0} width={wipeWidth} height={viewBoxHeight} />
         </clipPath>
+        {pattern !== 'solid' && (
+          <pattern
+            id={patternId}
+            width={hatchSpacing}
+            height={hatchSpacing}
+            patternUnits="userSpaceOnUse"
+            patternTransform={`rotate(${hatchAngle})`}
+          >
+            <line
+              x1={0}
+              y1={0}
+              x2={0}
+              y2={hatchSpacing}
+              stroke={resolvedBoundary}
+              strokeWidth={2}
+              strokeOpacity={0.55}
+            />
+            {pattern === 'crosshatch' && (
+              <line
+                x1={0}
+                y1={0}
+                x2={hatchSpacing}
+                y2={0}
+                stroke={resolvedBoundary}
+                strokeWidth={2}
+                strokeOpacity={0.55}
+              />
+            )}
+          </pattern>
+        )}
       </defs>
 
-      <path d={areaPath} fill={resolvedFill} clipPath={`url(#${clipId})`} />
+      <path d={areaPath} fill={pathFill} clipPath={`url(#${clipId})`} />
 
       {showBoundary && wipeProgress > 0 && (
         <line

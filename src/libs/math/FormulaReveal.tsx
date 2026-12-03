@@ -8,6 +8,8 @@ export interface FormulaRevealProps {
   delayFrames?: number;
   captionDelayFrames?: number;
   accentColor?: string;
+  boxed?: boolean;
+  boxPadding?: string | number;
   fontSize?: number;
   style?: React.CSSProperties;
 }
@@ -19,12 +21,15 @@ export const FormulaReveal: React.FC<FormulaRevealProps> = ({
   delayFrames = 0,
   captionDelayFrames,
   accentColor,
-  fontSize = 60,
+  boxed = false,
+  boxPadding = '20px 32px',
+  fontSize,
   style,
 }) => {
   const theme = useVideoTheme();
   const resolvedAccent = accentColor ?? theme.colors.accent;
   const resolvedCaptionDelay = captionDelayFrames ?? delayFrames;
+  const resolvedFontSize = fontSize ?? Math.round(theme.typography.headingSize * 1.07);
 
   const containerStyle: React.CSSProperties = {
     display: 'flex',
@@ -35,7 +40,7 @@ export const FormulaReveal: React.FC<FormulaRevealProps> = ({
   };
 
   const captionStyle: React.CSSProperties = {
-    fontSize: 32,
+    fontSize: Math.round(theme.typography.bodySize * 1.143),
     fontWeight: 500,
     color: theme.colors.textMuted,
     display: 'flex',
@@ -43,6 +48,15 @@ export const FormulaReveal: React.FC<FormulaRevealProps> = ({
     flexWrap: 'wrap',
     gap: 8,
   };
+
+  const boxStyle: React.CSSProperties = boxed
+    ? {
+        padding: boxPadding,
+        borderRadius: 14,
+        border: `2px solid ${resolvedAccent}`,
+        backgroundColor: theme.colors.surface,
+      }
+    : {};
 
   return (
     <div style={{...containerStyle, ...style}}>
@@ -53,12 +67,14 @@ export const FormulaReveal: React.FC<FormulaRevealProps> = ({
       )}
       <Fade delayFrames={delayFrames} inFrames={18}>
         <SpringSlide delayFrames={delayFrames} fromY={20} damping={18} stiffness={120}>
-          <Latex
-            latex={latex}
-            displayMode={displayMode}
-            fontSize={fontSize}
-            color={resolvedAccent}
-          />
+          <div style={boxStyle}>
+            <Latex
+              latex={latex}
+              displayMode={displayMode}
+              fontSize={resolvedFontSize}
+              color={resolvedAccent}
+            />
+          </div>
         </SpringSlide>
       </Fade>
     </div>

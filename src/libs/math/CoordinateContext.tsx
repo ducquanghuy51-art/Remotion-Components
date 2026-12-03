@@ -5,6 +5,8 @@ export interface CoordinateContextValue {
   yDomain: [number, number];
   viewBoxWidth: number;
   viewBoxHeight: number;
+  aspectRatio: 'auto' | 'equal';
+  plotClipId?: string;
   plotBounds: {
     left: number;
     right: number;

@@ -54,7 +54,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   const baseCellStyle: React.CSSProperties = {
     padding: '18px 24px',
-    fontSize: 24,
+    fontSize: Math.round(theme.typography.bodySize * 0.857),
     fontVariantNumeric: 'tabular-nums',
     boxSizing: 'border-box',
     overflow: 'hidden',

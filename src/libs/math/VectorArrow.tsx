@@ -9,7 +9,10 @@ export interface VectorArrowProps {
   color?: string;
   strokeWidth?: number;
   headSize?: number;
+  dashed?: boolean;
   label?: string;
+  labelOffset?: number;
+  halo?: boolean;
   delayFrames?: number;
 }
 
@@ -19,7 +22,10 @@ export const VectorArrow: React.FC<VectorArrowProps> = ({
   color,
   strokeWidth = 4,
   headSize = 14,
+  dashed = false,
   label,
+  labelOffset = 28,
+  halo = true,
   delayFrames = 0,
 }) => {
   const theme = useVideoTheme();
@@ -52,8 +58,8 @@ export const VectorArrow: React.FC<VectorArrowProps> = ({
   // Offset label along perpendicular normal
   const nx = -Math.sin(angle);
   const ny = Math.cos(angle);
-  const midX = (x1 + x2) / 2 + nx * 28;
-  const midY = (y1 + y2) / 2 + ny * 28;
+  const midX = (x1 + x2) / 2 + nx * labelOffset;
+  const midY = (y1 + y2) / 2 + ny * labelOffset;
 
   return (
     <g opacity={progress > 0.02 ? 1 : 0}>
@@ -65,6 +71,7 @@ export const VectorArrow: React.FC<VectorArrowProps> = ({
         stroke={resolvedColor}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
+        strokeDasharray={dashed ? '9 7' : undefined}
       />
       <polygon
         points={`${x2},${y2} ${tipLeftX},${tipLeftY} ${tipRightX},${tipRightY}`}
@@ -79,6 +86,7 @@ export const VectorArrow: React.FC<VectorArrowProps> = ({
           color={resolvedColor}
           anchor="center"
           opacity={progress}
+          halo={halo}
         />
       )}
     </g>

@@ -14,8 +14,31 @@ export type {
   StaticFrameContextValue,
   SafeVideoConfig,
 } from './TimelineContext';
-export {mapDomainToSvg, computePolylineLength} from './geometry';
-export type {Point2D} from './geometry';
+export {
+  mapDomainToSvg,
+  computePolylineLength,
+  niceTickValues,
+  piTickValues,
+  formatPiLatex,
+  sampleCurveSegments,
+  clipLineToBox,
+  clipPolygonHalfPlane,
+  projectCavalier3D,
+  projectOrbit3D,
+  buildSpringCoilPath,
+  traceStreamline2D,
+  solveOdeRK4,
+  generatePolygonVertices,
+  sampleSpectralCurve,
+} from './geometry';
+export type {
+  Point2D,
+  Point3D,
+  ProjectedPoint,
+  StreamlineBounds,
+  OdeSample,
+  SpectralPeakInput,
+} from './geometry';
 export {Fade} from './Fade';
 export type {FadeProps} from './Fade';
 export {SpringSlide} from './SpringSlide';

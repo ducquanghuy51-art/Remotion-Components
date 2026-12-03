@@ -29,6 +29,7 @@ export interface VideoTheme {
     titleSize: number;
     headingSize: number;
     bodySize: number;
+    mathScale?: number;
   };
   motion: {
     defaultDamping: number;
@@ -72,6 +73,7 @@ export const DARK_THEME: VideoTheme = {
     titleSize: 96,
     headingSize: 56,
     bodySize: 28,
+    mathScale: 1,
   },
   motion: {
     defaultDamping: 20,
@@ -108,6 +110,7 @@ export const LIGHT_THEME: VideoTheme = {
     titleSize: 96,
     headingSize: 56,
     bodySize: 28,
+    mathScale: 1,
   },
   motion: {
     defaultDamping: 20,
