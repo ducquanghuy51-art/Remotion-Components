@@ -13,6 +13,9 @@ export interface DataTableProps {
   rows: Array<Record<string, React.ReactNode>>;
   highlightRow?: number;
   highlightCol?: string;
+  /** Stagger interval between rows in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   rowStaggerFrames?: number;
   delayFrames?: number;
   accentColor?: string;
@@ -25,6 +28,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   rows,
   highlightRow,
   highlightCol,
+  staggerFrames,
   rowStaggerFrames = 5,
   delayFrames = 0,
   accentColor,
@@ -32,6 +36,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   style,
 }) => {
   const theme = useVideoTheme();
+  const resolvedStagger = staggerFrames ?? rowStaggerFrames;
   const resolvedAccent = accentColor ?? theme.colors.accent;
 
   const wrapperStyle: React.CSSProperties = {
@@ -91,7 +96,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       {/* Staggered Rows */}
       <div>
         {rows.map((row, rowIdx) => {
-          const rowDelay = delayFrames + 8 + rowIdx * rowStaggerFrames;
+          const rowDelay = delayFrames + 8 + rowIdx * resolvedStagger;
           const isHighlightedRow = highlightRow === rowIdx;
 
           return (

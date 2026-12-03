@@ -1,5 +1,5 @@
-import React, {useId, useMemo} from 'react';
-import {niceTickValues, SvgLatex, useVideoTheme} from '@lib/core';
+import React, {useMemo} from 'react';
+import {niceTickValues, SvgLatex, useSvgId, useVideoTheme} from '@lib/core';
 import {PhysicsContext, PhysicsContextValue} from './PhysicsContext';
 
 export interface PhysicsStageProps {
@@ -21,6 +21,7 @@ export interface PhysicsStageProps {
   xLabel?: string;
   yLabel?: string;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const PhysicsStage: React.FC<PhysicsStageProps> = ({
@@ -42,12 +43,11 @@ export const PhysicsStage: React.FC<PhysicsStageProps> = ({
   xLabel = 'x\\ (\\text{m})',
   yLabel = 'y\\ (\\text{m})',
   ariaLabel = 'Physics simulation stage',
+  style,
 }) => {
   const theme = useVideoTheme();
-  const rawId = useId();
-  const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
-  const stageClipId = `physics-stage-clip-${cleanId}`;
-  const hatchId = `physics-ground-hatch-${cleanId}`;
+  const stageClipId = useSvgId('physics-stage-clip');
+  const hatchId = useSvgId('physics-ground-hatch');
 
   const resolvedOrigin: [number, number] = useMemo(
     () => origin ?? [width * 0.2, height * 0.78],
@@ -114,6 +114,7 @@ export const PhysicsStage: React.FC<PhysicsStageProps> = ({
           maxWidth: '100%',
           height: 'auto',
           fontFamily: theme.typography.fontFamily,
+          ...style,
         }}
       >
         <defs>

@@ -37,6 +37,7 @@ export interface EquilibriumShiftLabProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface InternalSpecies {
@@ -74,6 +75,7 @@ export const EquilibriumShiftLab: React.FC<EquilibriumShiftLabProps> = ({
   width = 1120,
   height = 640,
   ariaLabel = 'Le Chatelier chemical equilibrium shift concentration lab',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -86,7 +88,7 @@ export const EquilibriumShiftLab: React.FC<EquilibriumShiftLabProps> = ({
     theme.colors.accent,
     theme.colors.warning,
     theme.colors.success,
-    '#c084fc',
+    theme.colors.seriesPalette[1] ?? theme.colors.accent,
     theme.colors.danger,
   ];
 
@@ -292,6 +294,7 @@ export const EquilibriumShiftLab: React.FC<EquilibriumShiftLabProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Top Reaction + Le Chatelier Banner */}

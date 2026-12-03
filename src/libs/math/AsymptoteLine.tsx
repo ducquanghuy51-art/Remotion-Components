@@ -1,9 +1,9 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {clipLineToBox, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {clipLineToBox, MotionTimingProps, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useCoordinateSystem} from './CoordinateContext';
 
-export interface AsymptoteLineProps {
+export interface AsymptoteLineProps extends MotionTimingProps {
   type: 'vertical' | 'horizontal' | 'oblique';
   value?: number;
   slope?: number;
@@ -13,8 +13,6 @@ export interface AsymptoteLineProps {
   color?: string;
   strokeWidth?: number;
   strokeDasharray?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const AsymptoteLine: React.FC<AsymptoteLineProps> = ({

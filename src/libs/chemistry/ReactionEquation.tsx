@@ -148,7 +148,13 @@ export const ReactionEquation: React.FC<ReactionEquationProps> = ({
   const renderArrow = () => {
     if (arrowType === 'reversible' || arrowType === 'equilibrium') {
       return (
-        <svg width={116} height={34} viewBox="0 0 116 34" aria-label="Reversible reaction arrow">
+        <svg
+          width={116}
+          height={34}
+          viewBox="0 0 116 34"
+          aria-label="Reversible reaction arrow"
+          style={{display: 'block', maxWidth: '100%', height: 'auto'}}
+        >
           {/* Top forward harpoon */}
           <line x1={6} y1={12} x2={106} y2={12} stroke={resolvedAccent} strokeWidth={3.2} strokeLinecap="round" />
           <polygon points="110,12 93,4 93,12" fill={resolvedAccent} />
@@ -160,7 +166,13 @@ export const ReactionEquation: React.FC<ReactionEquationProps> = ({
     }
     if (arrowType === 'resonance') {
       return (
-        <svg width={116} height={28} viewBox="0 0 116 28" aria-label="Resonance arrow">
+        <svg
+          width={116}
+          height={28}
+          viewBox="0 0 116 28"
+          aria-label="Resonance arrow"
+          style={{display: 'block', maxWidth: '100%', height: 'auto'}}
+        >
           <line x1={14} y1={14} x2={102} y2={14} stroke={resolvedAccent} strokeWidth={3.6} strokeLinecap="round" />
           <polygon points="112,14 96,6 96,22" fill={resolvedAccent} />
           <polygon points="4,14 20,6 20,22" fill={resolvedAccent} />
@@ -168,7 +180,13 @@ export const ReactionEquation: React.FC<ReactionEquationProps> = ({
       );
     }
     return (
-      <svg width={110} height={28} viewBox="0 0 110 28" aria-label="Reaction arrow">
+      <svg
+        width={110}
+        height={28}
+        viewBox="0 0 110 28"
+        aria-label="Reaction arrow"
+        style={{display: 'block', maxWidth: '100%', height: 'auto'}}
+      >
         <line
           x1={4}
           y1={14}

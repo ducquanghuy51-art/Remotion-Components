@@ -3,6 +3,7 @@ import {interpolate} from 'remotion';
 import {
   computePolylineLength,
   mapDomainToSvg,
+  MotionTimingProps,
   Point2D,
   useSafeFrame,
   useVideoTheme,
@@ -15,17 +16,18 @@ export interface LineChartSeries {
   color: string;
 }
 
-export interface LineChartProps {
+export interface LineChartProps extends MotionTimingProps {
   series: LineChartSeries[];
   xDomain?: [number, number];
   yDomain?: [number, number];
   width?: number;
   height?: number;
+  /** @deprecated Use `durationFrames` instead. */
   drawDuration?: number;
-  delayFrames?: number;
   showMarkers?: boolean;
   showLegend?: boolean;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const LineChart: React.FC<LineChartProps> = ({
@@ -34,12 +36,15 @@ export const LineChart: React.FC<LineChartProps> = ({
   yDomain,
   width = 1040,
   height = 620,
+  durationFrames,
   drawDuration = 45,
   delayFrames = 0,
   showMarkers = true,
   showLegend = true,
   ariaLabel = 'Multi-series line chart',
+  style,
 }) => {
+  const resolvedDuration = durationFrames ?? drawDuration;
   const theme = useVideoTheme();
   const frame = useSafeFrame();
 
@@ -84,8 +89,8 @@ export const LineChart: React.FC<LineChartProps> = ({
 
   const localFrame = frame - delayFrames;
   const progress =
-    drawDuration > 0
-      ? interpolate(localFrame, [0, drawDuration], [0, 1], {
+    resolvedDuration > 0
+      ? interpolate(localFrame, [0, resolvedDuration], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
@@ -107,6 +112,7 @@ export const LineChart: React.FC<LineChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Legend */}

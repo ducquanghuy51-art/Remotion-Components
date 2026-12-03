@@ -1,8 +1,8 @@
 import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 
-export interface UnitCircleProps {
+export interface UnitCircleProps extends MotionTimingProps {
   fromAngle?: number;
   toAngle: number;
   width?: number;
@@ -13,8 +13,7 @@ export interface UnitCircleProps {
   showCotAxis?: boolean;
   angleLabel?: string;
   pointLabel?: string;
-  delayFrames?: number;
-  durationFrames?: number;
+  style?: React.CSSProperties;
 }
 
 const SPECIAL_ANGLES: Array<{rad: number; latex: string}> = [
@@ -40,6 +39,7 @@ export const UnitCircle: React.FC<UnitCircleProps> = ({
   pointLabel = 'M',
   delayFrames = 0,
   durationFrames = 48,
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -108,6 +108,7 @@ export const UnitCircle: React.FC<UnitCircleProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Subtle reference circle & axes */}

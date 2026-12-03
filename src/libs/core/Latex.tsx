@@ -1,6 +1,7 @@
 import katex from 'katex';
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {useVideoTheme} from './ThemeContext';
+import {useSvgId} from './useSvgId';
 
 export interface LatexProps {
   latex: string;
@@ -90,8 +91,7 @@ export const SvgLatex: React.FC<SvgLatexProps> = ({
 }) => {
   const theme = useVideoTheme();
   const resolvedFontSize = fontSize ?? Math.round(theme.typography.bodySize * 0.86);
-  const rawId = useId();
-  const filterId = `latex-halo-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const filterId = useSvgId('latex-halo');
   const resolvedColor = color ?? theme.colors.textPrimary;
   const haloColor = typeof halo === 'string' ? halo : theme.colors.background;
 

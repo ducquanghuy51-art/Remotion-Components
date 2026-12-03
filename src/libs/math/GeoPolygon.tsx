@@ -1,16 +1,14 @@
 import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
-import {computePolylineLength, Point2D, useSafeFrame, useVideoTheme} from '@lib/core';
+import {computePolylineLength, MotionTimingProps, Point2D, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useGeometryCanvas} from './GeometryContext';
 
-export interface GeoPolygonProps {
+export interface GeoPolygonProps extends MotionTimingProps {
   points: Array<[number, number]>;
   fill?: string;
   showFill?: boolean;
   stroke?: string;
   strokeWidth?: number;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const GeoPolygon: React.FC<GeoPolygonProps> = ({

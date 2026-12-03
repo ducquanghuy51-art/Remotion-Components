@@ -27,6 +27,7 @@ export interface VectorSumDiagramProps {
   height?: number;
   pixelsPerMeter?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const drawArrowSegment = (
@@ -84,6 +85,7 @@ export const VectorSumDiagram: React.FC<VectorSumDiagramProps> = ({
   height = 580,
   pixelsPerMeter = 80,
   ariaLabel = 'Force vector addition diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -105,7 +107,7 @@ export const VectorSumDiagram: React.FC<VectorSumDiagramProps> = ({
     theme.colors.accent,
     theme.colors.warning,
     theme.colors.success,
-    '#a78bfa',
+    theme.colors.seriesPalette[1] ?? theme.colors.danger,
   ];
   const resolvedResultantColor = resultantColor ?? theme.colors.danger;
 
@@ -144,7 +146,7 @@ export const VectorSumDiagram: React.FC<VectorSumDiagramProps> = ({
   const resAngle = Math.atan2(resDy, resDx);
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       {/* Optional dashed projections of resultant onto axes */}
       {showComponents && resultantProgress > 0.05 && (
         <g opacity={resultantProgress * 0.85}>
@@ -282,6 +284,7 @@ export const VectorSumDiagram: React.FC<VectorSumDiagramProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {innerContent}

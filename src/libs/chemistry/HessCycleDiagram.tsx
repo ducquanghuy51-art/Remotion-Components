@@ -40,6 +40,7 @@ export interface HessCycleDiagramProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const HESS_PRESET: {
@@ -176,6 +177,7 @@ export const HessCycleDiagram: React.FC<HessCycleDiagramProps> = ({
   width = 1080,
   height = 640,
   ariaLabel = 'Thermochemical Hess and Born-Haber cycle diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -245,6 +247,7 @@ export const HessCycleDiagram: React.FC<HessCycleDiagramProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Title Banner */}

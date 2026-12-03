@@ -56,6 +56,7 @@ export interface MoleculeDiagramProps {
   delayFrames?: number;
   staggerFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const MoleculeDiagram: React.FC<MoleculeDiagramProps> = ({
@@ -71,6 +72,7 @@ export const MoleculeDiagram: React.FC<MoleculeDiagramProps> = ({
   delayFrames = 0,
   staggerFrames = 4,
   ariaLabel = '2D molecular structure diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const resolvedBondColor = bondColor ?? theme.colors.textSecondary;
@@ -106,6 +108,7 @@ export const MoleculeDiagram: React.FC<MoleculeDiagramProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Aromatic conjugated rings */}

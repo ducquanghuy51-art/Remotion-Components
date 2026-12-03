@@ -25,6 +25,7 @@ export interface RigidBodyPivotProps {
   height?: number;
   pixelsPerUnit?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const RigidBodyPivot: React.FC<RigidBodyPivotProps> = ({
@@ -39,6 +40,7 @@ export const RigidBodyPivot: React.FC<RigidBodyPivotProps> = ({
   height = 640,
   pixelsPerUnit = 95,
   ariaLabel = 'Rigid body torque and lever arm diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -62,7 +64,12 @@ export const RigidBodyPivot: React.FC<RigidBodyPivotProps> = ({
   const beamAngleDeg = animateRotation ? Math.max(-24, Math.min(24, -netTorque * 3.5 * Math.sin(Math.min(1.57, t * 1.4)))) : 0;
   const beamRad = (-beamAngleDeg * Math.PI) / 180; // SVG rotation CCW positive -> negative
 
-  const palette = [theme.colors.accent, theme.colors.warning, theme.colors.success, '#a78bfa'];
+  const palette = [
+    theme.colors.accent,
+    theme.colors.warning,
+    theme.colors.success,
+    theme.colors.seriesPalette[1] ?? theme.colors.danger,
+  ];
 
   return (
     <svg
@@ -70,7 +77,7 @@ export const RigidBodyPivot: React.FC<RigidBodyPivotProps> = ({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       aria-label={ariaLabel}
-      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily}}
+      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily, ...style}}
     >
       {/* Pivot stand base */}
       <polygon

@@ -22,6 +22,7 @@ export interface RlcPhasorProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const drawRlcArrow = (
@@ -76,6 +77,7 @@ export const RlcPhasor: React.FC<RlcPhasorProps> = ({
   width = 860,
   height = 600,
   ariaLabel = 'AC RLC phasor diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -116,7 +118,7 @@ export const RlcPhasor: React.FC<RlcPhasorProps> = ({
   const sweepFlag = phiRad >= 0 ? 0 : 1;
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       {/* Horizontal current reference axis I */}
       <line
         x1={ox - 36}
@@ -186,13 +188,13 @@ export const RlcPhasor: React.FC<RlcPhasorProps> = ({
           {/* Net U_LC if noticeably non-zero */}
           {Math.abs(ulcPx) > 8 && (
             <>
-              {drawRlcArrow(ox, oy, ox, oy - ulcPx, '#a78bfa', 3.4, 11)}
+              {drawRlcArrow(ox, oy, ox, oy - ulcPx, theme.colors.seriesPalette[1] ?? theme.colors.accent, 3.4, 11)}
               <SvgLatex
                 latex="\vec{U}_{LC}"
                 x={ox - 40}
                 y={oy - ulcPx * 0.5}
                 fontSize={19}
-                color="#a78bfa"
+                color={theme.colors.seriesPalette[1] ?? theme.colors.accent}
                 halo={halo}
               />
             </>
@@ -344,6 +346,7 @@ export const RlcPhasor: React.FC<RlcPhasorProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {innerContent}

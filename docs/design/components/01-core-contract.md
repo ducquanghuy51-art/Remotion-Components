@@ -2,19 +2,23 @@
 
 Mọi thư viện component dù thuộc miền Toán/Khoa học hay Đa mục đích đều phải tuân thủ cùng một bộ hợp đồng (contract) dưới đây để ghép nối mượt mà và debug nhanh.
 
-## 1. Timeline Contract (Frame tương đối)
+## 1. Timeline Contract (Frame tương đối & Đơn vị kép FPS-Independent)
 
 Component **không được biết mình đứng ở giây thứ mấy của video tổng**.
 
-- Bên trong component chỉ đọc `const frame = useCurrentFrame();` và xem `frame === 0` là thời điểm component bắt đầu xuất hiện.
+- Bên trong component dùng `useSafeFrame()`, `useSafeTime()`, và `useSafeVideoConfig()` từ `@lib/core` (được cô lập khỏi `remotion.Internals` thông qua `src/libs/core/timeline/remotionBridge.ts`) để tương thích cả `<Composition>` / `<Player>` lẫn Web App tĩnh (`<StaticFrameProvider>`).
 - Việc đặt component tại frame nào trên timeline do Composition cha quyết định bằng `<Sequence from={...} durationInFrames={...}>` hoặc `<Series>`.
-- Nếu cần trì hoãn nhẹ bên trong component, chỉ dùng prop `delayFrames = 0` và tính `const localFrame = Math.max(0, frame - delayFrames);`.
+- Hỗ trợ **đơn vị kép (`*Frames` ưu tiên tường minh + `*Sec` độc lập FPS)** thông qua `resolveTimingFrames({ frames, seconds, fps, fallbackFrames })`: nếu composition chạy 30fps hoặc 60fps, cùng một `durationSec={1}` giữ nguyên thời lượng thực `1.0s`.
 
 ```tsx
-// Chuẩn: tự chạy từ frame 0
+// Chuẩn: hỗ trợ cả frame lẫn giây độc lập FPS
 export interface MotionTimingProps {
   delayFrames?: number;
   durationFrames?: number;
+  /** Delay in seconds (converted via active `fps` when `delayFrames` is omitted). */
+  delaySec?: number;
+  /** Duration in seconds (converted via active `fps` when `durationFrames` is omitted). */
+  durationSec?: number;
 }
 ```
 
@@ -46,27 +50,45 @@ const baseTextStyle: React.CSSProperties = {
 
 ## 4. Theme & Token Contract (`@lib/core/tokens`)
 
-Mọi thư viện dùng chung một bộ token chuẩn (có thể override qua prop `theme` hoặc `ThemeContext`):
+Mọi thư viện dùng chung một bộ token chuẩn (có thể override qua prop `theme` hoặc `<VideoThemeProvider>`), đi kèm 4 preset sẵn có: `DARK_THEME`, `LIGHT_THEME`, `ACADEMIC_PAPER_THEME`, `HIGH_CONTRAST_THEME`.
 
 ```ts
 export interface VideoTheme {
+  mode: 'dark' | 'light';
   colors: {
     background: string;
     surface: string;
     textPrimary: string;
+    textSecondary: string;
     textMuted: string;
+    textOnAccent: string;
     accent: string;
     accentSoft: string;
     grid: string;
     axis: string;
+    seriesPalette: string[];
   };
   typography: {
     fontFamily: string;
     monoFamily: string;
     titleSize: number;
     headingSize: number;
+    subtitleSize: number;
     bodySize: number;
+    labelSize: number;
+    captionSize: number;
+    codeSize: number;
+    lineHeightRatio: number;
     mathScale?: number;
+  };
+  layout: {
+    radiusSm: number;
+    radiusMd: number;
+    radiusLg: number;
+    strokeThin: number;
+    strokeBase: number;
+    strokeBold: number;
+    panelPadding: number;
   };
   motion: {
     defaultDamping: number;
@@ -135,7 +157,15 @@ export function MathWidget({children}: {children: React.ReactNode}) {
 }
 ```
 
-## 5. Responsive Contract (`useVideoConfig`)
+## 5. Responsive Stage, Safe Zones & Seed Contract (`StageContext` & `SeedContext`)
 
-- Component cấp layout (như `TitleCard`, `SplitFrame`) phải đọc `width` và `height` từ `useVideoConfig()` thay vì hardcode `1920` / `1080`, giúp chạy được cả `16:9` lẫn `9:16`.
-- Component đồ họa vector (`@lib/math`) dùng `viewBox` chuẩn cố định bên trong `<svg>` và scale theo prop `width`/`height` hoặc tỉ lệ khung hình.
+- **`useStageContext()` & `<StageLayout>`**: Cung cấp `{ width, height, aspectRatio, orientation: 'landscape' | 'portrait' | 'square', isPortrait, scaleFrom1080p, safeArea, safeInsets, zLayers }` (`STAGE_Z_LAYERS`). Hỗ trợ preset `'none' | 'broadcast-action' | 'broadcast-title' | 'social-vertical'` và tùy chọn `showSafeGuides` khi căn chỉnh bài giảng đa tỷ lệ (`16:9`, `9:16`, `1:1`).
+- **`<SafeAreaBox>`**: Tự động áp dụng `safeInsets` từ `StageContext` (hoặc override `safeArea`) cho vùng nội dung tiền cảnh mà vẫn giữ các backdrop phía sau tràn viền.
+- **Component bố cục (`SplitFrame`, `TitleCard`, `LowerThird`)**: Đọc `useStageContext()` để tự chuyển từ hàng ngang sang xếp dọc trên `9:16` (`isPortrait`) và tôn trọng vùng an toàn.
+- **`<SeedProvider>` & `useDeterministicSeed()`**: Tạo hạt giống phân cấp kết hợp `useSvgId()`, đảm bảo hai `ParticleField` hoặc `HighlighterSweep` cùng cảnh luôn khác nhau nhưng hoàn toàn xác định 100%.
+
+## 6. Render Capabilities & Color Contrast Contract (`Giai đoạn F1`)
+
+- **Ngữ cảnh Năng lực Kết xuất (`RenderCapabilitiesProvider` & `useRenderCapabilities()`)**: Cho phép cấu hình tập trung `{ quality: 'fast' | 'balanced' | 'high', reducedMotion: boolean, staticBehavior: 'final' | 'rest' | 'disabled', environment: 'remotion' | 'player' | 'static' }` ở gốc hoặc lồng từng phân cảnh.
+  - Khi `reducedMotion === true`, `useMotionProgress()`, các motion primitives (`Fade`, `SpringSlide`, `ClipWipe`, `ScalePop`, `StaggerGroup`) và hiệu ứng (`ParticleField`, `FilmGrainOverlay`, `MotionBlurTrail`, `TiltCard3D`, `PulseWave`, `AuroraMeshBackdrop`, `DotGridBackdrop`, `SpotlightMask`, `HighlighterSweep`) tự động bỏ qua dao động/blur/echo và settle rõ ràng ở trạng thái đọc.
+- **Kiểm chuẩn Tương phản WCAG 2.1 (`colorUtils.ts`)**: Cung cấp `parseRgbColor(color)`, `getRelativeLuminance(color)`, `getContrastRatio(fg, bg)` và `pickReadableTextColor(bg, lightText, darkText)` theo chuẩn tuyến tính sRGB WCAG 2.1.

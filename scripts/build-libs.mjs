@@ -16,6 +16,9 @@ const EXTERNAL_DEPS = [
   'katex',
   'katex/dist/katex.min.css',
   '@lib/core',
+  '@lib/core/effects',
+  '@lib/core/motion',
+  '@lib/core/timeline',
 ];
 
 function emitDeclarations(libName) {
@@ -65,9 +68,21 @@ async function buildLibrary(libName) {
   fs.rmSync(distDir, {recursive: true, force: true});
   fs.mkdirSync(distDir, {recursive: true});
 
+  const entryPoints =
+    libName === 'core'
+      ? {
+          index: entryFile,
+          'effects/index': path.join(pkgDir, 'effects', 'index.ts'),
+          'motion/index': path.join(pkgDir, 'motion', 'index.ts'),
+          'timeline/index': path.join(pkgDir, 'timeline', 'index.ts'),
+        }
+      : {
+          index: entryFile,
+        };
+
   await build({
-    entryPoints: [entryFile],
-    outfile: path.join(distDir, 'index.js'),
+    entryPoints,
+    outdir: distDir,
     bundle: true,
     format: 'esm',
     platform: 'neutral',

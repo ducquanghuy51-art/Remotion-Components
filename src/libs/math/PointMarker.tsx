@@ -1,6 +1,6 @@
 import React from 'react';
 import {interpolate, spring} from 'remotion';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
 import {useCoordinateSystem} from './CoordinateContext';
 
 export type PointLabelPosition =
@@ -13,7 +13,7 @@ export type PointLabelPosition =
   | 'bottom-right'
   | 'bottom-left';
 
-export interface PointMarkerProps {
+export interface PointMarkerProps extends MotionTimingProps {
   x: number;
   y: number;
   label?: string;
@@ -25,8 +25,6 @@ export interface PointMarkerProps {
   projectToAxes?: boolean;
   xTickLabel?: string;
   yTickLabel?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 const getLabelOffset = (

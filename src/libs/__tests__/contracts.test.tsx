@@ -2,8 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {Thumbnail} from '@remotion/player';
+import {Sequence, useCurrentFrame} from 'remotion';
 import {describe, expect, it} from 'vitest';
 import {
+  PROBABILITY_STATS_DURATION_FRAMES,
+  ProbabilityStatisticsPresentation,
+} from '../../examples';
+import {
+  ACADEMIC_PAPER_THEME,
+  AuroraMeshBackdrop,
   binNumericValues,
   buildSpringCoilPath,
   clipLineToBox,
@@ -13,22 +21,55 @@ import {
   computeLinearRegression,
   computeQuadraticRegression,
   computeQuartiles,
+  computeStageSafeInsets,
   DARK_THEME,
+  DotGridBackdrop,
   Fade,
+  FilmGrainOverlay,
   generatePolygonVertices,
+  getContrastRatio,
+  getRelativeLuminance,
+  HIGH_CONTRAST_THEME,
+  HighlighterSweep,
+  isBrightColor,
   Latex,
+  lerpRgbColor,
   LIGHT_THEME,
+  MotionBlurTrail,
   niceTickValues,
+  parseHexRgb,
+  parseRgbColor,
+  ParticleField,
+  pickReadableTextColor,
   piTickValues,
   projectCavalier3D,
   projectOrbit3D,
+  PulseWave,
+  RenderCapabilitiesProvider,
+  resolveTimingFrames,
+  SafeAreaBox,
   sampleCurveSegments,
   sampleSpectralCurve,
+  ScalePop,
+  SeedProvider,
   solveOdeRK4,
+  SpotlightMask,
   SpringSlide,
+  STAGE_Z_LAYERS,
   StageLayout,
+  StaggerGroup,
   StaticFrameProvider,
+  SvgPulseWave,
+  TiltCard3D,
+  toRgba,
   traceStreamline2D,
+  useDeterministicSeed,
+  useMotionProgress,
+  useRenderCapabilities,
+  useSafeFrame,
+  useSafeTime,
+  useStageContext,
+  useSvgId,
   VideoThemeProvider,
 } from '@lib/core';
 import {CalloutBox, LowerThird, SplitFrame, StepBadge, TitleCard} from '@lib/general';
@@ -2121,7 +2162,1069 @@ describe('P3 Code Walkthrough Orchestration & DevRel API Contracts', () => {
     expect(resolvedHtml).toContain('19 ms');
     expect(resolvedHtml).toContain('healthy');
   });
+
+  it('matches Remotion useCurrentFrame() across multi-sequence timelines where from exceeds sequence duration', () => {
+    const FrameProbe: React.FC<{label: string}> = ({label}) => {
+      const remotionFrame = useCurrentFrame();
+      const safeFrame = useSafeFrame();
+      return <div data-probe={`${label}:${remotionFrame}:${safeFrame}`} />;
+    };
+
+    const MultiSequenceComp: React.FC = () => (
+      <>
+        <Sequence from={0} durationInFrames={120}>
+          <FrameProbe label="s1" />
+        </Sequence>
+        <Sequence from={120} durationInFrames={180}>
+          <FrameProbe label="s2" />
+        </Sequence>
+        <Sequence from={300} durationInFrames={210}>
+          <FrameProbe label="s3" />
+        </Sequence>
+        <Sequence from={510} durationInFrames={180}>
+          <FrameProbe label="s4" />
+        </Sequence>
+      </>
+    );
+
+    const checkpoints = [
+      {frame: 40, expected: 's1:40:40'},
+      {frame: 210, expected: 's2:90:90'},
+      {frame: 380, expected: 's3:80:80'},
+      {frame: 600, expected: 's4:90:90'},
+    ];
+
+    for (const cp of checkpoints) {
+      const html = renderToStaticMarkup(
+        <Thumbnail
+          component={MultiSequenceComp}
+          durationInFrames={1260}
+          compositionWidth={1920}
+          compositionHeight={1080}
+          fps={30}
+          frameToDisplay={cp.frame}
+        />
+      );
+      expect(html).toContain(`data-probe="${cp.expected}"`);
+    }
+  });
+
+  it('renders all 7 slides of ProbabilityStatisticsPresentation visibly across the timeline', () => {
+    const slideFrames = [
+      {frame: 40, marker: 'Xác suất &amp; Thống kê'},
+      {frame: 180, marker: 'Slide 2/7'},
+      {frame: 380, marker: 'Slide 3/7'},
+      {frame: 580, marker: 'Slide 4/7'},
+      {frame: 760, marker: 'Slide 5/7'},
+      {frame: 950, marker: 'Slide 6/7'},
+      {frame: 1140, marker: 'Slide 7/7'},
+    ];
+
+    for (const {frame, marker} of slideFrames) {
+      const html = renderToStaticMarkup(
+        <VideoThemeProvider theme={DARK_THEME}>
+          <Thumbnail
+            component={ProbabilityStatisticsPresentation}
+            durationInFrames={PROBABILITY_STATS_DURATION_FRAMES}
+            compositionWidth={1920}
+            compositionHeight={1080}
+            fps={30}
+            frameToDisplay={frame}
+          />
+        </VideoThemeProvider>
+      );
+      expect(html).toContain(marker);
+      if (frame >= 120) {
+        expect(html).toContain('position:absolute;inset:0;opacity:1');
+      }
+    }
+  });
 });
 
+describe('Core P0 Motion, Timeline & Attention Effects Contracts', () => {
+  it('provides full VideoTheme.effects tokens and merges partial overrides safely', () => {
+    expect(DARK_THEME.effects.glowStrength).toBe(1);
+    expect(LIGHT_THEME.effects.glowStrength).toBeLessThan(DARK_THEME.effects.glowStrength);
+    expect(DARK_THEME.effects.auroraPalette).toHaveLength(3);
+    expect(LIGHT_THEME.effects.auroraPalette).toHaveLength(3);
 
+    const Probe: React.FC = () => {
+      const {progress} = useMotionProgress({delayFrames: 0, durationFrames: 20, easing: 'easeOutExpo'});
+      return (
+        <HighlighterSweep variant="marker">
+          <span data-progress={progress.toFixed(3)}>Override</span>
+        </HighlighterSweep>
+      );
+    };
 
+    const html = renderToStaticMarkup(
+      <VideoThemeProvider
+        theme={{
+          ...LIGHT_THEME,
+          effects: {highlightMarker: 'rgba(16, 185, 129, 0.35)'},
+        }}
+      >
+        <StaticFrameProvider frame={10} fps={30}>
+          <Probe />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+
+    expect(html).toContain('rgba(16, 185, 129, 0.35)');
+  });
+
+  it('respects explicit StaticFrameProvider scrubbing vs implicit static settled fallback in useMotionProgress', () => {
+    const MotionProbe: React.FC = () => {
+      const {progress, isSettled} = useMotionProgress({
+        delayFrames: 140,
+        durationFrames: 30,
+        easing: 'easeOutCubic',
+        staticBehavior: 'final',
+      });
+      return <div data-progress={progress.toFixed(2)} data-settled={String(isSettled)} />;
+    };
+
+    const implicitStaticHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <MotionProbe />
+      </VideoThemeProvider>
+    );
+    expect(implicitStaticHtml).toContain('data-progress="1.00"');
+    expect(implicitStaticHtml).toContain('data-settled="true"');
+
+    const pinnedEarlyHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <StaticFrameProvider frame={140} fps={30}>
+          <MotionProbe />
+        </StaticFrameProvider>
+      </VideoThemeProvider>
+    );
+    expect(pinnedEarlyHtml).toContain('data-progress="0.00"');
+    expect(pinnedEarlyHtml).toContain('data-settled="false"');
+  });
+
+  it('renders ScalePop and StaggerGroup deterministically across orders and layouts', () => {
+    const Tree = () => (
+      <VideoThemeProvider theme={DARK_THEME}>
+        <ScalePop fromScale={0.75} delayFrames={4} durationFrames={20} easing="spring">
+          <div>Pop Card</div>
+        </ScalePop>
+        <StaggerGroup layout="grid" columns={2} order="center-out" effect="scale-pop" staggerFrames={6}>
+          <div>A</div>
+          <div>B</div>
+          <div>C</div>
+          <div>D</div>
+        </StaggerGroup>
+      </VideoThemeProvider>
+    );
+
+    const pass1 = renderToStaticMarkup(
+      <StaticFrameProvider frame={18} fps={30}>
+        <Tree />
+      </StaticFrameProvider>
+    );
+    const pass2 = renderToStaticMarkup(
+      <StaticFrameProvider frame={18} fps={30}>
+        <Tree />
+      </StaticFrameProvider>
+    );
+
+    expect(pass1).toBe(pass2);
+    expect(pass1).toContain('Pop Card');
+    expect(pass1).toContain('scale(');
+    expect(pass1).toContain('grid-template-columns:repeat(2, minmax(0, 1fr))');
+  });
+
+  it('interpolates SpotlightMask across targets and avoids SVG mask/filter ID collisions', () => {
+    const DualSpotlights = () => (
+      <VideoThemeProvider theme={DARK_THEME}>
+        <SpotlightMask
+          unit="percent"
+          featherPx={10}
+          transitionFrames={20}
+          targets={[
+            {atFrame: 0, x: 25, y: 50, width: 20, height: 30, shape: 'rect'},
+            {atFrame: 40, x: 75, y: 50, width: 24, height: 32, shape: 'circle'},
+          ]}
+        />
+        <SpotlightMask
+          unit="px"
+          quality="fast"
+          targets={[{atFrame: 0, x: 960, y: 540, width: 400, height: 240, shape: 'pill'}]}
+        />
+      </VideoThemeProvider>
+    );
+
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={30} fps={30}>
+        <DualSpotlights />
+      </StaticFrameProvider>
+    );
+
+    const maskIds = [...html.matchAll(/id="(spotlight-mask-[^"]+)"/g)].map((m) => m[1]);
+    expect(maskIds.length).toBe(2);
+    expect(maskIds[0]).not.toBe(maskIds[1]);
+    expect(html).toContain('spotlight-blur-');
+  });
+
+  it('renders all HighlighterSweep variants cleanly with KaTeX under Dark and Light themes', () => {
+    const variants = ['marker', 'underline', 'double-underline', 'circle', 'bracket'] as const;
+    for (const theme of [DARK_THEME, LIGHT_THEME]) {
+      const html = renderToStaticMarkup(
+        <StaticFrameProvider frame={28} fps={30}>
+          <VideoThemeProvider theme={theme}>
+            <div>
+              {variants.map((variant) => (
+                <HighlighterSweep key={variant} variant={variant} seed={`seed-${variant}`}>
+                  <Latex latex="P(A \mid B)" fontSize={28} />
+                </HighlighterSweep>
+              ))}
+            </div>
+          </VideoThemeProvider>
+        </StaticFrameProvider>
+      );
+      expect(html).toContain('katex');
+      expect(html).toContain('stroke-dashoffset');
+    }
+  });
+
+  it('renders PulseWave and SvgPulseWave in loop and impulse modes deterministically', () => {
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={20} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <PulseWave rings={3} maxRadius={80} mode="loop">
+            <span>Beacon</span>
+          </PulseWave>
+          <svg width={200} height={200} viewBox="0 0 200 200">
+            <SvgPulseWave cx={100} cy={100} rings={2} mode="impulse" durationFrames={40} />
+          </svg>
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    expect(html).toContain('Beacon');
+    expect(html).toContain('<circle');
+  });
+
+  it('enforces pure deterministic inline-style/SVG hygiene across all src/libs/core files', () => {
+    const collectFiles = (dir: string): string[] => {
+      const entries = fs.readdirSync(dir, {withFileTypes: true});
+      const files: string[] = [];
+      for (const entry of entries) {
+        if (entry.name === 'dist' || entry.name === 'node_modules') {
+          continue;
+        }
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...collectFiles(full));
+        } else if ((entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) && !entry.name.endsWith('.d.ts')) {
+          files.push(full);
+        }
+      }
+      return files;
+    };
+
+    const coreFiles = collectFiles(path.join(LIBS_ROOT, 'core'));
+    expect(coreFiles.length).toBeGreaterThanOrEqual(15);
+
+    for (const filePath of coreFiles) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      expect(content).not.toMatch(/Math\.random\s*\(/);
+      expect(content).not.toMatch(/Date\.now\s*\(/);
+      expect(content).not.toMatch(/\bclassName=/);
+      for (const domain of DOMAIN_LIBS) {
+        expect(content).not.toMatch(new RegExp(`from\\s+['"]@lib/${domain}['"]`));
+      }
+    }
+  });
+});
+
+describe('Core P2 Generative Backdrops, Depth & Temporal Echo Contracts', () => {
+  it('renders AuroraMeshBackdrop deterministically across Dark and Light themes without blur filters', () => {
+    for (const theme of [DARK_THEME, LIGHT_THEME]) {
+      const renderOnce = () =>
+        renderToStaticMarkup(
+          <StaticFrameProvider frame={64} fps={30}>
+            <VideoThemeProvider theme={theme}>
+              <AuroraMeshBackdrop periodFrames={180} intensity={0.9} quality="high" />
+            </VideoThemeProvider>
+          </StaticFrameProvider>
+        );
+      const html1 = renderOnce();
+      const html2 = renderOnce();
+      expect(html1).toBe(html2);
+      expect(html1).toContain('radial-gradient');
+      expect(html1).not.toContain('filter:blur');
+    }
+  });
+
+  it('renders DotGridBackdrop across pattern/ripple/radar modes with collision-safe pattern IDs', () => {
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={32} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <DotGridBackdrop variant="pattern" shape="dot" />
+          <DotGridBackdrop variant="pattern" shape="cross" />
+          <DotGridBackdrop variant="ripple" shape="dot" spacing={180} />
+          <DotGridBackdrop variant="radar" shape="cross" spacing={180} />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    const patternIds = [...html.matchAll(/id="(dot-grid-pattern-[^"]+)"/g)].map((m) => m[1]);
+    expect(patternIds.length).toBe(2);
+    expect(patternIds[0]).not.toBe(patternIds[1]);
+    expect(html).toContain('<circle');
+    expect(html).toContain('<path');
+  });
+
+  it('renders ParticleField presets seek-safely and enforces quality particle caps', () => {
+    const presets = ['dust', 'sparks', 'confetti', 'electrons'] as const;
+    for (const preset of presets) {
+      const renderAt75 = () =>
+        renderToStaticMarkup(
+          <StaticFrameProvider frame={75} fps={30}>
+            <VideoThemeProvider theme={DARK_THEME}>
+              <ParticleField preset={preset} count={120} quality="fast" seed={`p-${preset}`} />
+            </VideoThemeProvider>
+          </StaticFrameProvider>
+        );
+
+      const pass1 = renderAt75();
+      const pass2 = renderAt75();
+      expect(pass1).toBe(pass2);
+
+      const countTag = preset === 'confetti' ? /<rect/g : /<circle/g;
+      const renderedCount = (pass1.match(countTag) ?? []).length;
+      expect(renderedCount).toBeLessThanOrEqual(16);
+    }
+  });
+
+  it('renders FilmGrainOverlay with unique SVG filter IDs and disables cleanly in fast mode', () => {
+    const fastHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <FilmGrainOverlay quality="fast" />
+      </VideoThemeProvider>
+    );
+    expect(fastHtml).toBe('');
+
+    const highHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={40} fps={30}>
+        <VideoThemeProvider theme={LIGHT_THEME}>
+          <FilmGrainOverlay animated holdFrames={4} quality="high" />
+          <FilmGrainOverlay animated={false} quality="balanced" />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    const filterIds = [...highHtml.matchAll(/id="(film-grain-[^"]+)"/g)].map((m) => m[1]);
+    expect(filterIds.length).toBe(2);
+    expect(filterIds[0]).not.toBe(filterIds[1]);
+    expect(highHtml).toContain('feTurbulence');
+  });
+
+  it('renders TiltCard3D in float and entrance modes with glass surface and specular sheen', () => {
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={20} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <TiltCard3D mode="entrance" glass showSheen>
+            <span>Card Entrance</span>
+          </TiltCard3D>
+          <TiltCard3D mode="float" maxRotateX={6} maxRotateY={8}>
+            <span>Card Float</span>
+          </TiltCard3D>
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    expect(html).toContain('Card Entrance');
+    expect(html).toContain('Card Float');
+    expect(html).toContain('perspective:1200px');
+    expect(html).toContain('rotateX(');
+  });
+
+  it('evaluates MotionBlurTrail ghost layers at historical StaticFrameProvider frames', () => {
+    const FrameProbe: React.FC = () => {
+      const f = useSafeFrame();
+      return <span data-probe-frame={f}>{f}</span>;
+    };
+
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={20} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <MotionBlurTrail ghostCount={3} stepFrames={3}>
+            <FrameProbe />
+          </MotionBlurTrail>
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    const probedFrames = [...html.matchAll(/data-probe-frame="(\d+)"/g)].map((m) => Number(m[1]));
+    expect(probedFrames).toEqual([11, 14, 17, 20]);
+
+    const restStaticHtml = renderToStaticMarkup(
+      <VideoThemeProvider theme={DARK_THEME}>
+        <MotionBlurTrail ghostCount={4} staticBehavior="rest">
+          <FrameProbe />
+        </MotionBlurTrail>
+      </VideoThemeProvider>
+    );
+    const restProbes = [...restStaticHtml.matchAll(/data-probe-frame="(\d+)"/g)];
+    expect(restProbes).toHaveLength(1);
+  });
+
+  it('exposes Wave 1 core colorUtils, useSvgId, seriesPalette tokens, and PulseWave BaseEffectProps', () => {
+    expect(parseHexRgb('#38bdf8')).toEqual([56, 189, 248]);
+    expect(parseHexRgb('#abc')).toEqual([170, 187, 204]);
+    expect(parseHexRgb('invalid')).toBeNull();
+    expect(toRgba('#38bdf8', 0.5)).toBe('rgba(56, 189, 248, 0.5)');
+    expect(toRgba('rgb(10, 20, 30)', 0.25)).toBe('rgba(10, 20, 30, 0.25)');
+    expect(lerpRgbColor('#000000', '#ffffff', 0.5)).toBe('rgb(128, 128, 128)');
+    expect(isBrightColor('#f8fafc')).toBe(true);
+    expect(isBrightColor('#0f172a')).toBe(false);
+    expect(DARK_THEME.colors.seriesPalette.length).toBeGreaterThanOrEqual(5);
+    expect(LIGHT_THEME.colors.seriesPalette.length).toBeGreaterThanOrEqual(5);
+
+    const SvgIdProbe: React.FC = () => {
+      const id = useSvgId('test-grad');
+      return <span data-svg-id={id}>{id}</span>;
+    };
+
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={24} fps={30}>
+        <VideoThemeProvider theme={LIGHT_THEME}>
+          <SvgIdProbe />
+          <PulseWave rings={5} quality="fast" seed="beacon-1" style={{marginTop: 4}}>
+            <span>Fast Beacon</span>
+          </PulseWave>
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    const idMatch = html.match(/data-svg-id="([^"]+)"/);
+    expect(idMatch?.[1]).toMatch(/^test-grad-[a-zA-Z0-9_-]+$/);
+    expect(idMatch?.[1]).not.toContain(':');
+    // quality='fast' caps rings at 2
+    expect((html.match(/<circle/g) ?? []).length).toBeLessThanOrEqual(3);
+  });
+
+  it('supports canonical durationFrames and staggerFrames aliases with backward compatibility (Wave 2)', () => {
+    const durationHtmlCanonical = renderToStaticMarkup(
+      <StaticFrameProvider frame={10} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <EnergyProfile reactantEnergy={30} activationPeak={90} productEnergy={15} durationFrames={80} />
+          <LineChart
+            durationFrames={80}
+            series={[{id: 's1', label: 'S1', color: '#38bdf8', points: [{x: 0, y: 1}, {x: 2, y: 5}]}]}
+          />
+          <ComboChart
+            durationFrames={80}
+            categories={['A', 'B']}
+            barSeries={[{id: 'b', label: 'B', values: [10, 20]}]}
+            lineSeries={[{id: 'l', label: 'L', values: [1, 2]}]}
+          />
+          <HistogramChart
+            durationFrames={80}
+            showPolygon
+            bins={[{from: 0, to: 5, count: 4}, {from: 5, to: 10, count: 8}]}
+          />
+          <ScatterRegressionChart
+            durationFrames={80}
+            staggerFrames={6}
+            regression="linear"
+            points={[{x: 1, y: 2}, {x: 2, y: 4}, {x: 3, y: 6}]}
+          />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    const staggerHtmlCanonical = renderToStaticMarkup(
+      <StaticFrameProvider frame={25} fps={30}>
+        <VideoThemeProvider theme={LIGHT_THEME}>
+          <SignTable
+            staggerFrames={12}
+            xValues={['-\\infty', '1', '+\\infty']}
+            rows={[
+              {label: 'x - 1', marks: ['0'], signs: ['-', '+']},
+              {label: 'x + 1', marks: ['0'], signs: ['+', '+']},
+            ]}
+          />
+          <ComparisonMatrix
+            staggerFrames={10}
+            headers={['Old', 'New']}
+            items={[{feature: 'Typed', values: [false, true]}]}
+          />
+          <DataTable
+            staggerFrames={8}
+            columns={[{key: 'k', label: 'K'}]}
+            rows={[{k: 'row-1'}, {k: 'row-2'}]}
+          />
+          <TraceTruthTable
+            staggerFrames={10}
+            mode="trace"
+            columns={[{key: 'i', label: 'i'}]}
+            rows={[{stepLabel: '1', values: {i: 0}}, {stepLabel: '2', values: {i: 1}}]}
+          />
+          <ModularCircle modulus={7} staggerFrames={8} />
+          <StepDerivation
+            staggerFrames={10}
+            steps={[
+              {id: '1', left: 'a', relation: '=', right: 'b'},
+              {id: '2', left: 'b', relation: '=', right: 'c'},
+            ]}
+          />
+          <ProbabilityTree
+            staggerFrames={10}
+            branches={[{id: 'A', label: 'A', children: [{id: 'B', label: 'B'}]}]}
+          />
+          <TerminalConsole
+            staggerFrames={10}
+            lines={[{kind: 'command', text: 'npm test'}, {kind: 'stdout', text: 'passed'}]}
+          />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    expect(durationHtmlCanonical).toContain('<svg');
+    expect(staggerHtmlCanonical).toContain('row-2');
+    expect(staggerHtmlCanonical).toContain('npm test');
+  });
+
+  it('propagates root style prop across domain libraries and marks helper SVGs responsive (Wave 2)', () => {
+    const customStyle: React.CSSProperties = {
+      borderRadius: 14,
+      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
+    };
+
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={45} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <BarChart data={[{label: 'A', value: 10}]} style={customStyle} />
+          <PieDonutChart slices={[{label: 'A', value: 10, color: '#38bdf8'}]} style={customStyle} />
+          <CoordinatePlane xDomain={[-2, 2]} yDomain={[-2, 2]} style={customStyle} />
+          <VennDiagram sets={[{id: 'A', label: 'A'}, {id: 'B', label: 'B'}]} style={customStyle} />
+          <PhysicsStage style={customStyle} />
+          <KeplerOrbit style={customStyle} />
+          <BeakerVessel style={customStyle} />
+          <BohrAtom symbol="C" shells={[2, 4]} style={customStyle} />
+          <TermGrouping groups={[{id: 'g1', latex: 'a + b', annotation: 'Sum'}]} />
+          <ReactionEquation reactants={[{latex: 'H_2'}]} products={[{latex: 'H_2O'}]} arrowType="reversible" />
+          <ComparisonMatrix headers={['A', 'B']} items={[{feature: 'Ok', values: [true, false]}]} />
+          <CodeWindow filename="sample.ts" languageLabel="TS">
+            <CodeReveal lines={['const x = 1;', 'const y = 2;']} />
+            <CodeAnnotation targetLine={1} text="var x" />
+          </CodeWindow>
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    const borderRadiusMatches = html.match(/border-radius:14px/g) ?? [];
+    expect(borderRadiusMatches.length).toBeGreaterThanOrEqual(8);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('max-width:100%');
+  });
+
+  it('ensures zero raw useId calls remain in src/libs and all SVG defs IDs are colon-free (Wave 2)', () => {
+    const walkTsx = (dir: string): string[] => {
+      const entries = fs.readdirSync(dir, {withFileTypes: true});
+      const files: string[] = [];
+      for (const entry of entries) {
+        if (entry.name === 'dist' || entry.name === 'node_modules' || entry.name === '__tests__') {
+          continue;
+        }
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...walkTsx(full));
+        } else if (entry.name.endsWith('.tsx') || entry.name.endsWith('.ts')) {
+          files.push(full);
+        }
+      }
+      return files;
+    };
+
+    const libFiles = walkTsx(LIBS_ROOT);
+    for (const filePath of libFiles) {
+      if (filePath.endsWith(`${path.sep}useSvgId.ts`)) continue;
+      const content = fs.readFileSync(filePath, 'utf8');
+      expect(content).not.toMatch(/\buseId\s*\(/);
+    }
+
+    const svgDefsHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={30} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <CoordinatePlane xDomain={[-2, 2]} yDomain={[-2, 2]} />
+          <VennDiagram sets={[{id: 'A', label: 'A'}, {id: 'B', label: 'B'}]} highlightRegion="A_AND_B" />
+          <NumberLine domain={[0, 4]} ticks={[{value: 1, latex: '1'}]} intervals={[{from: 1, to: 3, leftBracket: '(', mode: 'keep'}]} />
+          <PhysicsStage />
+          <KeplerOrbit />
+          <PulleySystem variant="atwood" />
+          <BeakerVessel />
+          <TitrationBench />
+          <SpectrumAnalyzer mode="ir" peaks={[{position: 1710, intensity: 80}]} />
+          <CrystalLattice3D latticeType="fcc" />
+          <KpiStatCard label="Revenue" value={120} sparkline={[10, 20, 30]} />
+          <SpotlightMask targets={[{atFrame: 0, x: 500, y: 300, width: 200, height: 100}]} />
+          <DotGridBackdrop variant="pattern" />
+          <FilmGrainOverlay quality="balanced" />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    const defsIds = [...svgDefsHtml.matchAll(/<(?:clipPath|mask|filter|pattern|linearGradient|radialGradient|marker)[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+    expect(defsIds.length).toBeGreaterThanOrEqual(10);
+    for (const id of defsIds) {
+      expect(id).not.toContain(':');
+      expect(id).toMatch(/^[a-zA-Z0-9_-]+$/);
+    }
+    expect(svgDefsHtml).not.toMatch(/url\(#[^)]*:[^)]*\)/);
+  });
+});
+
+describe('Wave 3 Consistency Lock & Automated Source Hygiene Contracts', () => {
+  const walkLibFiles = (dir: string, exts: string[]): string[] => {
+    const entries = fs.readdirSync(dir, {withFileTypes: true});
+    const out: string[] = [];
+    for (const entry of entries) {
+      if (entry.name === 'dist' || entry.name === 'node_modules' || entry.name === '__tests__') {
+        continue;
+      }
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...walkLibFiles(full, exts));
+      } else if (exts.some((ext) => entry.name.endsWith(ext)) && !entry.name.endsWith('.d.ts')) {
+        out.push(full);
+      }
+    }
+    return out;
+  };
+
+  it('requires every component file in src/libs/* (except *Context.tsx) to export <FileName>Props and React.FC<<FileName>Props>', () => {
+    const componentFiles = walkLibFiles(LIBS_ROOT, ['.tsx']).filter(
+      (f) => !f.endsWith('Context.tsx')
+    );
+    expect(componentFiles.length).toBeGreaterThanOrEqual(120);
+
+    for (const filePath of componentFiles) {
+      const name = path.basename(filePath, '.tsx');
+      const content = fs.readFileSync(filePath, 'utf8');
+      expect(content, `${filePath} must export ${name}Props`).toMatch(
+        new RegExp(`export\\s+(interface|type)\\s+${name}Props\\b`)
+      );
+      expect(content, `${filePath} must export const ${name}: React.FC`).toMatch(
+        new RegExp(`export\\s+const\\s+${name}\\s*:\\s*React\\.FC\\b`)
+      );
+    }
+  });
+
+  it('forbids wildcard barrel re-exports (export *) across all src/libs/**/index.ts files', () => {
+    const indexFiles = walkLibFiles(LIBS_ROOT, ['index.ts']).filter(
+      (f) => path.basename(f) === 'index.ts'
+    );
+    expect(indexFiles.length).toBeGreaterThanOrEqual(7);
+
+    for (const filePath of indexFiles) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      expect(content, `${filePath} must not use export *`).not.toMatch(/\bexport\s+\*/);
+    }
+  });
+
+  it('requires all SVG <defs> elements across src/libs/* to use sanitized useSvgId() IDs with zero static IDs', () => {
+    const tsxFiles = walkLibFiles(LIBS_ROOT, ['.tsx']);
+    const svgDefTagPattern =
+      /<(mask|clipPath|filter|pattern|linearGradient|radialGradient|marker)\b([^>]*)>/g;
+
+    for (const filePath of tsxFiles) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const defMatches = [...content.matchAll(svgDefTagPattern)];
+      if (defMatches.length === 0) continue;
+
+      for (const match of defMatches) {
+        const attrs = match[2];
+        expect(attrs, `${filePath} has static SVG def id in ${match[0]}`).not.toMatch(
+          /\bid\s*=\s*["']/
+        );
+        expect(attrs, `${filePath} SVG def tag missing dynamic id in ${match[0]}`).toMatch(
+          /\bid\s*=\s*\{/
+        );
+      }
+
+      expect(content, `${filePath} must use useSvgId() for SVG <defs>`).toMatch(/\buseSvgId\s*\(/);
+      expect(content, `${filePath} must not call raw useId()`).not.toMatch(/\buseId\s*\(/);
+    }
+  });
+
+  it('forbids hardcoded core UI surface/text hex colors outside tokens.ts and ThemeContext.tsx', () => {
+    const sourceFiles = walkLibFiles(LIBS_ROOT, ['.ts', '.tsx']).filter(
+      (f) =>
+        !f.endsWith(`${path.sep}tokens.ts`) &&
+        !f.endsWith(`${path.sep}ThemeContext.tsx`)
+    );
+    expect(sourceFiles.length).toBeGreaterThanOrEqual(130);
+
+    for (const filePath of sourceFiles) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      expect(
+        content,
+        `${filePath} contains hardcoded base UI hex color (#0f172a/#1e293b/#f8fafc/#ffffff)`
+      ).not.toMatch(/#(0f172a|1e293b|f8fafc|ffffff)\b/i);
+    }
+  });
+
+  it('supports canonical Sec aliases, Code style props, PhaseDiagramPT LaTeX note, and domain MotionTimingProps inheritance', () => {
+    const domainFiles = walkLibFiles(LIBS_ROOT, ['.tsx']).filter(
+      (f) =>
+        !f.includes(`${path.sep}libs${path.sep}core${path.sep}`) &&
+        !f.endsWith('Context.tsx')
+    );
+    let inheritedCount = 0;
+    for (const filePath of domainFiles) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      if (/extends\s+MotionTimingProps\b/.test(content)) {
+        inheritedCount += 1;
+      } else {
+        const hasDelay = /\bdelayFrames\??\s*:/.test(content);
+        const hasDur = /\bdurationFrames\??\s*:/.test(content);
+        expect(
+          hasDelay && hasDur,
+          `${filePath} defines both delayFrames and durationFrames without extending MotionTimingProps`
+        ).toBe(false);
+      }
+    }
+    expect(inheritedCount).toBeGreaterThanOrEqual(27);
+
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={45} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <PhysicsStage>
+            <TrajectoryMotion positionAt={(t) => [t * 2, t * (4 - t)]} maxTimeSec={2.5} />
+          </PhysicsStage>
+          <ThermoCycleDiagram
+            cyclePeriodSec={3}
+            states={[
+              {id: '1', label: '1', x: 1, y: 4},
+              {id: '2', label: '2', x: 3, y: 4},
+              {id: '3', label: '3', x: 3, y: 1},
+            ]}
+            processes={[
+              {from: '1', to: '2', kind: 'isobaric'},
+              {from: '2', to: '3', kind: 'isochoric'},
+              {from: '3', to: '1', kind: 'linear'},
+            ]}
+          />
+          <PhaseDiagramPT
+            substance="CO2"
+            cyclePeriodSec={3}
+            stateTrajectory={[
+              {t: 200, p: 1, label: 'A'},
+              {t: 280, p: 20, label: 'B'},
+            ]}
+          />
+          <CodeReveal lines={['const a = 1;']} style={{letterSpacing: '0.02em'}} />
+          <LineHighlighter lines={['const b = 2;']} focusRange={[1, 1]} style={{letterSpacing: '0.03em'}} />
+          <CodeDiff rows={[{type: 'added', text: 'const c = 3;'}]} style={{letterSpacing: '0.04em'}} />
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    expect(html).not.toContain('CO₂');
+    expect(html).toContain('letter-spacing:0.02em');
+    expect(html).toContain('letter-spacing:0.03em');
+    expect(html).toContain('letter-spacing:0.04em');
+  });
+});
+
+describe('Phase F1: Dual-Unit Timing, Remotion Bridge Isolation, RenderCapabilities & WCAG Color', () => {
+  it('isolates all remotion.Internals usage strictly inside src/libs/core/timeline/remotionBridge.ts', () => {
+    const walkSrc = (dir: string): string[] => {
+      const entries = fs.readdirSync(dir, {withFileTypes: true});
+      const files: string[] = [];
+      for (const entry of entries) {
+        if (entry.name === 'dist' || entry.name === 'node_modules' || entry.name === '__tests__') {
+          continue;
+        }
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...walkSrc(full));
+        } else if ((entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) && !entry.name.endsWith('.d.ts')) {
+          files.push(full);
+        }
+      }
+      return files;
+    };
+
+    const libFiles = walkSrc(LIBS_ROOT);
+    const internalsConsumers = libFiles.filter((filePath) =>
+      /\bInternals\b/.test(fs.readFileSync(filePath, 'utf8'))
+    );
+    expect(internalsConsumers.length).toBe(1);
+    expect(internalsConsumers[0].replace(/\\/g, '/')).toMatch(
+      /src\/libs\/core\/timeline\/remotionBridge\.ts$/
+    );
+  });
+
+  it('resolves FPS-independent *Sec timing consistently between 30fps and 60fps', () => {
+    expect(resolveTimingFrames({seconds: 1, fps: 30})).toBe(30);
+    expect(resolveTimingFrames({seconds: 1, fps: 60})).toBe(60);
+    expect(resolveTimingFrames({frames: 12, seconds: 1, fps: 60})).toBe(12);
+    expect(resolveTimingFrames({fps: 60, fallbackFrames: 24})).toBe(24);
+
+    let result30: ReturnType<typeof useMotionProgress> | null = null;
+    let result60: ReturnType<typeof useMotionProgress> | null = null;
+    let time60: ReturnType<typeof useSafeTime> | null = null;
+
+    // Delay 0.5s (15@30fps, 30@60fps) + elapsed 0.5s into 1.0s duration => t = 1.0s
+    const ProbeAligned: React.FC<{target: '30' | '60'}> = ({target}) => {
+      const m = useMotionProgress({
+        delaySec: 0.5,
+        durationSec: 1.0,
+        easing: 'easeOutCubic',
+      });
+      const t = useSafeTime();
+      if (target === '30') {
+        result30 = m;
+      } else {
+        result60 = m;
+        time60 = t;
+      }
+      return <span>{m.progress.toFixed(4)}</span>;
+    };
+
+    renderToStaticMarkup(
+      <StaticFrameProvider frame={30} fps={30} durationInFrames={90}>
+        <ProbeAligned target="30" />
+      </StaticFrameProvider>
+    );
+    renderToStaticMarkup(
+      <StaticFrameProvider frame={60} fps={60} durationInFrames={180}>
+        <ProbeAligned target="60" />
+      </StaticFrameProvider>
+    );
+
+    expect(result30).not.toBeNull();
+    expect(result60).not.toBeNull();
+    expect(result30!.delayFrames).toBe(15);
+    expect(result30!.durationFrames).toBe(30);
+    expect(result60!.delayFrames).toBe(30);
+    expect(result60!.durationFrames).toBe(60);
+    expect(result30!.rawProgress).toBeCloseTo(0.5, 5);
+    expect(result60!.rawProgress).toBeCloseTo(0.5, 5);
+    expect(result30!.progress).toBeCloseTo(result60!.progress, 5);
+    expect(time60!.seconds).toBeCloseTo(1.0, 5);
+    expect(time60!.durationSec).toBeCloseTo(3.0, 5);
+  });
+
+  it('propagates RenderCapabilitiesProvider quality, staticBehavior, environment, and reducedMotion down to primitives and effects', () => {
+    let innerCaps: ReturnType<typeof useRenderCapabilities> | null = null;
+    let settledMotion: ReturnType<typeof useMotionProgress> | null = null;
+
+    const CapProbe: React.FC = () => {
+      innerCaps = useRenderCapabilities();
+      settledMotion = useMotionProgress({delayFrames: 0, durationSec: 2});
+      return <div>{innerCaps.environment}</div>;
+    };
+
+    const html = renderToStaticMarkup(
+      <StaticFrameProvider frame={6} fps={30}>
+        <VideoThemeProvider theme={DARK_THEME}>
+          <RenderCapabilitiesProvider reducedMotion environment="player" quality="high">
+            <RenderCapabilitiesProvider quality="fast">
+              <CapProbe />
+              <Fade inFrames={30}>
+                <span>fade-content</span>
+              </Fade>
+              <SpringSlide fromX={48} fromY={32}>
+                <span>slide-content</span>
+              </SpringSlide>
+              <ClipWipe durationFrames={30}>
+                <span>wipe-content</span>
+              </ClipWipe>
+              <MotionBlurTrail ghostCount={6}>
+                <span>trail-content</span>
+              </MotionBlurTrail>
+              <TiltCard3D mode="float" maxRotateX={12} maxRotateY={15}>
+                <span>tilt-content</span>
+              </TiltCard3D>
+              <FilmGrainOverlay animated />
+              <DotGridBackdrop variant="radar" />
+            </RenderCapabilitiesProvider>
+          </RenderCapabilitiesProvider>
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+
+    expect(innerCaps!.quality).toBe('fast');
+    expect(innerCaps!.reducedMotion).toBe(true);
+    expect(innerCaps!.environment).toBe('player');
+    expect(settledMotion!.progress).toBe(1);
+    expect(settledMotion!.isSettled).toBe(true);
+
+    // Fade snaps to opacity:1 cleanly under reducedMotion
+    expect(html).toContain('opacity:1');
+    // SpringSlide removes spatial translation under reducedMotion
+    expect(html).toContain('translate3d(0.00px, 0.00px, 0)');
+    // ClipWipe reveals fully immediately when active under reducedMotion
+    expect(html).toContain('clip-path:inset(0% 0.00% 0% 0%)');
+    // MotionBlurTrail suppresses ghost duplicates (trail-content rendered only once)
+    expect(html.match(/trail-content/g)?.length).toBe(1);
+    // TiltCard3D removes kinetic tilt wobble under reducedMotion
+    expect(html).toContain('rotateX(0.00deg) rotateY(0.00deg)');
+    // FilmGrainOverlay returns null when inherited quality === 'fast'
+    expect(html).not.toContain('feTurbulence');
+    // DotGridBackdrop falls back to <pattern> when quality === 'fast' or reducedMotion
+    expect(html).toContain('<pattern');
+  });
+
+  it('computes WCAG 2.1 luminance, contrast ratios, and readable text color accurately', () => {
+    expect(parseRgbColor('#38bdf8')).toEqual([56, 189, 248]);
+    expect(parseRgbColor('rgba(15, 23, 42, 0.9)')).toEqual([15, 23, 42]);
+    expect(getRelativeLuminance('#000000')).toBeCloseTo(0, 6);
+    expect(getRelativeLuminance('#ffffff')).toBeCloseTo(1, 6);
+    expect(getContrastRatio('#ffffff', '#000000')).toBeCloseTo(21, 3);
+    expect(getContrastRatio('#38bdf8', '#0f172a')).toBeCloseTo(
+      getContrastRatio('#0f172a', '#38bdf8'),
+      5
+    );
+    expect(pickReadableTextColor(DARK_THEME.colors.background)).toBe(
+      DARK_THEME.colors.textPrimary
+    );
+    expect(pickReadableTextColor(LIGHT_THEME.colors.background)).toBe(
+      LIGHT_THEME.colors.textPrimary
+    );
+    expect(pickReadableTextColor('#fbbf24')).toBe(LIGHT_THEME.colors.textPrimary);
+  });
+});
+
+describe('Phase F2: Multi-Aspect StageContext, Safe Zones, Layout Tokens, Presets & SeedContext', () => {
+  it('computes StageContext orientation, scaleFrom1080p, safeInsets, and adapts SplitFrame on 9:16 portrait canvases', () => {
+    let landscapeStage: ReturnType<typeof useStageContext> | null = null;
+    let portraitStage: ReturnType<typeof useStageContext> | null = null;
+
+    const StageProbe: React.FC<{mode: 'landscape' | 'portrait'}> = ({mode}) => {
+      const ctx = useStageContext();
+      if (mode === 'landscape') {
+        landscapeStage = ctx;
+      } else {
+        portraitStage = ctx;
+      }
+      return <span>{ctx.orientation}</span>;
+    };
+
+    const landscapeHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={60} width={1920} height={1080} fps={30}>
+        <StageLayout safeArea="broadcast-title" showSafeGuides>
+          <StageProbe mode="landscape" />
+          <SafeAreaBox>
+            <SplitFrame left={<span>L</span>} right={<span>R</span>} />
+          </SafeAreaBox>
+        </StageLayout>
+      </StaticFrameProvider>
+    );
+
+    const portraitHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={60} width={1080} height={1920} fps={30}>
+        <StageLayout safeArea="social-vertical" showSafeGuides>
+          <StageProbe mode="portrait" />
+          <SafeAreaBox>
+            <SplitFrame left={<span>L</span>} right={<span>R</span>} />
+          </SafeAreaBox>
+        </StageLayout>
+      </StaticFrameProvider>
+    );
+
+    expect(landscapeStage!.orientation).toBe('landscape');
+    expect(landscapeStage!.scaleFrom1080p).toBeCloseTo(1, 5);
+    expect(landscapeStage!.safeInsets).toEqual(
+      computeStageSafeInsets(1920, 1080, 'broadcast-title')
+    );
+    expect(landscapeStage!.zLayers).toEqual(STAGE_Z_LAYERS);
+
+    expect(portraitStage!.orientation).toBe('portrait');
+    expect(portraitStage!.isPortrait).toBe(true);
+    expect(portraitStage!.scaleFrom1080p).toBeCloseTo(1080 / 1920, 5);
+    expect(portraitStage!.safeInsets.bottom).toBeGreaterThan(portraitStage!.safeInsets.top);
+
+    expect(landscapeHtml).toContain('flex-direction:row');
+    expect(landscapeHtml).toContain('data-stage-safe-guides="broadcast-title"');
+    expect(portraitHtml).toContain('flex-direction:column');
+    expect(portraitHtml).toContain('data-stage-safe-guides="social-vertical"');
+  });
+
+  it('provides VideoTheme.layout tokens, deep partial merging, and WCAG AA contrast across all 4 theme presets', () => {
+    const presets = [
+      DARK_THEME,
+      LIGHT_THEME,
+      ACADEMIC_PAPER_THEME,
+      HIGH_CONTRAST_THEME,
+    ];
+
+    for (const preset of presets) {
+      expect(preset.layout.radiusSm).toBeGreaterThan(0);
+      expect(preset.layout.strokeBold).toBeGreaterThan(preset.layout.strokeThin);
+      expect(preset.typography.subtitleSize).toBeGreaterThan(preset.typography.bodySize);
+      expect(preset.typography.captionSize).toBeLessThan(preset.typography.bodySize);
+
+      // Verify WCAG AA (>= 4.5:1) for text tokens on both background and surface
+      for (const fg of [
+        preset.colors.textPrimary,
+        preset.colors.textSecondary,
+        preset.colors.textMuted,
+      ]) {
+        expect(getContrastRatio(fg, preset.colors.background)).toBeGreaterThanOrEqual(4.5);
+        expect(getContrastRatio(fg, preset.colors.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+
+    // Verify ACADEMIC_PAPER_THEME & HIGH_CONTRAST_THEME accent badges meet WCAG AA too
+    expect(
+      getContrastRatio(ACADEMIC_PAPER_THEME.colors.textOnAccent, ACADEMIC_PAPER_THEME.colors.accent)
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      getContrastRatio(HIGH_CONTRAST_THEME.colors.textOnAccent, HIGH_CONTRAST_THEME.colors.accent)
+    ).toBeGreaterThanOrEqual(4.5);
+
+    const calloutHtml = renderToStaticMarkup(
+      <StaticFrameProvider frame={60} fps={30}>
+        <VideoThemeProvider theme={{...ACADEMIC_PAPER_THEME, layout: {radiusMd: 4, strokeBold: 5}}}>
+          <CalloutBox label="Proof">
+            <span>Merged layout override</span>
+          </CalloutBox>
+        </VideoThemeProvider>
+      </StaticFrameProvider>
+    );
+    expect(calloutHtml).toContain('border-radius:4px');
+    expect(calloutHtml).toContain('border-left:5px solid');
+  });
+
+  it('produces distinct yet reproducible seeds for sibling SeedProvider / ParticleField / HighlighterSweep instances', () => {
+    let siblingSeeds: string[] = [];
+    const SeedProbe: React.FC = () => {
+      const s = useDeterministicSeed(undefined, 'test');
+      siblingSeeds.push(s);
+      return <span>{s}</span>;
+    };
+
+    const renderTree = () => {
+      siblingSeeds = [];
+      return renderToStaticMarkup(
+        <StaticFrameProvider frame={30} fps={30}>
+          <SeedProvider seed="scene-1">
+            <SeedProbe />
+            <SeedProbe />
+            <ParticleField count={6} />
+            <ParticleField count={6} />
+          </SeedProvider>
+        </StaticFrameProvider>
+      );
+    };
+
+    const firstHtml = renderTree();
+    const firstSeeds = [...siblingSeeds];
+    const secondHtml = renderTree();
+    const secondSeeds = [...siblingSeeds];
+
+    expect(firstSeeds.length).toBe(2);
+    expect(firstSeeds[0]).not.toBe(firstSeeds[1]);
+    expect(firstSeeds[0]).toContain('scene-1:');
+    expect(firstSeeds).toEqual(secondSeeds);
+    expect(firstHtml).toBe(secondHtml);
+  });
+});

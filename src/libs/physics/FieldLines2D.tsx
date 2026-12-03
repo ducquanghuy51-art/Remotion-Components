@@ -1,4 +1,4 @@
-import React, {useContext, useId, useMemo} from 'react';
+import React, {useContext, useMemo} from 'react';
 import {spring} from 'remotion';
 import {
   Point2D,
@@ -6,6 +6,7 @@ import {
   traceStreamline2D,
   useSafeFrame,
   useSafeVideoConfig,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 import {PhysicsContext} from './PhysicsContext';
@@ -46,6 +47,7 @@ export interface FieldLines2DProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const FieldLines2D: React.FC<FieldLines2DProps> = ({
@@ -69,13 +71,13 @@ export const FieldLines2D: React.FC<FieldLines2DProps> = ({
   width = 1000,
   height = 640,
   ariaLabel = '2D electromagnetic field lines simulation',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const clipId = `fieldlines-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const clipId = useSvgId('fieldlines-clip');
 
   const w = stageCtx ? stageCtx.width : width;
   const h = stageCtx ? stageCtx.height : height;
@@ -206,7 +208,7 @@ export const FieldLines2D: React.FC<FieldLines2DProps> = ({
   const bz = (magneticDirection === 'dot' ? 1 : -1) * magneticStrengthB;
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       <defs>
         <clipPath id={clipId}>
           <rect x={boxLeft} y={boxTop} width={boxW} height={boxH} rx={12} />
@@ -508,6 +510,7 @@ export const FieldLines2D: React.FC<FieldLines2DProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {innerContent}

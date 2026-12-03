@@ -1,5 +1,12 @@
 import React from 'react';
-import {Fade, SpringSlide, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {
+  Fade,
+  resolveTimingFrames,
+  SpringSlide,
+  useSafeVideoConfig,
+  useStageContext,
+  useVideoTheme,
+} from '@lib/core';
 
 export interface LowerThirdProps {
   heading: string;
@@ -7,6 +14,7 @@ export interface LowerThirdProps {
   position?: 'bottom-left' | 'bottom-right';
   accentColor?: string;
   delayFrames?: number;
+  delaySec?: number;
   outFrames?: number;
   totalFrames?: number;
   style?: React.CSSProperties;
@@ -17,23 +25,36 @@ export const LowerThird: React.FC<LowerThirdProps> = ({
   subheading,
   position = 'bottom-left',
   accentColor,
-  delayFrames = 0,
+  delayFrames,
+  delaySec,
   outFrames = 0,
   totalFrames,
   style,
 }) => {
   const theme = useVideoTheme();
-  const {width, height, durationInFrames} = useSafeVideoConfig();
+  const {fps, durationInFrames} = useSafeVideoConfig();
+  const stage = useStageContext();
   const isLeft = position === 'bottom-left';
   const resolvedTotal = totalFrames ?? durationInFrames;
   const resolvedAccent = accentColor ?? theme.colors.accent;
+  const resolvedDelay = resolveTimingFrames({
+    frames: delayFrames,
+    seconds: delaySec,
+    fps,
+    fallbackFrames: 0,
+  });
 
   const anchorStyle: React.CSSProperties = {
     position: 'absolute',
-    bottom: Math.round(height * 0.08),
-    left: isLeft ? Math.round(width * 0.05) : undefined,
-    right: !isLeft ? Math.round(width * 0.05) : undefined,
+    bottom: Math.max(Math.round(stage.height * 0.08), stage.safeInsets.bottom),
+    left: isLeft
+      ? Math.max(Math.round(stage.width * 0.05), stage.safeInsets.left)
+      : undefined,
+    right: !isLeft
+      ? Math.max(Math.round(stage.width * 0.05), stage.safeInsets.right)
+      : undefined,
     fontFamily: theme.typography.fontFamily,
+    zIndex: stage.zLayers.hud,
     ...style,
   };
 
@@ -44,13 +65,13 @@ export const LowerThird: React.FC<LowerThirdProps> = ({
     gap: 18,
     backgroundColor: theme.colors.surfaceOverlay,
     border: `1px solid ${theme.colors.border}`,
-    borderRadius: 10,
-    padding: '18px 26px',
+    borderRadius: theme.layout.radiusMd,
+    padding: `${Math.round(theme.layout.panelPadding * 0.65)}px ${theme.layout.panelPadding}px`,
   };
 
   const barStyle: React.CSSProperties = {
-    width: 5,
-    borderRadius: 3,
+    width: Math.max(4, Math.round(theme.layout.strokeBold + 1)),
+    borderRadius: Math.max(2, Math.round(theme.layout.radiusSm * 0.5)),
     backgroundColor: resolvedAccent,
     flexShrink: 0,
   };
@@ -70,7 +91,7 @@ export const LowerThird: React.FC<LowerThirdProps> = ({
   };
 
   const subheadingStyle: React.CSSProperties = {
-    fontSize: Math.round(theme.typography.bodySize * 0.786),
+    fontSize: theme.typography.labelSize,
     fontWeight: 500,
     color: theme.colors.textMuted,
     lineHeight: 1.3,
@@ -79,13 +100,13 @@ export const LowerThird: React.FC<LowerThirdProps> = ({
   return (
     <div style={anchorStyle}>
       <Fade
-        delayFrames={delayFrames}
+        delayFrames={resolvedDelay}
         inFrames={14}
         outFrames={outFrames}
         totalFrames={resolvedTotal}
       >
         <SpringSlide
-          delayFrames={delayFrames}
+          delayFrames={resolvedDelay}
           fromX={isLeft ? -48 : 48}
           fromY={0}
           damping={18}

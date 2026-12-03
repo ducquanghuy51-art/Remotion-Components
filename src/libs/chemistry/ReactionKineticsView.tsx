@@ -1,4 +1,4 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {random} from 'remotion';
 import {
   mapDomainToSvg,
@@ -7,6 +7,7 @@ import {
   SvgLatex,
   useSafeFrame,
   useSafeVideoConfig,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 
@@ -27,6 +28,7 @@ export interface ReactionKineticsViewProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface SimParticle {
@@ -74,12 +76,12 @@ export const ReactionKineticsView: React.FC<ReactionKineticsViewProps> = ({
   width = 1120,
   height = 640,
   ariaLabel = 'Reaction kinetics collision chamber and Maxwell-Boltzmann distribution',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const chamberClipId = `chamber-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const chamberClipId = useSvgId('chamber-clip');
 
   const t = Math.max(0, frame - delayFrames) / fps;
   const effectiveEa = catalystActivationKJ ?? activationEnergyKJ;
@@ -316,6 +318,7 @@ export const ReactionKineticsView: React.FC<ReactionKineticsViewProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

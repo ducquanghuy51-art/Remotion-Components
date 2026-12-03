@@ -1,16 +1,18 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
 import {
   clipLineToBox,
   clipPolygonHalfPlane,
+  MotionTimingProps,
   Point2D,
   SvgLatex,
   useSafeFrame,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 import {useCoordinateSystem} from './CoordinateContext';
 
-export interface HalfPlaneRegionProps {
+export interface HalfPlaneRegionProps extends MotionTimingProps {
   a: number;
   b: number;
   c: number;
@@ -22,8 +24,6 @@ export interface HalfPlaneRegionProps {
   color?: string;
   showBoundary?: boolean;
   label?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const HalfPlaneRegion: React.FC<HalfPlaneRegionProps> = ({
@@ -43,8 +43,7 @@ export const HalfPlaneRegion: React.FC<HalfPlaneRegionProps> = ({
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
-  const rawId = useId();
-  const hatchId = `halfplane-hatch-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const hatchId = useSvgId('halfplane-hatch');
   const {xDomain, yDomain, plotBounds, toSvgX, toSvgY} = useCoordinateSystem();
 
   const isExcluded = shadeTarget === 'excluded';

@@ -1,6 +1,13 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {Fade, SpringSlide, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {
+  Fade,
+  resolveTimingFrames,
+  SpringSlide,
+  useSafeVideoConfig,
+  useStageContext,
+  useVideoTheme,
+} from '@lib/core';
 
 export interface TitleCardProps {
   title: string;
@@ -10,6 +17,7 @@ export interface TitleCardProps {
   fadeOutEndFrames?: number;
   totalFrames?: number;
   delayFrames?: number;
+  delaySec?: number;
   accentColor?: string;
   style?: React.CSSProperties;
 }
@@ -21,22 +29,37 @@ export const TitleCard: React.FC<TitleCardProps> = ({
   fadeInFrames = 20,
   fadeOutEndFrames = 0,
   totalFrames,
-  delayFrames = 0,
+  delayFrames,
+  delaySec,
   accentColor,
   style,
 }) => {
   const theme = useVideoTheme();
-  const {width, durationInFrames, isStatic} = useSafeVideoConfig();
-  const widthScale = width / 1920;
-  const titleSize = Math.round(theme.typography.titleSize * widthScale);
-  const subtitleSize = Math.round(theme.typography.headingSize * 0.68 * widthScale);
+  const {fps, durationInFrames, isStatic} = useSafeVideoConfig();
+  const stage = useStageContext();
+
+  const resolvedDelay = resolveTimingFrames({
+    frames: delayFrames,
+    seconds: delaySec,
+    fps,
+    fallbackFrames: 0,
+  });
+
+  const scale = stage.scaleFrom1080p;
+  const titleSize = Math.round(theme.typography.titleSize * scale);
+  const subtitleSize = Math.round(theme.typography.subtitleSize * scale);
   const resolvedTotal = totalFrames ?? durationInFrames;
   const resolvedAccent = accentColor ?? theme.colors.textMuted;
+
+  const sidePad = Math.max(Math.round(stage.width * 0.08), stage.safeInsets.left);
 
   const containerStyle: React.CSSProperties = {
     justifyContent: 'center',
     alignItems: align === 'center' ? 'center' : 'flex-start',
-    padding: align === 'left' ? `0 ${Math.round(width * 0.08)}px` : 0,
+    paddingTop: stage.safeInsets.top,
+    paddingBottom: stage.safeInsets.bottom,
+    paddingLeft: align === 'left' ? sidePad : stage.safeInsets.left,
+    paddingRight: stage.safeInsets.right,
     fontFamily: theme.typography.fontFamily,
     ...style,
   };
@@ -46,7 +69,7 @@ export const TitleCard: React.FC<TitleCardProps> = ({
     flexDirection: 'column',
     alignItems: align === 'center' ? 'center' : 'flex-start',
     textAlign: align,
-    gap: 18,
+    gap: Math.round(18 * Math.max(0.7, scale)),
   };
 
   const titleStyle: React.CSSProperties = {
@@ -63,7 +86,7 @@ export const TitleCard: React.FC<TitleCardProps> = ({
     fontWeight: 500,
     color: resolvedAccent,
     margin: 0,
-    lineHeight: 1.4,
+    lineHeight: theme.typography.lineHeightRatio,
   };
 
   const content = (
@@ -71,14 +94,14 @@ export const TitleCard: React.FC<TitleCardProps> = ({
       inFrames={fadeInFrames}
       outFrames={fadeOutEndFrames}
       totalFrames={resolvedTotal}
-      delayFrames={delayFrames}
+      delayFrames={resolvedDelay}
     >
       <div style={stackStyle}>
-        <SpringSlide delayFrames={delayFrames} fromY={24} damping={200}>
+        <SpringSlide delayFrames={resolvedDelay} fromY={24} damping={200}>
           <h1 style={titleStyle}>{title}</h1>
         </SpringSlide>
         {subtitle && (
-          <SpringSlide delayFrames={delayFrames + 8} fromY={18} damping={200}>
+          <SpringSlide delayFrames={resolvedDelay + 8} fromY={18} damping={200}>
             <p style={subtitleStyle}>{subtitle}</p>
           </SpringSlide>
         )}

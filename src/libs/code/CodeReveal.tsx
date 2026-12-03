@@ -19,6 +19,7 @@ export interface CodeRevealProps {
   indentSize?: number;
   revealGroups?: number[][];
   tokenizeLine?: CodeTokenizer;
+  style?: React.CSSProperties;
 }
 
 const getLeadingSpaces = (line: string, indentSize: number): number => {
@@ -52,6 +53,7 @@ export const CodeReveal: React.FC<CodeRevealProps> = ({
   indentSize = 2,
   revealGroups,
   tokenizeLine,
+  style,
 }) => {
   const theme = useVideoTheme();
   const codeCtx = useCodeContext();
@@ -111,6 +113,7 @@ export const CodeReveal: React.FC<CodeRevealProps> = ({
         fontSize: resolvedFontSize,
         lineHeight: `${resolvedLineHeight}px`,
         fontFamily: theme.typography.monoFamily,
+        ...style,
       }}
     >
       {lines.map((line, idx) => {

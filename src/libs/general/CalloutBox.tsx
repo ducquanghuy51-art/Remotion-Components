@@ -7,7 +7,9 @@ export interface CalloutBoxProps {
   accentColor?: string;
   backgroundColor?: string;
   delayFrames?: number;
+  delaySec?: number;
   wipeDurationFrames?: number;
+  wipeDurationSec?: number;
   width?: number | string;
   style?: React.CSSProperties;
 }
@@ -17,8 +19,10 @@ export const CalloutBox: React.FC<CalloutBoxProps> = ({
   children,
   accentColor,
   backgroundColor,
-  delayFrames = 0,
+  delayFrames,
+  delaySec,
   wipeDurationFrames = 26,
+  wipeDurationSec,
   width = '100%',
   style,
 }) => {
@@ -29,12 +33,12 @@ export const CalloutBox: React.FC<CalloutBoxProps> = ({
   const boxStyle: React.CSSProperties = {
     width,
     backgroundColor: resolvedBg,
-    borderLeft: `4px solid ${resolvedAccent}`,
+    borderLeft: `${theme.layout.strokeBold}px solid ${resolvedAccent}`,
     borderTop: `1px solid ${theme.colors.border}`,
     borderRight: `1px solid ${theme.colors.border}`,
     borderBottom: `1px solid ${theme.colors.border}`,
-    borderRadius: 10,
-    padding: '24px 30px',
+    borderRadius: theme.layout.radiusMd,
+    padding: `${Math.round(theme.layout.panelPadding * 0.85)}px ${theme.layout.panelPadding}px`,
     fontFamily: theme.typography.fontFamily,
     display: 'flex',
     flexDirection: 'column',
@@ -44,7 +48,7 @@ export const CalloutBox: React.FC<CalloutBoxProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: Math.round(theme.typography.bodySize * 0.786),
+    fontSize: theme.typography.labelSize,
     fontWeight: 700,
     letterSpacing: '0.02em',
     color: resolvedAccent,
@@ -53,13 +57,19 @@ export const CalloutBox: React.FC<CalloutBoxProps> = ({
   const bodyStyle: React.CSSProperties = {
     fontSize: Math.round(theme.typography.bodySize * 1.071),
     fontWeight: 500,
-    lineHeight: 1.45,
+    lineHeight: theme.typography.lineHeightRatio,
     color: theme.colors.textPrimary,
   };
 
   return (
-    <Fade delayFrames={delayFrames} inFrames={12}>
-      <ClipWipe direction="ltr" delayFrames={delayFrames} durationFrames={wipeDurationFrames}>
+    <Fade delayFrames={delayFrames} delaySec={delaySec} inFrames={12}>
+      <ClipWipe
+        direction="ltr"
+        delayFrames={delayFrames}
+        delaySec={delaySec}
+        durationFrames={wipeDurationSec !== undefined ? undefined : wipeDurationFrames}
+        durationSec={wipeDurationSec}
+      >
         <div style={boxStyle}>
           {label && <div style={labelStyle}>{label}</div>}
           <div style={bodyStyle}>{children}</div>

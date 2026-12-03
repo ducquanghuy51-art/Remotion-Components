@@ -1,9 +1,9 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
-import {Point2D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, Point2D, SvgLatex, useSafeFrame, useSvgId, useVideoTheme} from '@lib/core';
 import {useCoordinateSystem} from './CoordinateContext';
 
-export interface SolidOfRevolutionProps {
+export interface SolidOfRevolutionProps extends MotionTimingProps {
   fn: (x: number) => number;
   lowerFn?: (x: number) => number;
   fromX: number;
@@ -18,8 +18,6 @@ export interface SolidOfRevolutionProps {
   fill?: string;
   stroke?: string;
   sliceColor?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const SolidOfRevolution: React.FC<SolidOfRevolutionProps> = ({
@@ -46,8 +44,7 @@ export const SolidOfRevolution: React.FC<SolidOfRevolutionProps> = ({
   const resolvedSlice = sliceColor ?? theme.colors.warning;
   const frame = useSafeFrame();
   const {viewBoxHeight, toSvgX, toSvgY} = useCoordinateSystem();
-  const rawId = useId();
-  const clipId = `solid-rev-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const clipId = useSvgId('solid-rev-clip');
 
   const localFrame = frame - delayFrames;
   const progress =

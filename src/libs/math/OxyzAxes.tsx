@@ -1,15 +1,13 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useSpace3D} from './Space3DContext';
 
-export interface OxyzAxesProps {
+export interface OxyzAxesProps extends MotionTimingProps {
   axisLength?: number;
   showUnitVectors?: boolean;
   showNegativeAxes?: boolean;
   color?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 const renderArrowHead = (

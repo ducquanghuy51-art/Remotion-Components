@@ -1,6 +1,6 @@
-import React, {useContext, useId, useMemo} from 'react';
+import React, {useContext, useMemo} from 'react';
 import {random} from 'remotion';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {SvgLatex, useSafeFrame, useSafeVideoConfig, useSvgId, useVideoTheme} from '@lib/core';
 import {PhysicsContext} from './PhysicsContext';
 
 export interface GasPistonChamberProps {
@@ -21,6 +21,7 @@ export interface GasPistonChamberProps {
   height?: number;
   delayFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const pingPong = (val: number, span: number): number => {
@@ -45,13 +46,13 @@ export const GasPistonChamber: React.FC<GasPistonChamberProps> = ({
   height = 620,
   delayFrames = 0,
   ariaLabel = 'Ideal gas cylinder and piston simulation',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const hatchId = `piston-hatch-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const hatchId = useSvgId('piston-hatch');
 
   const timeScale = stageCtx ? stageCtx.timeScale : 1;
   const t = (Math.max(0, frame - delayFrames) / fps) * timeScale;
@@ -112,7 +113,7 @@ export const GasPistonChamber: React.FC<GasPistonChamberProps> = ({
   const gasTint = warmth > 0.55 ? theme.colors.danger : warmth > 0.3 ? theme.colors.warning : theme.colors.accent;
 
   const content = (
-    <g transform={stageCtx ? `translate(${x}, ${y})` : undefined}>
+    <g transform={stageCtx ? `translate(${x}, ${y})` : undefined} style={stageCtx ? style : undefined}>
       <defs>
         <pattern
           id={hatchId}
@@ -347,6 +348,7 @@ export const GasPistonChamber: React.FC<GasPistonChamberProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {content}

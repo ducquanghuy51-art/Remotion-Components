@@ -1,5 +1,5 @@
 import React from 'react';
-import {useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {toRgba, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
 import {interpolate, spring} from 'remotion';
 
 export type TerminalLineKind =
@@ -30,6 +30,9 @@ export interface TerminalConsoleProps {
   lineHeight?: number;
   paddingTop?: number;
   paddingBottom?: number;
+  /** Stagger interval between terminal lines in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   lineIntervalFrames?: number;
   delayFrames?: number;
   showWindowControls?: boolean;
@@ -38,23 +41,6 @@ export interface TerminalConsoleProps {
   footer?: React.ReactNode;
   style?: React.CSSProperties;
 }
-
-const colorWithAlpha = (hexOrCss: string, alpha: number, fallback: string): string => {
-  const hex = hexOrCss.trim().replace('#', '');
-  if (/^[0-9a-fA-F]{6}$/.test(hex)) {
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  }
-  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
-    const r = parseInt(hex[0] + hex[0], 16);
-    const g = parseInt(hex[1] + hex[1], 16);
-    const b = parseInt(hex[2] + hex[2], 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  }
-  return fallback;
-};
 
 export const TerminalConsole: React.FC<TerminalConsoleProps> = ({
   title = 'Terminal',
@@ -66,6 +52,7 @@ export const TerminalConsole: React.FC<TerminalConsoleProps> = ({
   lineHeight = 36,
   paddingTop = 20,
   paddingBottom = 20,
+  staggerFrames,
   lineIntervalFrames = 14,
   delayFrames = 0,
   showWindowControls = true,
@@ -77,9 +64,10 @@ export const TerminalConsole: React.FC<TerminalConsoleProps> = ({
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
+  const resolvedStagger = staggerFrames ?? lineIntervalFrames;
 
   const resolvedStarts = lines.map(
-    (line, idx) => line.startFrame ?? delayFrames + idx * lineIntervalFrames
+    (line, idx) => line.startFrame ?? delayFrames + idx * resolvedStagger
   );
 
   let latestVisibleIdx = -1;
@@ -103,12 +91,12 @@ export const TerminalConsole: React.FC<TerminalConsoleProps> = ({
   }
 
   const cursorBlinkOn = showCursor && Math.floor(Math.max(0, frame) / 15) % 2 === 0;
-  const stderrBg = colorWithAlpha(
+  const stderrBg = toRgba(
     theme.colors.danger,
     theme.mode === 'light' ? 0.1 : 0.14,
     'rgba(248, 113, 113, 0.14)'
   );
-  const stdinBg = colorWithAlpha(
+  const stdinBg = toRgba(
     theme.colors.warning,
     theme.mode === 'light' ? 0.1 : 0.12,
     'rgba(251, 191, 36, 0.12)'
@@ -334,7 +322,7 @@ export const TerminalConsole: React.FC<TerminalConsoleProps> = ({
                           fontSize: Math.max(12, Math.round(fontSize * 0.56)),
                           padding: '1px 7px',
                           borderRadius: 5,
-                          backgroundColor: colorWithAlpha(
+                          backgroundColor: toRgba(
                             theme.colors.warning,
                             0.2,
                             'rgba(251, 191, 36, 0.2)'

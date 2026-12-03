@@ -1,9 +1,9 @@
 import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
-import {computePolylineLength, Point2D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {computePolylineLength, MotionTimingProps, Point2D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useGeometryCanvas} from './GeometryContext';
 
-export interface GeoCircleProps {
+export interface GeoCircleProps extends MotionTimingProps {
   center: [number, number];
   radius: number;
   startAngleDeg?: number;
@@ -15,8 +15,6 @@ export interface GeoCircleProps {
   fill?: string;
   strokeWidth?: number;
   label?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const GeoCircle: React.FC<GeoCircleProps> = ({

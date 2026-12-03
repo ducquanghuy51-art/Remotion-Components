@@ -27,6 +27,7 @@ export interface PhasorDiagramProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const renderPhasorArrow = (
@@ -76,6 +77,7 @@ export const PhasorDiagram: React.FC<PhasorDiagramProps> = ({
   width = 620,
   height = 540,
   ariaLabel = 'Fresnel phasor diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -92,7 +94,7 @@ export const PhasorDiagram: React.FC<PhasorDiagramProps> = ({
     theme.colors.accent,
     theme.colors.warning,
     theme.colors.success,
-    '#a78bfa',
+    theme.colors.seriesPalette[1] ?? theme.colors.danger,
   ];
   const resolvedResColor = resultantColor ?? theme.colors.danger;
 
@@ -150,7 +152,7 @@ export const PhasorDiagram: React.FC<PhasorDiagramProps> = ({
   const resTipY = resolvedCy - (sumYUnit / maxAmp) * radiusPx;
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       {renderSector()}
 
       {/* Outer circle */}
@@ -373,6 +375,7 @@ export const PhasorDiagram: React.FC<PhasorDiagramProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {innerContent}

@@ -93,7 +93,13 @@ export const CodeAnnotation: React.FC<CodeAnnotationProps> = ({
           ...style,
         }}
       >
-        <svg width={36} height={32} viewBox="0 0 36 32" aria-hidden="true">
+        <svg
+          width={36}
+          height={32}
+          viewBox="0 0 36 32"
+          aria-hidden="true"
+          style={{display: 'block', maxWidth: '100%', height: 'auto'}}
+        >
           <path
             d="M 18 30 L 18 10"
             fill="none"
@@ -144,7 +150,13 @@ export const CodeAnnotation: React.FC<CodeAnnotationProps> = ({
       }}
     >
       {isRange ? (
-        <svg width={braceSvgWidth} height={braceH} viewBox={`0 0 ${braceSvgWidth} ${braceH}`} aria-hidden="true">
+        <svg
+          width={braceSvgWidth}
+          height={braceH}
+          viewBox={`0 0 ${braceSvgWidth} ${braceH}`}
+          aria-hidden="true"
+          style={{display: 'block', maxWidth: '100%', height: 'auto'}}
+        >
           <path
             d={isLeft ? leftBracePath : rightBracePath}
             fill="none"
@@ -166,7 +178,13 @@ export const CodeAnnotation: React.FC<CodeAnnotationProps> = ({
           />
         </svg>
       ) : (
-        <svg width={88} height={56} viewBox="0 0 88 56" aria-hidden="true">
+        <svg
+          width={88}
+          height={56}
+          viewBox="0 0 88 56"
+          aria-hidden="true"
+          style={{display: 'block', maxWidth: '100%', height: 'auto'}}
+        >
           <path
             d={isLeft ? 'M 4 28 Q 40 28 76 28' : 'M 84 28 Q 48 28 12 28'}
             fill="none"

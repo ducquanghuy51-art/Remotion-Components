@@ -2,6 +2,7 @@ import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
 import {
   computePolylineLength,
+  MotionTimingProps,
   Point2D,
   sampleCurveSegments,
   SvgLatex,
@@ -10,7 +11,7 @@ import {
 } from '@lib/core';
 import {useCoordinateSystem} from './CoordinateContext';
 
-export interface AnimatedCurveProps {
+export interface AnimatedCurveProps extends MotionTimingProps {
   fn?: (x: number) => number;
   parametric?: (t: number) => [number, number];
   fromX?: number;
@@ -23,8 +24,6 @@ export interface AnimatedCurveProps {
   strokeWidth?: number;
   dashed?: boolean;
   strokeDasharray?: string;
-  delayFrames?: number;
-  durationFrames?: number;
   label?: string;
   labelOffset?: Point2D;
 }

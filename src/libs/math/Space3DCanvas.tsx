@@ -21,6 +21,7 @@ export interface Space3DCanvasProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const Space3DCanvas: React.FC<Space3DCanvasProps> = ({
@@ -36,6 +37,7 @@ export const Space3DCanvas: React.FC<Space3DCanvasProps> = ({
   width = 880,
   height = 680,
   ariaLabel = '3D spatial geometry canvas',
+  style,
 }) => {
   const theme = useVideoTheme();
   const resolvedOrigin: Point2D = useMemo(
@@ -109,6 +111,7 @@ export const Space3DCanvas: React.FC<Space3DCanvasProps> = ({
           maxWidth: '100%',
           height: 'auto',
           fontFamily: theme.typography.fontFamily,
+          ...style,
         }}
       >
         {children}

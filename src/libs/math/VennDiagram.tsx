@@ -1,6 +1,6 @@
-import React, {useId} from 'react';
+import React from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, SvgLatex, useSafeFrame, useSvgId, useVideoTheme} from '@lib/core';
 
 export interface VennSetInput {
   id: string;
@@ -19,15 +19,14 @@ export type VennHighlightRegion =
   | 'A_AND_B_AND_C'
   | 'ALL';
 
-export interface VennDiagramProps {
+export interface VennDiagramProps extends MotionTimingProps {
   sets: VennSetInput[];
   highlightRegion?: VennHighlightRegion;
   regionLabels?: Record<string, string>;
   universeLabel?: string;
   width?: number;
   height?: number;
-  delayFrames?: number;
-  durationFrames?: number;
+  style?: React.CSSProperties;
 }
 
 export const VennDiagram: React.FC<VennDiagramProps> = ({
@@ -39,11 +38,15 @@ export const VennDiagram: React.FC<VennDiagramProps> = ({
   height = 540,
   delayFrames = 0,
   durationFrames = 28,
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
-  const rawId = useId();
-  const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const clipA = useSvgId('venn-clip-a');
+  const clipB = useSvgId('venn-clip-b');
+  const clipC = useSvgId('venn-clip-c');
+  const maskMinusB = useSvgId('venn-mask-minus-b');
+  const maskMinusA = useSvgId('venn-mask-minus-a');
 
   const localFrame = frame - delayFrames;
   const progress =
@@ -78,12 +81,6 @@ export const VennDiagram: React.FC<VennDiagramProps> = ({
     color: s.color ?? defaultColors[idx],
     center: circleCenters[idx],
   }));
-
-  const clipA = `venn-clip-a-${cleanId}`;
-  const clipB = `venn-clip-b-${cleanId}`;
-  const clipC = `venn-clip-c-${cleanId}`;
-  const maskMinusB = `venn-mask-minus-b-${cleanId}`;
-  const maskMinusA = `venn-mask-minus-a-${cleanId}`;
 
   const renderHighlight = () => {
     if (!highlightRegion || resolvedSets.length < 2) {
@@ -197,6 +194,7 @@ export const VennDiagram: React.FC<VennDiagramProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

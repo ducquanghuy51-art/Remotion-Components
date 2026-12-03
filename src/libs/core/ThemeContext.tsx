@@ -30,14 +30,24 @@ export const VideoThemeProvider: React.FC<VideoThemeProviderProps> = ({
         mathScale:
           theme.typography?.mathScale ?? parentTheme.typography.mathScale ?? 1,
       },
+      layout: {
+        ...parentTheme.layout,
+        ...theme.layout,
+      },
       motion: {
         ...parentTheme.motion,
         ...theme.motion,
       },
+      effects: {
+        ...parentTheme.effects,
+        ...theme.effects,
+      },
     };
   }, [parentTheme, theme]);
 
-  return <ThemeContext.Provider value={mergedTheme}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={mergedTheme}>{children}</ThemeContext.Provider>
+  );
 };
 
 export const useVideoTheme = (): VideoTheme => {

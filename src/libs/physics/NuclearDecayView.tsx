@@ -16,6 +16,7 @@ export interface NuclearDecayViewProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const NuclearDecayView: React.FC<NuclearDecayViewProps> = ({
@@ -31,6 +32,7 @@ export const NuclearDecayView: React.FC<NuclearDecayViewProps> = ({
   width = 1040,
   height = 620,
   ariaLabel = 'Radioactive nuclear decay lattice and exponential curve',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -115,6 +117,7 @@ export const NuclearDecayView: React.FC<NuclearDecayViewProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Top HUD Readout */}

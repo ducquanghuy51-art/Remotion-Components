@@ -40,12 +40,15 @@ export interface ThermoCycleDiagramProps {
   showWorkArea?: boolean;
   workLabel?: string;
   animateTracer?: boolean;
+  cyclePeriodSec?: number;
+  /** @deprecated Use cyclePeriodSec instead. */
   cyclePeriodSeconds?: number;
   halo?: boolean;
   delayFrames?: number;
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const sampleProcessPoints = (
@@ -104,13 +107,16 @@ export const ThermoCycleDiagram: React.FC<ThermoCycleDiagramProps> = ({
   showWorkArea = true,
   workLabel = 'A',
   animateTracer = true,
-  cyclePeriodSeconds = 4,
+  cyclePeriodSec,
+  cyclePeriodSeconds,
   halo = true,
   delayFrames = 0,
   width = 920,
   height = 620,
   ariaLabel = 'Thermodynamic cycle diagram',
+  style,
 }) => {
+  const effCyclePeriodSec = cyclePeriodSec ?? cyclePeriodSeconds ?? 4;
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
   const frame = useSafeFrame();
@@ -209,7 +215,7 @@ export const ThermoCycleDiagram: React.FC<ThermoCycleDiagramProps> = ({
 
   let tracerSvg: Point2D | null = null;
   if (animateTracer && allTracePts.length > 1) {
-    const cycleFrac = ((t / Math.max(0.5, cyclePeriodSeconds)) % 1 + 1) % 1;
+    const cycleFrac = ((t / Math.max(0.5, effCyclePeriodSec)) % 1 + 1) % 1;
     const idxFloat = cycleFrac * allTracePts.length;
     const i0 = Math.floor(idxFloat) % allTracePts.length;
     const i1 = (i0 + 1) % allTracePts.length;
@@ -231,6 +237,7 @@ export const ThermoCycleDiagram: React.FC<ThermoCycleDiagramProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Subtle grid */}

@@ -1,6 +1,13 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {computePolylineLength, Point2D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {
+  computePolylineLength,
+  MotionTimingProps,
+  Point2D,
+  SvgLatex,
+  useSafeFrame,
+  useVideoTheme,
+} from '@lib/core';
 
 export interface GridCellHighlight {
   row: number;
@@ -10,7 +17,7 @@ export interface GridCellHighlight {
   delayFrames?: number;
 }
 
-export interface GridLatticePath {
+export interface GridLatticePath extends MotionTimingProps {
   id?: string;
   /** Lattice vertex coordinates [col, row] in [0..cols] x [0..rows] */
   points: Array<[number, number]>;
@@ -20,11 +27,9 @@ export interface GridLatticePath {
   showVertices?: boolean;
   showArrow?: boolean;
   label?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
-export interface CombinatorialGridProps {
+export interface CombinatorialGridProps extends MotionTimingProps {
   rows: number;
   cols: number;
   origin?: 'bottom-left' | 'top-left';
@@ -35,10 +40,9 @@ export interface CombinatorialGridProps {
   cellSize?: number;
   width?: number;
   height?: number;
-  delayFrames?: number;
-  durationFrames?: number;
   staggerFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const CombinatorialGrid: React.FC<CombinatorialGridProps> = ({
@@ -56,6 +60,7 @@ export const CombinatorialGrid: React.FC<CombinatorialGridProps> = ({
   durationFrames = 26,
   staggerFrames = 10,
   ariaLabel = 'Combinatorial lattice grid',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -115,6 +120,7 @@ export const CombinatorialGrid: React.FC<CombinatorialGridProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Checkerboard or base cells */}

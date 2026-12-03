@@ -1,16 +1,14 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {Point3D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, Point3D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {normalizePoint3D, useSpace3D} from './Space3DContext';
 
-export interface SpacePlaneSliceProps {
+export interface SpacePlaneSliceProps extends MotionTimingProps {
   points: Array<Point3D | [number, number, number]>;
   fill?: string;
   stroke?: string;
   dashedBorder?: boolean;
   label?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const SpacePlaneSlice: React.FC<SpacePlaneSliceProps> = ({

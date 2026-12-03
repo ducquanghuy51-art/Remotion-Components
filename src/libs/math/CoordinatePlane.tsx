@@ -1,9 +1,10 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {
   mapDomainToSvg,
   niceTickValues,
   piTickValues,
   SvgLatex,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 import {CoordinateContext, CoordinateContextValue} from './CoordinateContext';
@@ -39,6 +40,7 @@ export interface CoordinatePlaneProps {
   axisColor?: string;
   gridColor?: string;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface ResolvedTick {
@@ -104,10 +106,10 @@ export const CoordinatePlane: React.FC<CoordinatePlaneProps> = ({
   axisColor,
   gridColor,
   ariaLabel = 'Coordinate plane',
+  style,
 }) => {
   const theme = useVideoTheme();
-  const rawId = useId();
-  const plotClipId = `coord-plot-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const plotClipId = useSvgId('coord-plot-clip');
   const resolvedAxisColor = axisColor ?? theme.colors.axis;
   const resolvedGridColor = gridColor ?? theme.colors.grid;
   const padLeft = padding?.left ?? 88;
@@ -215,6 +217,7 @@ export const CoordinatePlane: React.FC<CoordinatePlaneProps> = ({
           maxWidth: '100%',
           height: 'auto',
           fontFamily: theme.typography.fontFamily,
+          ...style,
         }}
       >
         <defs>

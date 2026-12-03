@@ -41,6 +41,7 @@ export interface ElectricCircuitProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const ElectricCircuit: React.FC<ElectricCircuitProps> = ({
@@ -54,6 +55,7 @@ export const ElectricCircuit: React.FC<ElectricCircuitProps> = ({
   width = 1040,
   height = 640,
   ariaLabel = 'Electrical circuit schematic',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -126,7 +128,7 @@ export const ElectricCircuit: React.FC<ElectricCircuitProps> = ({
   };
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       {branches.map((b) => {
         const x1 = mapX(b.from[0]);
         const y1 = mapY(b.from[1]);
@@ -450,6 +452,7 @@ export const ElectricCircuit: React.FC<ElectricCircuitProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {innerContent}

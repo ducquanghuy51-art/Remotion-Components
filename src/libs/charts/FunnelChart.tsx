@@ -1,6 +1,6 @@
 import React, {useMemo} from 'react';
 import {spring} from 'remotion';
-import {useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {isBrightColor, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
 
 export interface FunnelStage {
   id: string;
@@ -23,6 +23,7 @@ export interface FunnelChartProps {
   staggerFrames?: number;
   delayFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const fmtFunnelNum = (val: number, decimals: number): string => {
@@ -44,18 +45,16 @@ export const FunnelChart: React.FC<FunnelChartProps> = ({
   staggerFrames = 6,
   delayFrames = 0,
   ariaLabel = 'Conversion funnel stage chart',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
 
-  const palette = [
-    theme.colors.accent,
-    '#60a5fa',
-    '#818cf8',
-    '#a78bfa',
-    theme.colors.success,
-  ];
+  const palette =
+    theme.colors.seriesPalette.length > 0
+      ? theme.colors.seriesPalette
+      : [theme.colors.accent, theme.colors.success, theme.colors.warning];
 
   const resolvedStages = useMemo(() => {
     const topValue = Math.max(1e-6, stages[0]?.value ?? 1);
@@ -102,6 +101,7 @@ export const FunnelChart: React.FC<FunnelChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {title && (
@@ -182,7 +182,15 @@ export const FunnelChart: React.FC<FunnelChartProps> = ({
             <text
               x={cx}
               y={cy + 7}
-              fill="#0f172a"
+              fill={
+                isBrightColor(stage.color)
+                  ? theme.mode === 'light'
+                    ? theme.colors.textPrimary
+                    : theme.colors.textOnAccent
+                  : theme.mode === 'dark'
+                    ? theme.colors.textPrimary
+                    : theme.colors.textOnAccent
+              }
               fontSize={22}
               fontWeight={800}
               textAnchor="middle"

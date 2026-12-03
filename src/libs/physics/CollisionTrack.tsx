@@ -18,6 +18,7 @@ export interface CollisionTrackProps {
   height?: number;
   pixelsPerMeter?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const drawVelArrow = (
@@ -66,6 +67,7 @@ export const CollisionTrack: React.FC<CollisionTrackProps> = ({
   height = 580,
   pixelsPerMeter = 100,
   ariaLabel = '1D momentum conservation collision track',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -130,7 +132,7 @@ export const CollisionTrack: React.FC<CollisionTrackProps> = ({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       aria-label={ariaLabel}
-      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily}}
+      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily, ...style}}
     >
       {/* Frictionless air track */}
       <line

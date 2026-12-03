@@ -1,6 +1,14 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {spring} from 'remotion';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {
+  isBrightColor,
+  lerpRgbColor,
+  SvgLatex,
+  useSafeFrame,
+  useSafeVideoConfig,
+  useSvgId,
+  useVideoTheme,
+} from '@lib/core';
 
 export type HeatmapColorScale =
   | 'sequential'
@@ -40,47 +48,8 @@ export interface HeatmapMatrixProps {
   staggerFrames?: number;
   delayFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
-
-const parseHexRgb = (hex: string): [number, number, number] | null => {
-  const clean = hex.trim().replace('#', '');
-  if (clean.length === 3) {
-    const r = parseInt(clean[0] + clean[0], 16);
-    const g = parseInt(clean[1] + clean[1], 16);
-    const b = parseInt(clean[2] + clean[2], 16);
-    return [r, g, b];
-  }
-  if (clean.length === 6) {
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    return [r, g, b];
-  }
-  return null;
-};
-
-const lerpColor = (c1: string, c2: string, t: number): string => {
-  const clamped = Math.max(0, Math.min(1, t));
-  const a = parseHexRgb(c1);
-  const b = parseHexRgb(c2);
-  if (!a || !b) return c2;
-  const r = Math.round(a[0] + (b[0] - a[0]) * clamped);
-  const g = Math.round(a[1] + (b[1] - a[1]) * clamped);
-  const bl = Math.round(a[2] + (b[2] - a[2]) * clamped);
-  return `rgb(${r}, ${g}, ${bl})`;
-};
-
-const isBrightRgb = (colorStr: string): boolean => {
-  const hex = parseHexRgb(colorStr);
-  let rgb = hex;
-  if (!rgb) {
-    const m = colorStr.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
-    if (m) rgb = [Number(m[1]), Number(m[2]), Number(m[3])];
-  }
-  if (!rgb) return false;
-  const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-  return lum > 0.6;
-};
 
 const normalizeAxisItem = (item: string | HeatmapAxisItem): HeatmapAxisItem =>
   typeof item === 'string' ? {label: item} : item;
@@ -112,6 +81,7 @@ export const HeatmapMatrix: React.FC<HeatmapMatrixProps> = ({
   staggerFrames = 2,
   delayFrames = 0,
   ariaLabel = '2D heatmap and confusion matrix',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -150,7 +120,7 @@ export const HeatmapMatrix: React.FC<HeatmapMatrixProps> = ({
   }, [values, colorScale, minValue, maxValue, decimalPlaces]);
 
   const palette = useMemo(() => {
-    const baseSurface = theme.mode === 'dark' ? '#1e293b' : '#f1f5f9';
+    const baseSurface = theme.colors.surfaceElevated;
     if (typeof colorScale === 'object') {
       return {
         low: colorScale.lowColor,
@@ -178,30 +148,30 @@ export const HeatmapMatrix: React.FC<HeatmapMatrixProps> = ({
       mid: baseSurface,
       high: theme.colors.accent,
     };
-  }, [colorScale, theme.mode, theme.colors]);
+  }, [colorScale, theme.colors]);
 
   const getCellFill = (val: number | null, r: number, c: number): string => {
     if (val === null || !Number.isFinite(val)) {
-      return theme.mode === 'dark' ? '#0f172a' : '#e2e8f0';
+      return theme.mode === 'dark' ? theme.colors.background : theme.colors.grid;
     }
     if (colorScale === 'confusion') {
       const norm = (val - resolvedMin) / Math.max(1e-6, resolvedMax - resolvedMin);
       const t = Math.max(0.08, Math.min(1, norm));
       return r === c
-        ? lerpColor(palette.low, palette.high, t)
-        : lerpColor(palette.low, palette.offDiagHigh ?? theme.colors.danger, norm * 0.85);
+        ? lerpRgbColor(palette.low, palette.high, t)
+        : lerpRgbColor(palette.low, palette.offDiagHigh ?? theme.colors.danger, norm * 0.85);
     }
     if (colorScale === 'diverging' || (typeof colorScale === 'object' && colorScale.midColor)) {
       const mid = (resolvedMin + resolvedMax) / 2;
       if (val >= mid) {
         const t = (val - mid) / Math.max(1e-6, resolvedMax - mid);
-        return lerpColor(palette.mid, palette.high, t);
+        return lerpRgbColor(palette.mid, palette.high, t);
       }
       const t = (mid - val) / Math.max(1e-6, mid - resolvedMin);
-      return lerpColor(palette.mid, palette.low, t);
+      return lerpRgbColor(palette.mid, palette.low, t);
     }
     const t = (val - resolvedMin) / Math.max(1e-6, resolvedMax - resolvedMin);
-    return lerpColor(palette.low, palette.high, t);
+    return lerpRgbColor(palette.low, palette.high, t);
   };
 
   const hasTitle = Boolean(title);
@@ -217,8 +187,7 @@ export const HeatmapMatrix: React.FC<HeatmapMatrixProps> = ({
 
   const parsedRows = rowLabels.map(normalizeAxisItem);
   const parsedCols = colLabels.map(normalizeAxisItem);
-  const rawId = useId();
-  const gradId = `hm-grad-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const gradId = useSvgId('hm-grad');
 
   return (
     <svg
@@ -231,6 +200,7 @@ export const HeatmapMatrix: React.FC<HeatmapMatrixProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>
@@ -356,12 +326,16 @@ export const HeatmapMatrix: React.FC<HeatmapMatrixProps> = ({
           const x = padLeft + cIdx * cellW;
           const y = padTop + rIdx * cellH;
           const fill = getCellFill(val, rIdx, cIdx);
+          const darkContrastText =
+            theme.mode === 'light' ? theme.colors.textPrimary : theme.colors.textOnAccent;
+          const lightContrastText =
+            theme.mode === 'dark' ? theme.colors.textPrimary : theme.colors.textOnAccent;
           const textColor =
             val === null
               ? theme.colors.textMuted
-              : isBrightRgb(fill)
-                ? '#0f172a'
-                : '#f8fafc';
+              : isBrightColor(fill)
+                ? darkContrastText
+                : lightContrastText;
           const hl = highlightCells?.find((h) => h.row === rIdx && h.col === cIdx);
           const cellFontSize = Math.max(15, Math.min(24, Math.round(Math.min(cellW, cellH) * 0.28)));
 

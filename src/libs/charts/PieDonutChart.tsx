@@ -1,6 +1,6 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, useSafeFrame, useVideoTheme} from '@lib/core';
 
 export interface PieSlice {
   label: string;
@@ -8,15 +8,14 @@ export interface PieSlice {
   color: string;
 }
 
-export interface PieDonutChartProps {
+export interface PieDonutChartProps extends MotionTimingProps {
   slices: PieSlice[];
   radius?: number;
   innerRadius?: number;
-  durationFrames?: number;
-  delayFrames?: number;
   centerLabel?: string;
   showLegend?: boolean;
   legendPlacement?: 'right' | 'bottom';
+  style?: React.CSSProperties;
 }
 
 export const PieDonutChart: React.FC<PieDonutChartProps> = ({
@@ -28,6 +27,7 @@ export const PieDonutChart: React.FC<PieDonutChartProps> = ({
   centerLabel,
   showLegend = true,
   legendPlacement = 'right',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -77,6 +77,7 @@ export const PieDonutChart: React.FC<PieDonutChartProps> = ({
         gap: isBottomLegend ? 32 : 64,
         maxWidth: '100%',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <svg

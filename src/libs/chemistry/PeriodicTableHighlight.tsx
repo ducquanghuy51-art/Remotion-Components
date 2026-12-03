@@ -17,6 +17,7 @@ export interface PeriodicTableHighlightProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface ElementRecord {
@@ -91,6 +92,7 @@ export const PeriodicTableHighlight: React.FC<PeriodicTableHighlightProps> = ({
   width = 1080,
   height = 600,
   ariaLabel = 'Periodic table element and trend explorer',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -139,6 +141,7 @@ export const PeriodicTableHighlight: React.FC<PeriodicTableHighlightProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Trend arrows along period & group */}

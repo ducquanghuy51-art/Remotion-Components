@@ -16,18 +16,17 @@ src/libs/general/
 ## Đặc tả Component chính
 
 ### 1. `TitleCard`
-- **Props**: `title: string`, `subtitle?: string`, `align?: 'center' | 'left'`, `fadeOutEndFrames?: number`.
-- **Cơ chế**: Dùng `Fade` + `SpringSlide` từ `@lib/core`. Tự scale cỡ chữ theo `width` từ `useVideoConfig()` (ví dụ `titleSize = Math.round(width * 0.05)`).
+- **Props**: `title: string`, `subtitle?: string`, `align?: 'center' | 'left'`, `fadeOutEndFrames?: number`, `delaySec?: number`.
+- **Cơ chế**: Dùng `Fade` + `SpringSlide` và `useStageContext().scaleFrom1080p` + `safeInsets` để tự scale cỡ chữ mượt trên cả `16:9` lẫn `9:16`.
 
 ### 2. `SplitFrame`
-- **Props**: `left: React.ReactNode`, `right: React.ReactNode`, `ratio?: [number, number]` (mặc định `[1.3, 1]`), `gap?: number`, `padding?: number`.
-- **Cơ chế**:
-  - Dùng `flexDirection: width >= height ? 'row' : 'column'` để tự chuyển từ bố cục ngang (`1920×1080`) sang dọc (`1080×1920`) mà không cần sửa code scene.
+- **Props**: `left: React.ReactNode`, `right: React.ReactNode`, `ratio?: [number, number]` (mặc định `[1.3, 1]`), `gap?: number`, `padding?: number`, `direction?: 'row' | 'column'`, `respectSafeArea?: boolean`.
+- **Cơ chế**: Đọc `useStageContext().isPortrait` để tự chuyển từ bố cục ngang (`16:9`) sang xếp dọc (`9:16`) và tùy chọn tôn trọng vùng an toàn.
 
 ### 3. `CalloutBox`
-- **Props**: `label?: string`, `children: React.ReactNode`, `accentColor?: string`, `delayFrames?: number`.
-- **Cơ chế**: Khung inline style với viền trái nổi bật (`borderLeft: 4px solid ...`), nền bán trong suốt tĩnh, xuất hiện bằng `ClipWipe` hoặc `Fade`.
+- **Props**: `label?: string`, `children: React.ReactNode`, `accentColor?: string`, `delayFrames?: number`, `delaySec?: number`.
+- **Cơ chế**: Đọc `theme.layout` (`radiusMd`, `strokeBold`, `panelPadding`) và xuất hiện bằng `ClipWipe` + `Fade`.
 
 ### 4. `LowerThird`
-- **Props**: `heading: string`, `subheading?: string`, `position?: 'bottom-left' | 'bottom-right'`.
-- **Cơ chế**: Đặt cố định ở góc dưới an toàn (`bottom: height * 0.08`, `left: width * 0.05`), trượt ngang nhẹ vào rồi giữ nguyên hoặc fade out cuối `<Sequence>`.
+- **Props**: `heading: string`, `subheading?: string`, `position?: 'bottom-left' | 'bottom-right'`, `delaySec?: number`.
+- **Cơ chế**: Neo ở lớp `stage.zLayers.hud`, tôn trọng `stage.safeInsets` và dùng `theme.layout.radiusMd`.

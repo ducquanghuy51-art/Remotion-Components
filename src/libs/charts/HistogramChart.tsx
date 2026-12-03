@@ -7,6 +7,7 @@ import {
   computePolylineLength,
   HistogramBinInput,
   mapDomainToSvg,
+  MotionTimingProps,
   niceTickValues,
   SvgLatex,
   useSafeFrame,
@@ -16,7 +17,7 @@ import {
 
 export type HistogramMetric = 'auto' | 'count' | 'frequency' | 'density';
 
-export interface HistogramChartProps {
+export interface HistogramChartProps extends MotionTimingProps {
   /** Grouped continuous interval bins [from, to) with counts. */
   bins?: HistogramBinInput[];
   /** Optional raw sample values to auto-bin when `bins` is omitted. */
@@ -39,12 +40,13 @@ export interface HistogramChartProps {
   width?: number;
   height?: number;
   staggerFrames?: number;
-  delayFrames?: number;
+  /** @deprecated Use `durationFrames` instead. */
   overlayDuration?: number;
   defaultColor?: string;
   polygonColor?: string;
   ogiveColor?: string;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const formatNum = (val: number, decimals?: number): string => {
@@ -79,12 +81,15 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
   height = 640,
   staggerFrames = 4,
   delayFrames = 0,
+  durationFrames,
   overlayDuration = 28,
   defaultColor,
   polygonColor,
   ogiveColor,
   ariaLabel = 'Grouped frequency histogram chart',
+  style,
 }) => {
+  const resolvedDuration = durationFrames ?? overlayDuration;
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
@@ -189,8 +194,8 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
 
   const overlayStart = delayFrames + computedBins.length * staggerFrames + 8;
   const overlayProgress =
-    overlayDuration > 0
-      ? interpolate(frame - overlayStart, [0, overlayDuration], [0, 1], {
+    resolvedDuration > 0
+      ? interpolate(frame - overlayStart, [0, resolvedDuration], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
@@ -219,6 +224,7 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Title */}

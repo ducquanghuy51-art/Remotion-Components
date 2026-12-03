@@ -1,15 +1,23 @@
 import React from 'react';
 import {interpolate, spring} from 'remotion';
+import {useRenderCapabilities} from './RenderCapabilitiesContext';
 import {useVideoTheme} from './ThemeContext';
-import {useSafeFrame, useSafeVideoConfig} from './TimelineContext';
+import {
+  resolveTimingFrames,
+  useSafeFrame,
+  useSafeVideoConfig,
+} from './TimelineContext';
+import type {StaticBehavior} from './timeline/useMotionProgress';
 
 export interface SpringSlideProps {
   children: React.ReactNode;
   fromX?: number;
   fromY?: number;
   delayFrames?: number;
+  delaySec?: number;
   damping?: number;
   stiffness?: number;
+  staticBehavior?: StaticBehavior;
   style?: React.CSSProperties;
 }
 
@@ -17,23 +25,52 @@ export const SpringSlide: React.FC<SpringSlideProps> = ({
   children,
   fromX = 0,
   fromY = 24,
-  delayFrames = 0,
+  delayFrames,
+  delaySec,
   damping,
   stiffness,
+  staticBehavior,
   style,
 }) => {
   const theme = useVideoTheme();
+  const capabilities = useRenderCapabilities();
   const resolvedDamping = damping ?? theme.motion.defaultDamping;
   const resolvedStiffness = stiffness ?? theme.motion.defaultStiffness;
   const frame = useSafeFrame();
-  const {fps} = useSafeVideoConfig();
-  const localFrame = Math.max(0, frame - delayFrames);
+  const {fps, isStatic, hasExplicitFrame} = useSafeVideoConfig();
 
-  const progress = spring({
-    frame: localFrame,
+  const resolvedStatic = staticBehavior ?? capabilities.staticBehavior;
+  const resolvedDelay = resolveTimingFrames({
+    frames: delayFrames,
+    seconds: delaySec,
     fps,
-    config: {damping: resolvedDamping, stiffness: resolvedStiffness},
+    fallbackFrames: 0,
   });
+
+  if (capabilities.reducedMotion) {
+    return (
+      <div
+        style={{
+          ...style,
+          transform: 'translate3d(0.00px, 0.00px, 0)',
+        }}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  let progress: number;
+  if (isStatic && !hasExplicitFrame) {
+    progress = resolvedStatic === 'final' ? 1 : 0;
+  } else {
+    const localFrame = Math.max(0, frame - resolvedDelay);
+    progress = spring({
+      frame: localFrame,
+      fps,
+      config: {damping: resolvedDamping, stiffness: resolvedStiffness},
+    });
+  }
 
   const translateX = interpolate(progress, [0, 1], [fromX, 0]);
   const translateY = interpolate(progress, [0, 1], [fromY, 0]);

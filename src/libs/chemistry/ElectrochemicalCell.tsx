@@ -1,6 +1,6 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolate, random} from 'remotion';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {SvgLatex, useSafeFrame, useSafeVideoConfig, useSvgId, useVideoTheme} from '@lib/core';
 
 export interface GalvanicElectrodeConfig {
   metal: string;
@@ -30,6 +30,7 @@ export interface ElectrochemicalCellProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const ElectrochemicalCell: React.FC<ElectrochemicalCellProps> = ({
@@ -52,12 +53,12 @@ export const ElectrochemicalCell: React.FC<ElectrochemicalCellProps> = ({
   width = 1040,
   height = 640,
   ariaLabel = 'Electrochemical galvanic or Faraday electrolysis cell',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const tankClipId = `echem-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const tankClipId = useSvgId('echem-clip');
 
   const t = Math.max(0, frame - delayFrames) / fps;
   const reactionProg = interpolate(frame - delayFrames, [10, 100], [0, 1], {
@@ -101,7 +102,7 @@ export const ElectrochemicalCell: React.FC<ElectrochemicalCellProps> = ({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         aria-label={ariaLabel}
-        style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily}}
+        style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily, ...style}}
       >
         {/* Top external circuit wire & voltmeter */}
         <polyline
@@ -258,7 +259,7 @@ export const ElectrochemicalCell: React.FC<ElectrochemicalCellProps> = ({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       aria-label={ariaLabel}
-      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily}}
+      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily, ...style}}
     >
       <defs>
         <clipPath id={tankClipId}>

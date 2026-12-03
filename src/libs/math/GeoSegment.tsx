@@ -1,9 +1,9 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useGeometryCanvas} from './GeometryContext';
 
-export interface GeoSegmentProps {
+export interface GeoSegmentProps extends MotionTimingProps {
   from: [number, number];
   to: [number, number];
   dashed?: boolean;
@@ -13,8 +13,6 @@ export interface GeoSegmentProps {
   strokeWidth?: number;
   label?: string;
   labelOffset?: number;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const GeoSegment: React.FC<GeoSegmentProps> = ({

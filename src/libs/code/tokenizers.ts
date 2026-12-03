@@ -1,3 +1,5 @@
+import {LIGHT_THEME} from '@lib/core';
+
 export interface CodeToken {
   text: string;
   color: string;
@@ -14,7 +16,7 @@ export type CodeLanguage =
   | 'html'
   | 'plain';
 
-interface SyntaxPalette {
+export interface SyntaxPalette {
   plain: string;
   string: string;
   number: string;
@@ -27,10 +29,10 @@ interface SyntaxPalette {
   attr: string;
 }
 
-const getPalette = (mode: 'dark' | 'light' = 'dark'): SyntaxPalette =>
+export const getSyntaxPalette = (mode: 'dark' | 'light' = 'dark'): SyntaxPalette =>
   mode === 'light'
     ? {
-        plain: '#0f172a',
+        plain: LIGHT_THEME.colors.textPrimary,
         string: '#15803d',
         number: '#b45309',
         keyword: '#0369a1',
@@ -117,7 +119,7 @@ const SQL_BUILTINS = new Set([
  * Scanner for JS / TS properly handling strings containing "//" and inline /* ... *\/ comments.
  */
 export const tokenizeJsTs: CodeTokenizer = (line, mode = 'dark') => {
-  const pal = getPalette(mode);
+  const pal = getSyntaxPalette(mode);
   const tokens: CodeToken[] = [];
   const regex =
     /(\/\/.*$|\/\*.*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b|[^\s\w$'"]+|\s+)/g;
@@ -152,7 +154,7 @@ export const tokenizeJsTs: CodeTokenizer = (line, mode = 'dark') => {
  * Tokenizer for Python (# comments, f-strings, triple quotes, Python keywords & builtins).
  */
 export const tokenizePython: CodeTokenizer = (line, mode = 'dark') => {
-  const pal = getPalette(mode);
+  const pal = getSyntaxPalette(mode);
   const tokens: CodeToken[] = [];
   const regex =
     /(#.*$|f?"""[\s\S]*?"""|f?'''[\s\S]*?'''|[frbuFRBU]?'(?:\\.|[^'\\])*'|[frbuFRBU]?"(?:\\.|[^"\\])*"|@\w+|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[^\s\w'"]+|\s+)/g;
@@ -191,7 +193,7 @@ export const tokenizePython: CodeTokenizer = (line, mode = 'dark') => {
  * Tokenizer for C / C++ (#include preprocessor directives, std types, // and /* *\/ comments).
  */
 export const tokenizeCpp: CodeTokenizer = (line, mode = 'dark') => {
-  const pal = getPalette(mode);
+  const pal = getSyntaxPalette(mode);
   const tokens: CodeToken[] = [];
   const regex =
     /(\/\/.*$|\/\*.*?\*\/|^\s*#\s*(?:include|define|ifdef|ifndef|endif|pragma)\b|<[A-Za-z0-9_./+]+>|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\b\d+(?:\.\d+)?(?:LL|ll|ULL|ull|f|F)?\b|\b[A-Za-z_]\w*\b|[^\s\w'"]+|\s+)/g;
@@ -228,7 +230,7 @@ export const tokenizeCpp: CodeTokenizer = (line, mode = 'dark') => {
  * Case-insensitive SQL tokenizer (-- comments, /* *\/ comments, keywords, functions, strings).
  */
 export const tokenizeSql: CodeTokenizer = (line, mode = 'dark') => {
-  const pal = getPalette(mode);
+  const pal = getSyntaxPalette(mode);
   const tokens: CodeToken[] = [];
   const regex =
     /(--.*$|\/\*.*?\*\/|'(?:''|[^'])*'|"(?:\\.|[^"\\])*"|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[^\s\w'"]+|\s+)/g;
@@ -260,7 +262,7 @@ export const tokenizeSql: CodeTokenizer = (line, mode = 'dark') => {
  * Tokenizer for HTML / XML markup (comments, tags, attributes, string values).
  */
 export const tokenizeHtml: CodeTokenizer = (line, mode = 'dark') => {
-  const pal = getPalette(mode);
+  const pal = getSyntaxPalette(mode);
   const tokens: CodeToken[] = [];
   const regex =
     /(<!--.*?-->|<\/?[A-Za-z][A-Za-z0-9:-]*|\/>|>|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\b[A-Za-z_:][A-Za-z0-9_.:-]*(?=\s*=)|\s+|[^\s<>'"]+)/g;
@@ -287,7 +289,7 @@ export const tokenizeHtml: CodeTokenizer = (line, mode = 'dark') => {
 
 export const tokenizePlain: CodeTokenizer = (line, mode = 'dark') => {
   if (!line) return [];
-  return [{text: line, color: getPalette(mode).plain}];
+  return [{text: line, color: getSyntaxPalette(mode).plain}];
 };
 
 export const getTokenizerForLanguage = (language?: CodeLanguage): CodeTokenizer => {

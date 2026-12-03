@@ -23,6 +23,7 @@ export interface CodeDiffProps {
   paddingBottom?: number;
   showLineNumbers?: boolean;
   tokenizeLine?: CodeTokenizer;
+  style?: React.CSSProperties;
 }
 
 const colorWithAlpha = (hexOrCss: string, alpha: number, fallback: string): string => {
@@ -251,6 +252,7 @@ export const CodeDiff: React.FC<CodeDiffProps> = ({
   paddingBottom,
   showLineNumbers = true,
   tokenizeLine,
+  style,
 }) => {
   const theme = useVideoTheme();
   const codeCtx = useCodeContext();
@@ -375,6 +377,7 @@ export const CodeDiff: React.FC<CodeDiffProps> = ({
           fontSize: resolvedFontSize,
           lineHeight: `${resolvedLineHeight}px`,
           fontFamily: theme.typography.monoFamily,
+          ...style,
         }}
       >
         {splitPairs.map((pair) => (
@@ -401,6 +404,7 @@ export const CodeDiff: React.FC<CodeDiffProps> = ({
         fontSize: resolvedFontSize,
         lineHeight: `${resolvedLineHeight}px`,
         fontFamily: theme.typography.monoFamily,
+        ...style,
       }}
     >
       {annotated.map(({row, idx, oldNum, newNum, wordSpan}) => {

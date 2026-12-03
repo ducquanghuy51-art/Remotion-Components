@@ -1,6 +1,12 @@
 import React from 'react';
-import {spring} from 'remotion';
-import {Fade, SpringSlide, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {
+  Fade,
+  resolveTimingFrames,
+  SpringSlide,
+  useMotionProgress,
+  useSafeVideoConfig,
+  useVideoTheme,
+} from '@lib/core';
 
 export interface StepBadgeProps {
   step: number | string;
@@ -8,6 +14,7 @@ export interface StepBadgeProps {
   description?: string;
   accentColor?: string;
   delayFrames?: number;
+  delaySec?: number;
   size?: number;
   style?: React.CSSProperties;
 }
@@ -17,20 +24,26 @@ export const StepBadge: React.FC<StepBadgeProps> = ({
   label,
   description,
   accentColor,
-  delayFrames = 0,
+  delayFrames,
+  delaySec,
   size = 64,
   style,
 }) => {
   const theme = useVideoTheme();
   const resolvedAccent = accentColor ?? theme.colors.accent;
-  const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const localFrame = Math.max(0, frame - delayFrames);
-
-  const badgeScale = spring({
-    frame: localFrame,
+  const resolvedDelay = resolveTimingFrames({
+    frames: delayFrames,
+    seconds: delaySec,
     fps,
-    config: {damping: 14, stiffness: 160},
+    fallbackFrames: 0,
+  });
+
+  const {progress: badgeScale} = useMotionProgress({
+    delayFrames: resolvedDelay,
+    easing: 'spring',
+    damping: 14,
+    stiffness: 160,
   });
 
   const rowStyle: React.CSSProperties = {
@@ -58,7 +71,7 @@ export const StepBadge: React.FC<StepBadgeProps> = ({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: Math.round(theme.typography.headingSize * 0.68),
+    fontSize: theme.typography.subtitleSize,
     fontWeight: 700,
     color: theme.colors.textPrimary,
     lineHeight: 1.2,
@@ -69,14 +82,14 @@ export const StepBadge: React.FC<StepBadgeProps> = ({
     fontWeight: 500,
     color: theme.colors.textMuted,
     marginTop: 6,
-    lineHeight: 1.4,
+    lineHeight: theme.typography.lineHeightRatio,
   };
 
   return (
-    <Fade delayFrames={delayFrames} inFrames={12}>
+    <Fade delayFrames={resolvedDelay} inFrames={12}>
       <div style={rowStyle}>
         <div style={circleStyle}>{step}</div>
-        <SpringSlide delayFrames={delayFrames + 4} fromX={20} fromY={0} damping={18}>
+        <SpringSlide delayFrames={resolvedDelay + 4} fromX={20} fromY={0} damping={18}>
           <div>
             <div style={labelStyle}>{label}</div>
             {description && <div style={descStyle}>{description}</div>}

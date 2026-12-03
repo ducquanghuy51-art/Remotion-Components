@@ -1,5 +1,5 @@
-import React, {useContext, useId} from 'react';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import React, {useContext} from 'react';
+import {SvgLatex, useSafeFrame, useSafeVideoConfig, useSvgId, useVideoTheme} from '@lib/core';
 import {PhysicsContext} from './PhysicsContext';
 
 export interface PulleySystemProps {
@@ -14,6 +14,7 @@ export interface PulleySystemProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const renderPulleyWheel = (
@@ -70,13 +71,13 @@ export const PulleySystem: React.FC<PulleySystemProps> = ({
   width = 960,
   height = 660,
   ariaLabel = 'Pulley system mechanics simulation',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const hatchId = `pulley-hatch-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const hatchId = useSvgId('pulley-hatch');
 
   const timeScale = stageCtx ? stageCtx.timeScale : 1;
   const t = (Math.max(0, frame - delayFrames) / fps) * timeScale;
@@ -109,7 +110,7 @@ export const PulleySystem: React.FC<PulleySystemProps> = ({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         aria-label={ariaLabel}
-        style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily}}
+        style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily, ...style}}
       >
         <defs>
           <pattern id={hatchId} width={10} height={10} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -183,7 +184,7 @@ export const PulleySystem: React.FC<PulleySystemProps> = ({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         aria-label={ariaLabel}
-        style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily}}
+        style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily, ...style}}
       >
         <defs>
           <pattern id={hatchId} width={10} height={10} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -256,7 +257,7 @@ export const PulleySystem: React.FC<PulleySystemProps> = ({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       aria-label={ariaLabel}
-      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily}}
+      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily, ...style}}
     >
       <defs>
         <pattern id={hatchId} width={10} height={10} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -289,8 +290,8 @@ export const PulleySystem: React.FC<PulleySystemProps> = ({
           <SvgLatex latex="\vec{T}" x={m1CenterX + blockW / 2 + 42} y={ropeY - 22} fontSize={20} color={theme.colors.success} halo={halo} />
           {frictionCoeff > 0 && (
             <>
-              {drawForceArrow(m1CenterX, tableTopY - 8, m1CenterX - 52, tableTopY - 8, '#a78bfa')}
-              <SvgLatex latex="\vec{F}_{ms}" x={m1CenterX - 36} y={tableTopY + 24} fontSize={19} color="#a78bfa" halo={halo} />
+              {drawForceArrow(m1CenterX, tableTopY - 8, m1CenterX - 52, tableTopY - 8, theme.colors.seriesPalette[1] ?? theme.colors.accent)}
+              <SvgLatex latex="\vec{F}_{ms}" x={m1CenterX - 36} y={tableTopY + 24} fontSize={19} color={theme.colors.seriesPalette[1] ?? theme.colors.accent} halo={halo} />
             </>
           )}
           {drawForceArrow(m2CenterX, m2TopY, m2CenterX, m2TopY - 62, theme.colors.success)}

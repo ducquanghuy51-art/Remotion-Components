@@ -1,4 +1,4 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
 import {
   mapDomainToSvg,
@@ -7,6 +7,7 @@ import {
   SvgLatex,
   useSafeFrame,
   useSafeVideoConfig,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 
@@ -31,12 +32,15 @@ export interface PhaseDiagramPTProps {
   showReferenceLine1Atm?: boolean;
   stateTrajectory?: PhaseStatePoint[];
   animateTracer?: boolean;
+  cyclePeriodSec?: number;
+  /** @deprecated Use cyclePeriodSec instead. */
   cyclePeriodSeconds?: number;
   halo?: boolean;
   delayFrames?: number;
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface SubstancePreset {
@@ -50,7 +54,7 @@ interface SubstancePreset {
   /** Mid-point on vapor-liquid curve (e.g. normal boiling point) */
   vaporMid?: {t: number; p: number};
   slope: 'negative' | 'positive';
-  noteText: string;
+  noteLatex: string;
   pTicks: number[];
 }
 
@@ -64,7 +68,7 @@ const PRESETS: Record<'H2O' | 'CO2' | 'custom', SubstancePreset> = {
     meltTopT: 248,
     vaporMid: {t: 373.15, p: 1.0},
     slope: 'negative',
-    noteText: 'Nước: Đường nóng chảy nghiêng trái (dp/dT < 0)',
+    noteLatex: '\\text{Nước: Đường nóng chảy nghiêng trái } (dp/dT < 0)',
     pTicks: [0.001, 0.01, 0.1, 1, 10, 100],
   },
   CO2: {
@@ -76,7 +80,7 @@ const PRESETS: Record<'H2O' | 'CO2' | 'custom', SubstancePreset> = {
     meltTopT: 238,
     vaporMid: {t: 255, p: 21},
     slope: 'positive',
-    noteText: 'CO₂: 1 atm thấp hơn điểm ba → Thăng hoa trực tiếp',
+    noteLatex: '\\text{CO}_2\\text{: } 1\\text{ atm thấp hơn điểm ba} \\rightarrow \\text{Thăng hoa trực tiếp}',
     pTicks: [0.5, 1, 5, 20, 100],
   },
   custom: {
@@ -88,7 +92,7 @@ const PRESETS: Record<'H2O' | 'CO2' | 'custom', SubstancePreset> = {
     meltTopT: 286,
     vaporMid: {t: 350, p: 10},
     slope: 'positive',
-    noteText: 'Giản đồ pha P–T tổng quát',
+    noteLatex: '\\text{Giản đồ pha } p\\text{--}T \\text{ tổng quát}',
     pTicks: [0.01, 0.1, 1, 10, 100],
   },
 };
@@ -111,18 +115,20 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
   showReferenceLine1Atm = true,
   stateTrajectory,
   animateTracer = true,
-  cyclePeriodSeconds = 4,
+  cyclePeriodSec,
+  cyclePeriodSeconds,
   halo = true,
   delayFrames = 0,
   width = 1040,
   height = 640,
   ariaLabel = 'Pressure-temperature phase diagram',
+  style,
 }) => {
+  const effCyclePeriodSec = cyclePeriodSec ?? cyclePeriodSeconds ?? 4;
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const clipId = `phase-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const clipId = useSvgId('phase-clip');
 
   const preset = PRESETS[substance];
   const effTDomain = tDomain ?? preset.tDomain;
@@ -306,7 +312,9 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
   if (animateTracer && trajSvgPts.length >= 2) {
     const tSec = Math.max(0, frame - delayFrames) / fps;
     const progress =
-      frame >= 90 ? Math.min(1, (tSec / Math.max(0.5, cyclePeriodSeconds)) % 1.0) : tSec / Math.max(0.5, cyclePeriodSeconds);
+      frame >= 90
+        ? Math.min(1, (tSec / Math.max(0.5, effCyclePeriodSec)) % 1.0)
+        : tSec / Math.max(0.5, effCyclePeriodSec);
     const clampedProg = Math.min(1, progress);
     const segCount = trajSvgPts.length - 1;
     const scaled = clampedProg * segCount;
@@ -341,6 +349,7 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>
@@ -370,24 +379,26 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
           anchor="start"
           boxWidth={360}
         />
-        <text
+        <SvgLatex
+          latex={preset.noteLatex}
           x={plotW - 16}
-          y={26}
-          textAnchor="end"
+          y={21}
           fontSize={15}
-          fontWeight={600}
-          fill={theme.colors.accent}
-          fontFamily={theme.typography.fontFamily}
-        >
-          {preset.noteText}
-        </text>
+          color={theme.colors.accent}
+          anchor="end"
+          boxWidth={Math.max(240, plotW - 386)}
+        />
       </g>
 
       {/* Clipped Phase Regions & Curves */}
       <g clipPath={`url(#${clipId})`}>
         {showRegions && (
           <g>
-            <path d={solidRegionD} fill="#6366f1" fillOpacity={0.14} />
+            <path
+              d={solidRegionD}
+              fill={theme.colors.seriesPalette[1] ?? theme.colors.accent}
+              fillOpacity={0.14}
+            />
             <path d={liquidRegionD} fill={theme.colors.accent} fillOpacity={0.16} />
             <path d={gasRegionD} fill={theme.colors.warning} fillOpacity={0.12} />
             {supercriticalRect.w > 8 && supercriticalRect.h > 8 && (
@@ -396,7 +407,7 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
                 y={supercriticalRect.y}
                 width={supercriticalRect.w}
                 height={supercriticalRect.h}
-                fill="#c084fc"
+                fill={theme.colors.seriesPalette[4] ?? theme.colors.seriesPalette[1] ?? theme.colors.accent}
                 fillOpacity={0.16}
               />
             )}
@@ -463,7 +474,7 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
           y1={critSvg.y}
           x2={critSvg.x}
           y2={padTop}
-          stroke="#c084fc"
+          stroke={theme.colors.seriesPalette[4] ?? theme.colors.seriesPalette[1] ?? theme.colors.accent}
           strokeWidth={1.8}
           strokeDasharray="5 5"
         />
@@ -472,7 +483,7 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
           y1={critSvg.y}
           x2={padLeft + plotW}
           y2={critSvg.y}
-          stroke="#c084fc"
+          stroke={theme.colors.seriesPalette[4] ?? theme.colors.seriesPalette[1] ?? theme.colors.accent}
           strokeWidth={1.8}
           strokeDasharray="5 5"
         />
@@ -482,7 +493,7 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
           <path
             d={toPolylineD(sublimationPts)}
             fill="none"
-            stroke="#a78bfa"
+            stroke={theme.colors.seriesPalette[1] ?? theme.colors.accent}
             strokeWidth={3.6}
             strokeLinecap="round"
           />
@@ -545,7 +556,7 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
                 textAnchor="middle"
                 fontSize={16}
                 fontWeight={700}
-                fill="#c084fc"
+                fill={theme.colors.seriesPalette[4] ?? theme.colors.seriesPalette[1] ?? theme.colors.accent}
                 fontFamily={theme.typography.fontFamily}
               >
                 Siêu tới hạn
@@ -616,7 +627,7 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
               cx={critSvg.x}
               cy={critSvg.y}
               r={7.5}
-              fill="#c084fc"
+              fill={theme.colors.seriesPalette[4] ?? theme.colors.seriesPalette[1] ?? theme.colors.accent}
               stroke={theme.colors.background}
               strokeWidth={2.5}
             />
@@ -628,7 +639,7 @@ export const PhaseDiagramPT: React.FC<PhaseDiagramPTProps> = ({
               x={critSvg.x - 14}
               y={critSvg.y - 22}
               fontSize={16}
-              color="#c084fc"
+              color={theme.colors.seriesPalette[4] ?? theme.colors.seriesPalette[1] ?? theme.colors.accent}
               anchor="end"
               boxWidth={280}
               halo={halo}

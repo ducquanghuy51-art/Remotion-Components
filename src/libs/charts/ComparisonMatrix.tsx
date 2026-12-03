@@ -10,6 +10,9 @@ export interface ComparisonMatrixProps {
   headers: string[];
   items: ComparisonItem[];
   highlightColumn?: number;
+  /** Stagger interval between rows in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   rowStaggerFrames?: number;
   delayFrames?: number;
   width?: number | string;
@@ -17,7 +20,13 @@ export interface ComparisonMatrixProps {
 }
 
 const TickIcon: React.FC<{color: string; bgColor: string}> = ({color, bgColor}) => (
-  <svg width={28} height={28} viewBox="0 0 28 28" aria-label="Supported">
+  <svg
+    width={28}
+    height={28}
+    viewBox="0 0 28 28"
+    aria-hidden="true"
+    style={{display: 'block', maxWidth: '100%', height: 'auto'}}
+  >
     <circle cx={14} cy={14} r={12} fill={bgColor} />
     <path
       d="M 8.5 14.5 L 12.2 18.2 L 19.5 10.2"
@@ -31,7 +40,13 @@ const TickIcon: React.FC<{color: string; bgColor: string}> = ({color, bgColor}) 
 );
 
 const CrossIcon: React.FC<{color: string; bgColor: string}> = ({color, bgColor}) => (
-  <svg width={28} height={28} viewBox="0 0 28 28" aria-label="Not supported">
+  <svg
+    width={28}
+    height={28}
+    viewBox="0 0 28 28"
+    aria-hidden="true"
+    style={{display: 'block', maxWidth: '100%', height: 'auto'}}
+  >
     <circle cx={14} cy={14} r={12} fill={bgColor} />
     <path
       d="M 10 10 L 18 18 M 18 10 L 10 18"
@@ -47,12 +62,14 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({
   headers,
   items,
   highlightColumn,
+  staggerFrames,
   rowStaggerFrames = 5,
   delayFrames = 0,
   width = 1120,
   style,
 }) => {
   const theme = useVideoTheme();
+  const resolvedStagger = staggerFrames ?? rowStaggerFrames;
 
   const wrapperStyle: React.CSSProperties = {
     width,
@@ -111,7 +128,7 @@ export const ComparisonMatrix: React.FC<ComparisonMatrixProps> = ({
       </Fade>
 
       {items.map((item, rowIdx) => {
-        const rowDelay = delayFrames + 8 + rowIdx * rowStaggerFrames;
+        const rowDelay = delayFrames + 8 + rowIdx * resolvedStagger;
         return (
           <Fade key={`cm-r-${rowIdx}`} delayFrames={rowDelay} inFrames={12}>
             <SpringSlide delayFrames={rowDelay} fromY={12} damping={20} stiffness={130}>

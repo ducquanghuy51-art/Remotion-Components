@@ -35,7 +35,8 @@ const HorizontalCurlyBrace: React.FC<{
       height={24}
       viewBox="0 0 200 24"
       preserveAspectRatio="none"
-      style={{display: 'block', overflow: 'visible'}}
+      aria-hidden="true"
+      style={{display: 'block', maxWidth: '100%', height: 'auto', overflow: 'visible'}}
     >
       <path
         d={path}

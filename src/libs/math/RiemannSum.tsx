@@ -1,11 +1,11 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useCoordinateSystem} from './CoordinateContext';
 
 export type RiemannMethod = 'left' | 'right' | 'midpoint' | 'trapezoid';
 
-export interface RiemannSumProps {
+export interface RiemannSumProps extends MotionTimingProps {
   fn: (x: number) => number;
   fromX: number;
   toX: number;
@@ -14,8 +14,6 @@ export interface RiemannSumProps {
   fill?: string;
   stroke?: string;
   showSumLabel?: boolean;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const RiemannSum: React.FC<RiemannSumProps> = ({

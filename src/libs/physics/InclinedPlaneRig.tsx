@@ -1,6 +1,6 @@
-import React, {useContext, useId} from 'react';
+import React, {useContext} from 'react';
 import {spring} from 'remotion';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {SvgLatex, useSafeFrame, useSafeVideoConfig, useSvgId, useVideoTheme} from '@lib/core';
 import {PhysicsContext} from './PhysicsContext';
 
 export interface InclinedPlaneRigProps {
@@ -24,6 +24,7 @@ export interface InclinedPlaneRigProps {
   height?: number;
   pixelsPerMeter?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const renderVector = (
@@ -78,13 +79,13 @@ export const InclinedPlaneRig: React.FC<InclinedPlaneRigProps> = ({
   height = 660,
   pixelsPerMeter = 105,
   ariaLabel = 'Inclined plane mechanics diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const hatchId = `incline-hatch-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const hatchId = useSvgId('incline-hatch');
 
   const effectivePpm = stageCtx ? stageCtx.pixelsPerMeter : pixelsPerMeter;
   const timeScale = stageCtx ? stageCtx.timeScale : 1;
@@ -174,7 +175,7 @@ export const InclinedPlaneRig: React.FC<InclinedPlaneRigProps> = ({
   const midAlpha = alpha / 2;
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       <defs>
         <pattern
           id={hatchId}
@@ -397,13 +398,13 @@ export const InclinedPlaneRig: React.FC<InclinedPlaneRigProps> = ({
           {/* Optional friction force Fms */}
           {mu > 0 && fmsLen > 8 && (
             <>
-              {renderVector(blockCx, blockCy, fmsTip.x, fmsTip.y, '#a78bfa', 3.8, 12)}
+              {renderVector(blockCx, blockCy, fmsTip.x, fmsTip.y, theme.colors.seriesPalette[1] ?? theme.colors.accent, 3.8, 12)}
               <SvgLatex
                 latex="\vec{F}_{ms}"
                 x={fmsTip.x + tx * 20 + nx * 18}
                 y={fmsTip.y + ty * 20 + ny * 18}
                 fontSize={21}
-                color="#a78bfa"
+                color={theme.colors.seriesPalette[1] ?? theme.colors.accent}
                 halo={halo}
               />
             </>
@@ -451,6 +452,7 @@ export const InclinedPlaneRig: React.FC<InclinedPlaneRigProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {innerContent}

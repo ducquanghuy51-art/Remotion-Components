@@ -1,18 +1,40 @@
-import {DARK_THEME, LIGHT_THEME, StaticFrameProvider, VideoThemeProvider} from '@lib/core';
+import {
+  ACADEMIC_PAPER_THEME,
+  DARK_THEME,
+  HIGH_CONTRAST_THEME,
+  LIGHT_THEME,
+  StaticFrameProvider,
+  VideoThemeProvider,
+} from '@lib/core';
 import {Player, PlayerRef} from '@remotion/player';
-import {Check, ChevronDown, ChevronRight, Copy, Film, Layers, Moon, RotateCcw, Search, Sun} from 'lucide-react';
+import {BookOpen, Check, ChevronDown, ChevronRight, Contrast, Copy, Film, Layers, Moon, RotateCcw, Search, Sun} from 'lucide-react';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {LIBRARY_GROUPS, SHOWCASE_ITEMS, ShowcaseItem} from './showcase/registry';
+import {LIBRARY_GROUPS, LIBRARY_SUBGROUPS, SHOWCASE_ITEMS, ShowcaseItem} from './showcase/registry';
+
+type ShowcaseThemeId = 'dark' | 'light' | 'paper' | 'high-contrast';
+
+const THEME_PRESETS: Record<
+  ShowcaseThemeId,
+  {label: string; theme: typeof DARK_THEME; containerClass: string}
+> = {
+  dark: {label: 'Dark', theme: DARK_THEME, containerClass: 'bg-slate-950'},
+  light: {label: 'Light', theme: LIGHT_THEME, containerClass: 'bg-slate-50'},
+  paper: {label: 'Academic Paper', theme: ACADEMIC_PAPER_THEME, containerClass: 'bg-stone-50'},
+  'high-contrast': {label: 'High Contrast', theme: HIGH_CONTRAST_THEME, containerClass: 'bg-black'},
+};
 
 export default function App() {
-  const [selectedId, setSelectedId] = useState<string>('comp-definite-integral');
+  const [selectedId, setSelectedId] = useState<string>('example-probability-statistics');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [previewTheme, setPreviewTheme] = useState<'dark' | 'light'>('dark');
+  const [previewTheme, setPreviewTheme] = useState<ShowcaseThemeId>('dark');
   const [renderMode, setRenderMode] = useState<'player' | 'static'>('player');
   const [staticFrame, setStaticFrame] = useState<number>(120);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(LIBRARY_GROUPS.map((group) => [group.id, true]))
+    Object.fromEntries(LIBRARY_GROUPS.map((group) => [group.id, false]))
+  );
+  const [openSubgroups, setOpenSubgroups] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(LIBRARY_SUBGROUPS.map((subgroup) => [subgroup.id, false]))
   );
   const playerRef = useRef<PlayerRef>(null);
   const staticContainerRef = useRef<HTMLDivElement>(null);
@@ -23,7 +45,7 @@ export default function App() {
     [selectedId]
   );
 
-  const supportsStaticMode = activeItem.libraryId !== 'compositions';
+  const supportsStaticMode = activeItem.libraryId !== 'examples';
   const effectiveRenderMode = supportsStaticMode ? renderMode : 'player';
 
   useEffect(() => {
@@ -54,17 +76,33 @@ export default function App() {
         return (
           item.name.toLowerCase().includes(normalizedQuery) ||
           item.summary.toLowerCase().includes(normalizedQuery) ||
-          item.packageName.toLowerCase().includes(normalizedQuery)
+          item.packageName.toLowerCase().includes(normalizedQuery) ||
+          item.subgroupLabel.toLowerCase().includes(normalizedQuery)
         );
       });
-      return {...group, items};
+
+      const subgroups = LIBRARY_SUBGROUPS.filter((subgroup) => subgroup.libraryId === group.id)
+        .map((subgroup) => ({
+          ...subgroup,
+          items: items.filter((item) => item.subgroupId === subgroup.id),
+        }))
+        .filter((subgroup) => subgroup.items.length > 0);
+
+      return {...group, items, subgroups};
     }).filter((group) => group.items.length > 0);
   }, [normalizedQuery]);
 
   const toggleGroup = (groupId: string) => {
     setOpenGroups((prev) => ({
       ...prev,
-      [groupId]: !prev[groupId],
+      [groupId]: !(prev[groupId] ?? false),
+    }));
+  };
+
+  const toggleSubgroup = (subgroupId: string) => {
+    setOpenSubgroups((prev) => ({
+      ...prev,
+      [subgroupId]: !(prev[subgroupId] ?? false),
     }));
   };
 
@@ -85,12 +123,17 @@ export default function App() {
     playerRef.current?.play();
   };
 
+  const handleSeekToScene = (frame: number) => {
+    playerRef.current?.seekTo(frame);
+    playerRef.current?.play();
+  };
+
   const isCopied = copiedId === activeItem.id;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
       {/* Independently Scrollable Sidebar Navigation */}
-      <aside className="w-full lg:w-72 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col">
+      <aside className="w-full lg:w-80 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col">
         <div className="px-5 py-4 border-b border-slate-200 shrink-0">
           <div className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
             Remotion Libraries
@@ -114,14 +157,14 @@ export default function App() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search components..."
+              placeholder="Search components or groups..."
               className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 focus:bg-white transition-colors"
             />
           </div>
         </div>
 
         <nav
-          className="p-3 space-y-2 overflow-y-auto flex-1 max-h-[45vh] lg:max-h-none overscroll-contain"
+          className="p-3 space-y-1.5 overflow-y-auto flex-1 max-h-[45vh] lg:max-h-none overscroll-contain"
           aria-label="Component libraries"
         >
           {filteredGroups.length === 0 ? (
@@ -137,17 +180,17 @@ export default function App() {
             </div>
           ) : (
             filteredGroups.map((group) => {
-              const isExpanded = normalizedQuery.length > 0 || (openGroups[group.id] ?? true);
+              const isGroupExpanded = normalizedQuery.length > 0 || (openGroups[group.id] ?? false);
               return (
                 <div key={group.id} className="pb-1">
                   <button
                     type="button"
-                    aria-expanded={isExpanded}
+                    aria-expanded={isGroupExpanded}
                     onClick={() => toggleGroup(group.id)}
-                    className="w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-sky-600"
+                    className="w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-sky-600"
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
-                      {isExpanded ? (
+                      {isGroupExpanded ? (
                         <ChevronDown size={14} className="text-slate-400 shrink-0" />
                       ) : (
                         <ChevronRight size={14} className="text-slate-400 shrink-0" />
@@ -159,27 +202,59 @@ export default function App() {
                     </span>
                   </button>
 
-                  {isExpanded && (
-                    <ul className="mt-1 space-y-0.5 pl-4">
-                      {group.items.map((item) => {
-                        const isActive = item.id === activeItem.id;
+                  {isGroupExpanded && (
+                    <div className="mt-1 space-y-1 pl-3">
+                      {group.subgroups.map((subgroup) => {
+                        const isSubgroupExpanded =
+                          normalizedQuery.length > 0 || (openSubgroups[subgroup.id] ?? false);
                         return (
-                          <li key={item.id}>
+                          <div key={subgroup.id}>
                             <button
                               type="button"
-                              onClick={() => setSelectedId(item.id)}
-                              className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap truncate focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                                isActive
-                                  ? 'bg-sky-50 text-sky-800'
-                                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                              }`}
+                              aria-expanded={isSubgroupExpanded}
+                              title={subgroup.label}
+                              onClick={() => toggleSubgroup(subgroup.id)}
+                              className="w-full px-2 py-1.5 rounded-md flex items-center justify-between gap-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-sky-600"
                             >
-                              {item.name}
+                              <span className="flex items-center gap-1.5 min-w-0">
+                                {isSubgroupExpanded ? (
+                                  <ChevronDown size={13} className="text-slate-400 shrink-0" />
+                                ) : (
+                                  <ChevronRight size={13} className="text-slate-400 shrink-0" />
+                                )}
+                                <span className="truncate">{subgroup.label}</span>
+                              </span>
+                              <span className="font-mono text-[11px] text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+                                {subgroup.items.length}
+                              </span>
                             </button>
-                          </li>
+
+                            {isSubgroupExpanded && (
+                              <ul className="mt-0.5 space-y-0.5 pl-3 ml-2 border-l border-slate-200/80">
+                                {subgroup.items.map((item) => {
+                                  const isActive = item.id === activeItem.id;
+                                  return (
+                                    <li key={item.id}>
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedId(item.id)}
+                                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap truncate focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                                          isActive
+                                            ? 'bg-sky-50 text-sky-800'
+                                            : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                                        }`}
+                                      >
+                                        {item.name}
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+                          </div>
                         );
                       })}
-                    </ul>
+                    </div>
                   )}
                 </div>
               );
@@ -193,10 +268,16 @@ export default function App() {
         {/* Top Bar Contract: Breadcrumb on left, primary action on right */}
         <header className="bg-white border-b border-slate-200 px-6 lg:px-10 py-3.5 flex items-center justify-between gap-6">
           <div className="flex items-center gap-2 text-sm text-slate-500 min-w-0 truncate">
-            <span className="whitespace-nowrap">Libraries</span>
+            <span className="whitespace-nowrap">
+              {activeItem.libraryId === 'examples' ? 'Examples' : 'Libraries'}
+            </span>
             <span aria-hidden="true">/</span>
             <span className="font-mono text-slate-600 whitespace-nowrap">
               {activeItem.packageName}
+            </span>
+            <span aria-hidden="true" className="hidden md:inline">/</span>
+            <span className="hidden md:inline text-slate-500 whitespace-nowrap truncate">
+              {activeItem.subgroupLabel}
             </span>
             <span aria-hidden="true">/</span>
             <span className="font-semibold text-slate-900 whitespace-nowrap truncate">
@@ -264,14 +345,37 @@ export default function App() {
                     </span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setPreviewTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-md transition-colors whitespace-nowrap shrink-0"
+                <div
+                  role="group"
+                  aria-label="Preview Theme"
+                  className="inline-flex items-center rounded-md border border-slate-200 bg-white overflow-hidden"
                 >
-                  {previewTheme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}
-                  <span>{previewTheme === 'dark' ? 'Light Theme' : 'Dark Theme'}</span>
-                </button>
+                  {(
+                    [
+                      {id: 'dark', label: 'Dark', icon: <Moon size={12} />},
+                      {id: 'light', label: 'Light', icon: <Sun size={12} />},
+                      {id: 'paper', label: 'Paper', icon: <BookOpen size={12} />},
+                      {id: 'high-contrast', label: 'Contrast', icon: <Contrast size={12} />},
+                    ] as const
+                  ).map((opt) => {
+                    const active = previewTheme === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPreviewTheme(opt.id)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {opt.icon}
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
                 {effectiveRenderMode === 'player' && (
                   <button
                     type="button"
@@ -315,12 +419,10 @@ export default function App() {
             <div
               ref={staticContainerRef}
               className={`relative w-full aspect-video rounded-xl overflow-hidden border border-slate-200 ${
-                previewTheme === 'light' ? 'bg-slate-50' : 'bg-slate-950'
+                THEME_PRESETS[previewTheme].containerClass
               }`}
             >
-              <VideoThemeProvider
-                theme={previewTheme === 'light' ? LIGHT_THEME : DARK_THEME}
-              >
+              <VideoThemeProvider theme={THEME_PRESETS[previewTheme].theme}>
                 {effectiveRenderMode === 'player' ? (
                   <Player
                     key={activeItem.id}
@@ -357,6 +459,24 @@ export default function App() {
                 )}
               </VideoThemeProvider>
             </div>
+
+            {effectiveRenderMode === 'player' && activeItem.scenes && activeItem.scenes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs font-medium text-slate-500 mr-1">
+                  Slides:
+                </span>
+                {activeItem.scenes.map((scene) => (
+                  <button
+                    key={`${activeItem.id}-scene-${scene.frame}`}
+                    type="button"
+                    onClick={() => handleSeekToScene(scene.frame)}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-sky-50 hover:text-sky-800 hover:border-sky-200 rounded-md transition-colors whitespace-nowrap"
+                  >
+                    {scene.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Usage Snippet */}
@@ -380,7 +500,9 @@ export default function App() {
 
           {/* Props Reference Table */}
           <section className="pt-2 border-t border-slate-200 space-y-4">
-            <h2 className="text-sm font-semibold text-slate-900 pt-4">Props Reference</h2>
+            <h2 className="text-sm font-semibold text-slate-900 pt-4">
+              {activeItem.libraryId === 'examples' ? 'Scenes & Composition Specs' : 'Props Reference'}
+            </h2>
             <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>

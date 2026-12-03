@@ -3,6 +3,7 @@ import {interpolate, spring} from 'remotion';
 import {
   computePolylineLength,
   mapDomainToSvg,
+  MotionTimingProps,
   niceTickValues,
   SvgLatex,
   useSafeFrame,
@@ -38,7 +39,7 @@ export interface ComboAxisConfig {
   decimalPlaces?: number;
 }
 
-export interface ComboChartProps {
+export interface ComboChartProps extends MotionTimingProps {
   categories: string[];
   barSeries?: ComboBarSeries[];
   lineSeries?: ComboLineSeries[];
@@ -51,9 +52,10 @@ export interface ComboChartProps {
   width?: number;
   height?: number;
   staggerFrames?: number;
+  /** @deprecated Use `durationFrames` instead. */
   lineDrawDuration?: number;
-  delayFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const fmtAxisVal = (val: number, decimals?: number): string => {
@@ -100,15 +102,22 @@ export const ComboChart: React.FC<ComboChartProps> = ({
   width = 1100,
   height = 660,
   staggerFrames = 4,
+  durationFrames,
   lineDrawDuration = 36,
   delayFrames = 0,
   ariaLabel = 'Dual-axis combo bar and line chart',
+  style,
 }) => {
+  const resolvedDuration = durationFrames ?? lineDrawDuration;
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
 
-  const barPalette = [theme.colors.accent, '#60a5fa', '#818cf8'];
+  const barPalette = [
+    theme.colors.accent,
+    theme.colors.seriesPalette[1] ?? theme.colors.accent,
+    theme.colors.seriesPalette[4] ?? theme.colors.accent,
+  ];
   const linePalette = [theme.colors.warning, theme.colors.danger, theme.colors.success];
 
   const resolvedBars = useMemo(
@@ -200,8 +209,8 @@ export const ComboChart: React.FC<ComboChartProps> = ({
 
   const lineStartFrame = delayFrames + Math.min(20, categories.length * 2);
   const lineProgress =
-    lineDrawDuration > 0
-      ? interpolate(frame - lineStartFrame, [0, lineDrawDuration], [0, 1], {
+    resolvedDuration > 0
+      ? interpolate(frame - lineStartFrame, [0, resolvedDuration], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
@@ -223,6 +232,7 @@ export const ComboChart: React.FC<ComboChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {title && (

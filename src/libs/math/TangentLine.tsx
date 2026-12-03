@@ -1,9 +1,9 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useCoordinateSystem} from './CoordinateContext';
 
-export interface TangentLineProps {
+export interface TangentLineProps extends MotionTimingProps {
   fn: (x: number) => number;
   derivativeFn?: (x: number) => number;
   x0: number | ((progress: number) => number);
@@ -14,8 +14,6 @@ export interface TangentLineProps {
   showSlopeTriangle?: boolean;
   slopeTriangleDx?: number;
   label?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 const numericalDerivative = (fn: (x: number) => number, x: number): number => {

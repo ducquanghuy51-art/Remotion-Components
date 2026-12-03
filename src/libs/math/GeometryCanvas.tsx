@@ -1,5 +1,5 @@
-import React, {useId, useMemo} from 'react';
-import {mapDomainToSvg, niceTickValues, SvgLatex, useVideoTheme} from '@lib/core';
+import React, {useMemo} from 'react';
+import {mapDomainToSvg, niceTickValues, SvgLatex, useSvgId, useVideoTheme} from '@lib/core';
 import {GeometryContext, GeometryContextValue} from './GeometryContext';
 
 export interface GeometryCanvasProps {
@@ -18,6 +18,7 @@ export interface GeometryCanvasProps {
   showAxes?: boolean;
   clipPlot?: boolean;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const GeometryCanvas: React.FC<GeometryCanvasProps> = ({
@@ -31,10 +32,10 @@ export const GeometryCanvas: React.FC<GeometryCanvasProps> = ({
   showAxes = false,
   clipPlot = false,
   ariaLabel = 'Euclidean geometry canvas',
+  style,
 }) => {
   const theme = useVideoTheme();
-  const rawId = useId();
-  const clipId = `geo-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const clipId = useSvgId('geo-clip');
 
   const padLeft = padding?.left ?? 48;
   const padRight = padding?.right ?? 48;
@@ -96,6 +97,7 @@ export const GeometryCanvas: React.FC<GeometryCanvasProps> = ({
           maxWidth: '100%',
           height: 'auto',
           fontFamily: theme.typography.fontFamily,
+          ...style,
         }}
       >
         <defs>

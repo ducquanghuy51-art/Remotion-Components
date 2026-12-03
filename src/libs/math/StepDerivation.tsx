@@ -19,6 +19,9 @@ export interface StepDerivationProps {
   focusMode?: 'all' | 'active-bright';
   inactiveOpacity?: number;
   fontSize?: number;
+  /** Stagger interval between derivation steps in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   stepStaggerFrames?: number;
   width?: number | string;
   style?: React.CSSProperties;
@@ -30,6 +33,7 @@ export const StepDerivation: React.FC<StepDerivationProps> = ({
   focusMode = 'active-bright',
   inactiveOpacity = 0.45,
   fontSize = 32,
+  staggerFrames,
   stepStaggerFrames = 24,
   width = '100%',
   style,
@@ -37,8 +41,9 @@ export const StepDerivation: React.FC<StepDerivationProps> = ({
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
+  const resolvedStagger = staggerFrames ?? stepStaggerFrames;
 
-  const resolvedDelays = steps.map((step, idx) => step.delayFrames ?? idx * stepStaggerFrames);
+  const resolvedDelays = steps.map((step, idx) => step.delayFrames ?? idx * resolvedStagger);
 
   let activeIdx = -1;
   for (let i = 0; i < resolvedDelays.length; i++) {

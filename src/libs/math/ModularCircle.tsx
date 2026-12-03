@@ -26,8 +26,12 @@ export interface ModularCircleProps {
   width?: number;
   height?: number;
   delayFrames?: number;
+  /** Stagger interval between edges in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   stepStaggerFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const normalizeMod = (n: number, m: number): number => ((n % m) + m) % m;
@@ -46,11 +50,14 @@ export const ModularCircle: React.FC<ModularCircleProps> = ({
   width = 720,
   height = 720,
   delayFrames = 0,
+  staggerFrames,
   stepStaggerFrames = 10,
   ariaLabel = 'Modular arithmetic residue circle',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
+  const resolvedStagger = staggerFrames ?? stepStaggerFrames;
 
   const m = Math.max(2, Math.round(modulus));
   const cx = width / 2;
@@ -162,6 +169,7 @@ export const ModularCircle: React.FC<ModularCircleProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Outer modular ring */}
@@ -189,7 +197,7 @@ export const ModularCircle: React.FC<ModularCircleProps> = ({
 
       {/* Chords / Transitions */}
       {computedEdges.map((edge, idx) => {
-        const edgeDelay = 14 + idx * stepStaggerFrames;
+        const edgeDelay = 14 + idx * resolvedStagger;
         const p = interpolate(localFrame - edgeDelay, [0, 14], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',

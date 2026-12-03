@@ -1,6 +1,6 @@
-import React, {useId} from 'react';
+import React from 'react';
 import {interpolate} from 'remotion';
-import {mapDomainToSvg, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {mapDomainToSvg, SvgLatex, useSafeFrame, useSvgId, useVideoTheme} from '@lib/core';
 
 export type BracketEndpoint = '(' | '[' | ')' | ']' | 'open' | 'closed';
 
@@ -29,6 +29,7 @@ export interface NumberLineProps {
   height?: number;
   delayFrames?: number;
   staggerFrames?: number;
+  style?: React.CSSProperties;
 }
 
 const isClosedBracket = (b: BracketEndpoint | undefined): boolean => {
@@ -65,11 +66,11 @@ export const NumberLine: React.FC<NumberLineProps> = ({
   height = 200,
   delayFrames = 0,
   staggerFrames = 14,
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
-  const rawId = useId();
-  const hatchId = `numline-exclude-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const hatchId = useSvgId('numline-exclude');
 
   const padLeft = 56;
   const padRight = 72;
@@ -99,6 +100,7 @@ export const NumberLine: React.FC<NumberLineProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

@@ -41,6 +41,7 @@ export interface RadarChartProps {
   staggerFrames?: number;
   delayFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const getSeriesValue = (
@@ -70,18 +71,16 @@ export const RadarChart: React.FC<RadarChartProps> = ({
   staggerFrames = 8,
   delayFrames = 0,
   ariaLabel = 'Multi-axis radar spider chart',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
 
-  const palette = [
-    theme.colors.accent,
-    theme.colors.success,
-    theme.colors.warning,
-    '#a78bfa',
-    '#f472b6',
-  ];
+  const palette =
+    theme.colors.seriesPalette.length > 0
+      ? theme.colors.seriesPalette
+      : [theme.colors.accent, theme.colors.success, theme.colors.warning];
 
   const resolvedSeries = useMemo(
     () =>
@@ -132,6 +131,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {title && (

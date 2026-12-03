@@ -1,6 +1,6 @@
 import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
-import {Point3D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, Point3D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useSpace3D} from './Space3DContext';
 
 export type PolyhedronPreset = 'pyramid-quad' | 'pyramid-tri' | 'prism-tri' | 'box';
@@ -12,7 +12,7 @@ export interface PolyhedronParams {
   apexAt?: 'center' | 'A';
 }
 
-export interface Polyhedron3DProps {
+export interface Polyhedron3DProps extends MotionTimingProps {
   preset?: PolyhedronPreset;
   params?: PolyhedronParams;
   vertices?: Record<string, Point3D>;
@@ -24,8 +24,6 @@ export interface Polyhedron3DProps {
   faceFill?: string;
   stroke?: string;
   strokeWidth?: number;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 interface PresetGeometry {

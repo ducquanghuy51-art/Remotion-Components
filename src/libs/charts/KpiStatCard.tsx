@@ -1,4 +1,4 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolate, spring} from 'remotion';
 import {
   computePolylineLength,
@@ -7,6 +7,7 @@ import {
   SpringSlide,
   useSafeFrame,
   useSafeVideoConfig,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 
@@ -68,8 +69,7 @@ export const KpiStatCard: React.FC<KpiStatCardProps> = ({
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const gradId = `kpi-spark-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const gradId = useSvgId('kpi-spark');
 
   const resolvedAccent = accentColor ?? theme.colors.accent;
   const localFrame = Math.max(0, frame - delayFrames);

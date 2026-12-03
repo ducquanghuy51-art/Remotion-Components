@@ -1,5 +1,5 @@
-import React, {useId, useMemo} from 'react';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import React, {useMemo} from 'react';
+import {SvgLatex, useSafeFrame, useSafeVideoConfig, useSvgId, useVideoTheme} from '@lib/core';
 
 export interface KeplerOrbitProps {
   /** Orbital eccentricity e in [0.05, 0.78] */
@@ -21,6 +21,7 @@ export interface KeplerOrbitProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 /** Deterministic Newton-Raphson solver for Kepler's equation M = E - e*sin(E) */
@@ -52,12 +53,12 @@ export const KeplerOrbit: React.FC<KeplerOrbitProps> = ({
   width = 960,
   height = 620,
   ariaLabel = 'Kepler elliptical orbit and equal-area law simulation',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const sunGlowId = `kepler-sun-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const sunGlowId = useSvgId('kepler-sun');
 
   const e = Math.max(0.05, Math.min(0.78, eccentricity));
   const a = Math.max(120, Math.min(width * 0.42, semiMajorPx));
@@ -135,6 +136,7 @@ export const KeplerOrbit: React.FC<KeplerOrbitProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

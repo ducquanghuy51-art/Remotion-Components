@@ -1,6 +1,6 @@
-import React, {useId} from 'react';
+import React from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {SvgLatex, useSafeFrame, useSvgId, useVideoTheme} from '@lib/core';
 
 export type SignMark = '0' | 'double-bar' | '|' | 'none' | '';
 export type SignIntervalValue = '+' | '-' | 'forbidden' | 'none';
@@ -22,7 +22,11 @@ export interface SignTableProps {
   rowHeight?: number;
   colorSigns?: boolean;
   delayFrames?: number;
+  /** Stagger interval between rows in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   rowStaggerFrames?: number;
+  style?: React.CSSProperties;
 }
 
 const resolveMarkAt = (marks: SignMark[], nodeIdx: number, nodeCount: number): SignMark => {
@@ -50,12 +54,14 @@ export const SignTable: React.FC<SignTableProps> = ({
   rowHeight = 64,
   colorSigns = true,
   delayFrames = 0,
+  staggerFrames,
   rowStaggerFrames = 14,
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
-  const rawId = useId();
-  const hatchId = `sign-forbidden-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const hatchId = useSvgId('sign-forbidden');
+  const resolvedStagger = staggerFrames ?? rowStaggerFrames;
 
   const totalRows = 1 + rows.length;
   const totalHeight = totalRows * rowHeight;
@@ -87,6 +93,7 @@ export const SignTable: React.FC<SignTableProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>
@@ -150,7 +157,7 @@ export const SignTable: React.FC<SignTableProps> = ({
       {rows.map((row, rowIdx) => {
         const rowTop = (rowIdx + 1) * rowHeight;
         const rowMid = rowTop + rowHeight / 2;
-        const rowLocal = frame - (delayFrames + (rowIdx + 1) * rowStaggerFrames);
+        const rowLocal = frame - (delayFrames + (rowIdx + 1) * resolvedStagger);
         const rowProgress = interpolate(rowLocal, [0, 14], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',

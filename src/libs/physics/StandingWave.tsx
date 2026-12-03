@@ -22,6 +22,7 @@ export interface StandingWaveProps {
   height?: number;
   pixelsPerMeter?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const StandingWave: React.FC<StandingWaveProps> = ({
@@ -43,6 +44,7 @@ export const StandingWave: React.FC<StandingWaveProps> = ({
   height = 560,
   pixelsPerMeter = 100,
   ariaLabel = 'Standing wave simulation',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -124,7 +126,7 @@ export const StandingWave: React.FC<StandingWaveProps> = ({
   const firstAntiX = antinodes.length > 0 ? toSvgX(ox + antinodes[0]) : null;
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       {/* Equilibrium dashed line */}
       <line
         x1={startX}
@@ -376,6 +378,7 @@ export const StandingWave: React.FC<StandingWaveProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {innerContent}

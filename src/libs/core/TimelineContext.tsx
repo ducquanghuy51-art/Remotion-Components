@@ -1,5 +1,8 @@
 import React, {createContext, useContext, useMemo} from 'react';
-import {Internals} from 'remotion';
+import {
+  useRemotionTimelineSnapshot,
+  useRemotionVideoConfig,
+} from './timeline/remotionBridge';
 
 export interface StaticFrameContextValue {
   frame?: number;
@@ -39,6 +42,26 @@ export interface SafeVideoConfig {
   durationInFrames: number;
   /** True when rendered outside Remotion `<Player>`/`<Composition>` or pinned via `StaticFrameProvider`. */
   isStatic: boolean;
+  /** True when an explicit `frame` was pinned via `StaticFrameProvider`. */
+  hasExplicitFrame: boolean;
+}
+
+export interface SafeTimeInfo {
+  frame: number;
+  seconds: number;
+  fps: number;
+  durationFrames: number;
+  durationSec: number;
+  isStatic: boolean;
+  hasExplicitFrame: boolean;
+}
+
+export interface ResolveTimingFramesOptions {
+  frames?: number;
+  seconds?: number;
+  fps: number;
+  fallbackFrames?: number;
+  fallbackSeconds?: number;
 }
 
 export const DEFAULT_STATIC_FRAME = 120;
@@ -83,38 +106,45 @@ export const StaticFrameProvider: React.FC<StaticFrameProviderProps> = ({
 };
 
 /**
+ * Resolves a timing duration or delay into frames, giving explicit `frames` priority
+ * over FPS-independent `seconds`, then `fallbackSeconds`, then `fallbackFrames`.
+ */
+export function resolveTimingFrames({
+  frames,
+  seconds,
+  fps,
+  fallbackFrames = 0,
+  fallbackSeconds,
+}: ResolveTimingFramesOptions): number {
+  const safeFps =
+    fps > 0 && Number.isFinite(fps) ? fps : DEFAULT_STATIC_VIDEO_CONFIG.fps;
+  if (typeof frames === 'number' && Number.isFinite(frames)) {
+    return frames;
+  }
+  if (typeof seconds === 'number' && Number.isFinite(seconds)) {
+    return Math.round(seconds * safeFps);
+  }
+  if (typeof fallbackSeconds === 'number' && Number.isFinite(fallbackSeconds)) {
+    return Math.round(fallbackSeconds * safeFps);
+  }
+  return Number.isFinite(fallbackFrames) ? fallbackFrames : 0;
+}
+
+/**
  * Safe drop-in replacement for Remotion's `useCurrentFrame()`.
  * Tracks the active Remotion timeline inside `<Composition>` / `<Player>`,
  * and safely falls back to `StaticFrameProvider` or a settled frame outside Remotion.
  */
 export function useSafeFrame(fallbackFrame?: number): number {
   const staticCtx = useContext(StaticFrameContext);
-  const canUseRemotionHooks = useContext(Internals.CanUseRemotionHooks);
-  const timelineState = useContext(Internals.TimelineContext);
-  const sequenceContext = useContext(Internals.SequenceContext);
-  const unsafeConfig = Internals.useUnsafeVideoConfig();
+  const remotionSnapshot = useRemotionTimelineSnapshot();
 
   if (staticCtx?.frame !== undefined) {
     return staticCtx.frame;
   }
 
-  if (canUseRemotionHooks && unsafeConfig !== null && timelineState !== null) {
-    let rawFrame = timelineState.frame[unsafeConfig.id];
-    if (rawFrame === undefined) {
-      if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-        rawFrame = Internals.Timeline.getFrameForComposition(unsafeConfig.id);
-      } else {
-        rawFrame = 0;
-      }
-    }
-    const clamped = Internals.Timeline.clampFrameToCompositionRange(
-      rawFrame,
-      unsafeConfig.durationInFrames
-    );
-    const contextOffset = sequenceContext
-      ? sequenceContext.cumulatedFrom + sequenceContext.relativeFrom
-      : 0;
-    return (clamped - contextOffset) * (sequenceContext?.playbackRate ?? 1);
+  if (remotionSnapshot.isRemotionActive && remotionSnapshot.frame !== null) {
+    return remotionSnapshot.frame;
   }
 
   return fallbackFrame ?? staticCtx?.defaultFrame ?? DEFAULT_STATIC_FRAME;
@@ -127,26 +157,58 @@ export function useSafeFrame(fallbackFrame?: number): number {
  */
 export function useSafeVideoConfig(): SafeVideoConfig {
   const staticCtx = useContext(StaticFrameContext);
-  const unsafeConfig = Internals.useUnsafeVideoConfig();
+  const remotionConfig = useRemotionVideoConfig();
 
-  if (unsafeConfig !== null && staticCtx?.frame === undefined) {
+  if (remotionConfig !== null && staticCtx?.frame === undefined) {
     return {
-      width: staticCtx?.width ?? unsafeConfig.width,
-      height: staticCtx?.height ?? unsafeConfig.height,
-      fps: staticCtx?.fps ?? unsafeConfig.fps,
-      durationInFrames: staticCtx?.durationInFrames ?? unsafeConfig.durationInFrames,
+      width: staticCtx?.width ?? remotionConfig.width,
+      height: staticCtx?.height ?? remotionConfig.height,
+      fps: staticCtx?.fps ?? remotionConfig.fps,
+      durationInFrames:
+        staticCtx?.durationInFrames ?? remotionConfig.durationInFrames,
       isStatic: false,
+      hasExplicitFrame: false,
     };
   }
 
   return {
-    width: staticCtx?.width ?? unsafeConfig?.width ?? DEFAULT_STATIC_VIDEO_CONFIG.width,
-    height: staticCtx?.height ?? unsafeConfig?.height ?? DEFAULT_STATIC_VIDEO_CONFIG.height,
-    fps: staticCtx?.fps ?? unsafeConfig?.fps ?? DEFAULT_STATIC_VIDEO_CONFIG.fps,
+    width:
+      staticCtx?.width ??
+      remotionConfig?.width ??
+      DEFAULT_STATIC_VIDEO_CONFIG.width,
+    height:
+      staticCtx?.height ??
+      remotionConfig?.height ??
+      DEFAULT_STATIC_VIDEO_CONFIG.height,
+    fps:
+      staticCtx?.fps ?? remotionConfig?.fps ?? DEFAULT_STATIC_VIDEO_CONFIG.fps,
     durationInFrames:
       staticCtx?.durationInFrames ??
-      unsafeConfig?.durationInFrames ??
+      remotionConfig?.durationInFrames ??
       DEFAULT_STATIC_VIDEO_CONFIG.durationInFrames,
     isStatic: true,
+    hasExplicitFrame: staticCtx?.frame !== undefined,
+  };
+}
+
+/**
+ * Returns dual-unit timeline information (frames and seconds) safely across
+ * Remotion compositions, Player embeds, and static/SSR environments.
+ */
+export function useSafeTime(fallbackFrame?: number): SafeTimeInfo {
+  const frame = useSafeFrame(fallbackFrame);
+  const {fps, durationInFrames, isStatic, hasExplicitFrame} =
+    useSafeVideoConfig();
+  const safeFps =
+    fps > 0 && Number.isFinite(fps) ? fps : DEFAULT_STATIC_VIDEO_CONFIG.fps;
+
+  return {
+    frame,
+    seconds: frame / safeFps,
+    fps: safeFps,
+    durationFrames: durationInFrames,
+    durationSec: durationInFrames / safeFps,
+    isStatic,
+    hasExplicitFrame,
   };
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import {Fade, SpringSlide, useSafeFrame, useVideoTheme} from '@lib/core';
+import {Fade, SpringSlide, toRgba, useSafeFrame, useVideoTheme} from '@lib/core';
 
 export type TraceCellState = 'read' | 'write' | 'compare' | 'match' | 'muted';
 
@@ -36,6 +36,9 @@ export interface TraceTruthTableProps {
   activeStep?: number;
   framesPerStep?: number;
   delayFrames?: number;
+  /** Stagger interval between rows in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   rowStaggerFrames?: number;
   progressiveReveal?: boolean;
   showStepColumn?: boolean;
@@ -57,6 +60,7 @@ export const TraceTruthTable: React.FC<TraceTruthTableProps> = ({
   activeStep,
   framesPerStep = 22,
   delayFrames = 0,
+  staggerFrames,
   rowStaggerFrames = 4,
   progressiveReveal,
   showStepColumn = mode === 'trace',
@@ -69,6 +73,7 @@ export const TraceTruthTable: React.FC<TraceTruthTableProps> = ({
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
+  const resolvedStagger = staggerFrames ?? rowStaggerFrames;
 
   const resolvedAria =
     ariaLabel ??
@@ -103,9 +108,10 @@ export const TraceTruthTable: React.FC<TraceTruthTableProps> = ({
       };
     }
     if (state === 'compare') {
+      const compareColor = theme.colors.seriesPalette[1] ?? theme.colors.accent;
       return {
-        bg: theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.22)' : 'rgba(124, 58, 237, 0.14)',
-        border: '#a78bfa',
+        bg: toRgba(compareColor, theme.mode === 'dark' ? 0.22 : 0.14, theme.colors.accentSoft),
+        border: compareColor,
         color: theme.colors.textPrimary,
       };
     }
@@ -348,8 +354,8 @@ export const TraceTruthTable: React.FC<TraceTruthTableProps> = ({
         {rows.map((row, rIdx) => {
           const stepDelay =
             mode === 'trace' && isProgressive
-              ? delayFrames + rIdx * (activeStep !== undefined ? rowStaggerFrames : framesPerStep)
-              : delayFrames + 4 + rIdx * rowStaggerFrames;
+              ? delayFrames + rIdx * (activeStep !== undefined ? resolvedStagger : framesPerStep)
+              : delayFrames + 4 + rIdx * resolvedStagger;
           const isVisible = frame >= stepDelay || !isProgressive;
           const isActiveStep = mode === 'trace' && computedActiveStep === rIdx;
 
@@ -373,11 +379,11 @@ export const TraceTruthTable: React.FC<TraceTruthTableProps> = ({
           return (
             <Fade
               key={`tr-${rIdx}`}
-              delayFrames={isProgressive ? stepDelay : delayFrames + 4 + rIdx * rowStaggerFrames}
+              delayFrames={isProgressive ? stepDelay : delayFrames + 4 + rIdx * resolvedStagger}
               inFrames={10}
             >
               <SpringSlide
-                delayFrames={isProgressive ? stepDelay : delayFrames + 4 + rIdx * rowStaggerFrames}
+                delayFrames={isProgressive ? stepDelay : delayFrames + 4 + rIdx * resolvedStagger}
                 fromY={10}
                 damping={20}
                 stiffness={140}

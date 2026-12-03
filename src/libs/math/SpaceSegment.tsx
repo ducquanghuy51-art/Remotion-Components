@@ -1,9 +1,9 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {Point3D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, Point3D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {normalizePoint3D, useSpace3D} from './Space3DContext';
 
-export interface SpaceSegmentProps {
+export interface SpaceSegmentProps extends MotionTimingProps {
   from: Point3D | [number, number, number];
   to: Point3D | [number, number, number];
   kind?: 'solid' | 'dashed' | 'altitude';
@@ -14,8 +14,6 @@ export interface SpaceSegmentProps {
   color?: string;
   strokeWidth?: number;
   label?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const SpaceSegment: React.FC<SpaceSegmentProps> = ({

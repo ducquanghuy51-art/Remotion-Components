@@ -18,6 +18,7 @@ export interface OrbitalDiagramProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const DEFAULT_SUBSHELLS: OrbitalSubshell[] = [
@@ -63,6 +64,7 @@ export const OrbitalDiagram: React.FC<OrbitalDiagramProps> = ({
   width = 980,
   height = 560,
   ariaLabel = 'Atomic orbital box diagram and wavefunction shape',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -216,6 +218,7 @@ export const OrbitalDiagram: React.FC<OrbitalDiagramProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Element electron configuration header */}

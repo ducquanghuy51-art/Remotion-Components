@@ -20,6 +20,7 @@ export interface BarChartProps {
   unit?: string;
   defaultColor?: string;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const BarChart: React.FC<BarChartProps> = ({
@@ -34,6 +35,7 @@ export const BarChart: React.FC<BarChartProps> = ({
   unit = '',
   defaultColor,
   ariaLabel = 'Animated bar chart',
+  style,
 }) => {
   const theme = useVideoTheme();
   const resolvedDefaultColor = defaultColor ?? theme.colors.accent;
@@ -67,6 +69,7 @@ export const BarChart: React.FC<BarChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Grid & Axis Ticks */}

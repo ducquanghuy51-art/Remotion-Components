@@ -23,6 +23,15 @@
       "@lib/core/katex.css": [
         "./src/libs/core/katex.css"
       ],
+      "@lib/core/effects": [
+        "./src/libs/core/effects/index.ts"
+      ],
+      "@lib/core/motion": [
+        "./src/libs/core/motion/index.ts"
+      ],
+      "@lib/core/timeline": [
+        "./src/libs/core/timeline/index.ts"
+      ],
       "@lib/*": [
         "./src/libs/*/index.ts"
       ]

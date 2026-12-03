@@ -1,5 +1,5 @@
-import React, {useContext, useId, useMemo} from 'react';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import React, {useContext, useMemo} from 'react';
+import {SvgLatex, useSafeFrame, useSafeVideoConfig, useSvgId, useVideoTheme} from '@lib/core';
 import {PhysicsContext} from './PhysicsContext';
 
 export interface WaveInterference2DProps {
@@ -20,6 +20,7 @@ export interface WaveInterference2DProps {
   height?: number;
   pixelsPerMeter?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const WaveInterference2D: React.FC<WaveInterference2DProps> = ({
@@ -39,13 +40,13 @@ export const WaveInterference2D: React.FC<WaveInterference2DProps> = ({
   height = 660,
   pixelsPerMeter = 86,
   ariaLabel = '2D two-source wave interference diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const clipId = `interference-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const clipId = useSvgId('interference-clip');
 
   const effectivePpm = stageCtx ? stageCtx.pixelsPerMeter : pixelsPerMeter;
   const timeScale = stageCtx ? stageCtx.timeScale : 1;
@@ -116,7 +117,7 @@ export const WaveInterference2D: React.FC<WaveInterference2DProps> = ({
   const probeSvg = probePoint ? {x: toSvgX(probePoint[0]), y: toSvgY(probePoint[1])} : null;
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       <defs>
         <clipPath id={clipId}>
           <rect x={16} y={16} width={fieldW - 32} height={fieldH - 32} rx={14} />
@@ -331,6 +332,7 @@ export const WaveInterference2D: React.FC<WaveInterference2DProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {innerContent}

@@ -6,7 +6,9 @@ export interface TrajectoryMotionProps {
   positionAt: (t: number) => [number, number];
   velocityAt?: (t: number) => [number, number];
   accelerationAt?: (t: number) => [number, number];
-  maxTime: number;
+  maxTimeSec?: number;
+  /** @deprecated Use maxTimeSec instead. */
+  maxTime?: number;
   samples?: number;
   showTrail?: boolean;
   showGuidePath?: boolean;
@@ -59,6 +61,7 @@ export const TrajectoryMotion: React.FC<TrajectoryMotionProps> = ({
   positionAt,
   velocityAt,
   accelerationAt,
+  maxTimeSec,
   maxTime,
   samples = 80,
   showTrail = true,
@@ -73,33 +76,34 @@ export const TrajectoryMotion: React.FC<TrajectoryMotionProps> = ({
   label,
   delayFrames = 0,
 }) => {
+  const effMaxTime = maxTimeSec ?? maxTime ?? 3;
   const theme = useVideoTheme();
   const resolvedColor = color ?? theme.colors.warning;
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
   const {timeScale, toSvgX, toSvgY} = usePhysicsStage();
 
-  const t = Math.min(maxTime, (Math.max(0, frame - delayFrames) / fps) * timeScale);
+  const t = Math.min(effMaxTime, (Math.max(0, frame - delayFrames) / fps) * timeScale);
 
   const guidePath = useMemo(() => {
     const pts: Point2D[] = [];
     const safeSamples = Math.max(2, samples);
     for (let i = 0; i <= safeSamples; i++) {
-      const sampleT = (maxTime * i) / safeSamples;
+      const sampleT = (effMaxTime * i) / safeSamples;
       const [px, py] = positionAt(sampleT);
       pts.push({x: toSvgX(px), y: toSvgY(py)});
     }
     return pts
       .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`)
       .join(' ');
-  }, [positionAt, maxTime, samples, toSvgX, toSvgY]);
+  }, [positionAt, effMaxTime, samples, toSvgX, toSvgY]);
 
   const trailPath = useMemo(() => {
     if (t <= 0) {
       return '';
     }
     const pts: Point2D[] = [];
-    const trailSteps = Math.max(2, Math.round((t / maxTime) * samples));
+    const trailSteps = Math.max(2, Math.round((t / Math.max(0.01, effMaxTime)) * samples));
     for (let i = 0; i <= trailSteps; i++) {
       const sampleT = (t * i) / trailSteps;
       const [px, py] = positionAt(sampleT);
@@ -108,7 +112,7 @@ export const TrajectoryMotion: React.FC<TrajectoryMotionProps> = ({
     return pts
       .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`)
       .join(' ');
-  }, [positionAt, t, maxTime, samples, toSvgX, toSvgY]);
+  }, [positionAt, t, effMaxTime, samples, toSvgX, toSvgY]);
 
   const strobeDots = useMemo(() => {
     if (!strobeInterval || strobeInterval <= 0) {
@@ -136,18 +140,18 @@ export const TrajectoryMotion: React.FC<TrajectoryMotionProps> = ({
     if (!showVelocity) return [0, 0];
     if (velocityAt) return velocityAt(t);
     const t0 = Math.max(0, t - dt);
-    const t1 = Math.min(maxTime, t + dt);
+    const t1 = Math.min(effMaxTime, t + dt);
     const span = Math.max(1e-5, t1 - t0);
     const [x0, y0] = positionAt(t0);
     const [x1, y1] = positionAt(t1);
     return [(x1 - x0) / span, (y1 - y0) / span];
-  }, [showVelocity, velocityAt, positionAt, t, maxTime]);
+  }, [showVelocity, velocityAt, positionAt, t, effMaxTime]);
 
   const [ax, ay] = useMemo(() => {
     if (!showAcceleration) return [0, 0];
     if (accelerationAt) return accelerationAt(t);
     const t0 = Math.max(0, t - dt);
-    const t1 = Math.min(maxTime, t + dt);
+    const t1 = Math.min(effMaxTime, t + dt);
     const span = Math.max(1e-5, t1 - t0);
     const [x0, y0] = positionAt(t0);
     const [xm, ym] = positionAt(t);
@@ -156,7 +160,7 @@ export const TrajectoryMotion: React.FC<TrajectoryMotionProps> = ({
       (x1 - 2 * xm + x0) / (0.25 * span * span),
       (y1 - 2 * ym + y0) / (0.25 * span * span),
     ];
-  }, [showAcceleration, accelerationAt, positionAt, t, maxTime]);
+  }, [showAcceleration, accelerationAt, positionAt, t, effMaxTime]);
 
   const zeroX = toSvgX(0);
   const zeroY = toSvgY(0);

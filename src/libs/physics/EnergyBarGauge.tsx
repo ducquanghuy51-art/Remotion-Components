@@ -19,6 +19,7 @@ export interface EnergyBarGaugeProps {
   totalLabel?: string;
   delayFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const EnergyBarGauge: React.FC<EnergyBarGaugeProps> = ({
@@ -38,6 +39,7 @@ export const EnergyBarGauge: React.FC<EnergyBarGaugeProps> = ({
   totalLabel = 'W',
   delayFrames = 0,
   ariaLabel = 'Mechanical energy bar gauge',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -79,7 +81,7 @@ export const EnergyBarGauge: React.FC<EnergyBarGaugeProps> = ({
   ];
 
   const gaugeContent = (
-    <g transform={stageCtx ? `translate(${x}, ${y})` : undefined}>
+    <g transform={stageCtx ? `translate(${x}, ${y})` : undefined} style={stageCtx ? style : undefined}>
       <rect
         x={0}
         y={0}
@@ -170,6 +172,7 @@ export const EnergyBarGauge: React.FC<EnergyBarGaugeProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {gaugeContent}

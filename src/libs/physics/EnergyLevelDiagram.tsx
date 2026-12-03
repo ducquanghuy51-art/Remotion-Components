@@ -26,6 +26,7 @@ export interface EnergyLevelDiagramProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const DEFAULT_HYDROGEN_LEVELS: EnergyLevelItem[] = [
@@ -69,6 +70,7 @@ export const EnergyLevelDiagram: React.FC<EnergyLevelDiagramProps> = ({
   width = 920,
   height = 640,
   ariaLabel = 'Bohr atomic energy levels and photon transition diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -113,6 +115,7 @@ export const EnergyLevelDiagram: React.FC<EnergyLevelDiagramProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Ionization continuum line E_inf = 0 */}

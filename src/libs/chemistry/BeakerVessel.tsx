@@ -1,6 +1,6 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolate, interpolateColors, random} from 'remotion';
-import {SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {SvgLatex, useSafeFrame, useSafeVideoConfig, useSvgId, useVideoTheme} from '@lib/core';
 
 export interface BeakerPrecipitateConfig {
   color: string;
@@ -32,6 +32,7 @@ export interface BeakerVesselProps {
   heating?: boolean;
   width?: number;
   height?: number;
+  style?: React.CSSProperties;
 }
 
 export const BeakerVessel: React.FC<BeakerVesselProps> = ({
@@ -48,14 +49,14 @@ export const BeakerVessel: React.FC<BeakerVesselProps> = ({
   heating = false,
   width = 360,
   height = 420,
+  style,
 }) => {
   const theme = useVideoTheme();
   const resolvedStartColor = startColor ?? theme.colors.accent;
   const resolvedBubbleColor = bubbleColor ?? theme.colors.textPrimary;
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const clipId = `beaker-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const clipId = useSvgId('beaker-clip');
 
   const t = frame / fps;
   const clampedFill = Math.min(0.92, Math.max(0.08, fillLevel));
@@ -100,6 +101,7 @@ export const BeakerVessel: React.FC<BeakerVesselProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

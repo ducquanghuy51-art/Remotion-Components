@@ -18,6 +18,7 @@ export interface YoungSlitPatternProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const wavelengthToRgb = (nm: number): [number, number, number] => {
@@ -70,6 +71,7 @@ export const YoungSlitPattern: React.FC<YoungSlitPatternProps> = ({
   width = 1040,
   height = 620,
   ariaLabel = 'Young double-slit light interference pattern',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -159,6 +161,7 @@ export const YoungSlitPattern: React.FC<YoungSlitPatternProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Principal optical centerline S1S2 -> O */}

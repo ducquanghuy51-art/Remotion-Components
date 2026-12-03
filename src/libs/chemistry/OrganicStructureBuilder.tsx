@@ -27,6 +27,7 @@ export interface OrganicStructureBuilderProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface BackboneGraph {
@@ -48,6 +49,7 @@ export const OrganicStructureBuilder: React.FC<OrganicStructureBuilderProps> = (
   width = 860,
   height = 560,
   ariaLabel = 'Automated organic molecular structure diagram',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -171,6 +173,7 @@ export const OrganicStructureBuilder: React.FC<OrganicStructureBuilderProps> = (
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Aromatic rings */}

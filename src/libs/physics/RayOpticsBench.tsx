@@ -20,6 +20,7 @@ export interface RayOpticsBenchProps {
   height?: number;
   pixelsPerUnit?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export const RayOpticsBench: React.FC<RayOpticsBenchProps> = ({
@@ -37,6 +38,7 @@ export const RayOpticsBench: React.FC<RayOpticsBenchProps> = ({
   height = 600,
   pixelsPerUnit = 92,
   ariaLabel = 'Thin lens geometric ray optics bench',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -122,6 +124,7 @@ export const RayOpticsBench: React.FC<RayOpticsBenchProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Principal optical axis Delta */}
@@ -259,7 +262,7 @@ export const RayOpticsBench: React.FC<RayOpticsBenchProps> = ({
                 y1={toY(objB.y)}
                 x2={ox}
                 y2={toY(clampedRay3HitY)}
-                stroke="#a78bfa"
+                stroke={theme.colors.seriesPalette[1] ?? theme.colors.accent}
                 strokeWidth={2.3}
               />
               <line
@@ -267,7 +270,7 @@ export const RayOpticsBench: React.FC<RayOpticsBenchProps> = ({
                 y1={toY(clampedRay3HitY)}
                 x2={toX(maxDomainX)}
                 y2={toY(clampedRay3HitY)}
-                stroke="#a78bfa"
+                stroke={theme.colors.seriesPalette[1] ?? theme.colors.accent}
                 strokeWidth={2.3}
               />
             </>
@@ -300,7 +303,7 @@ export const RayOpticsBench: React.FC<RayOpticsBenchProps> = ({
                   y1={toY(clampedRay3HitY)}
                   x2={toX(dPrime)}
                   y2={toY(hPrime)}
-                  stroke="#a78bfa"
+                  stroke={theme.colors.seriesPalette[1] ?? theme.colors.accent}
                   strokeWidth={2}
                   strokeDasharray="6 5"
                 />

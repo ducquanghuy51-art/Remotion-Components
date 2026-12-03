@@ -16,6 +16,7 @@ export interface CircularMotionRigProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const renderCircArrow = (
@@ -54,6 +55,7 @@ export const CircularMotionRig: React.FC<CircularMotionRigProps> = ({
   width = 760,
   height = 600,
   ariaLabel = 'Circular motion and centripetal acceleration simulation',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -93,7 +95,7 @@ export const CircularMotionRig: React.FC<CircularMotionRigProps> = ({
   const largeArc = sweptDelta > Math.PI ? 1 : 0;
 
   const innerContent = (
-    <g>
+    <g style={stageCtx ? style : undefined}>
       {/* Swept sector */}
       {showSweptArc && sweptDelta > 0.04 && sweptDelta < 2 * Math.PI - 0.04 && (
         <path
@@ -218,7 +220,7 @@ export const CircularMotionRig: React.FC<CircularMotionRigProps> = ({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       aria-label={ariaLabel}
-      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily}}
+      style={{display: 'block', maxWidth: '100%', height: 'auto', fontFamily: theme.typography.fontFamily, ...style}}
     >
       {innerContent}
     </svg>

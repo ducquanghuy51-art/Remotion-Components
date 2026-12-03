@@ -17,6 +17,7 @@ export interface ElectromagneticInductionProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const drawIndArrow = (
@@ -56,6 +57,7 @@ export const ElectromagneticInduction: React.FC<ElectromagneticInductionProps> =
   width = 1040,
   height = 620,
   ariaLabel = 'Electromagnetic induction sliding conductor rail simulation',
+  style,
 }) => {
   const theme = useVideoTheme();
   const stageCtx = useContext(PhysicsContext);
@@ -136,6 +138,7 @@ export const ElectromagneticInduction: React.FC<ElectromagneticInductionProps> =
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Magnetic field background zone */}

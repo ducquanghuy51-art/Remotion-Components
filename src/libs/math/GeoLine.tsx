@@ -1,9 +1,9 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {clipLineToBox, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {clipLineToBox, MotionTimingProps, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useGeometryCanvas} from './GeometryContext';
 
-export interface GeoLineProps {
+export interface GeoLineProps extends MotionTimingProps {
   through: [[number, number], [number, number]];
   mode?: 'line' | 'ray';
   dashed?: boolean;
@@ -11,8 +11,6 @@ export interface GeoLineProps {
   color?: string;
   strokeWidth?: number;
   label?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const GeoLine: React.FC<GeoLineProps> = ({

@@ -57,6 +57,7 @@ export interface BoxPlotChartProps {
   staggerFrames?: number;
   delayFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const formatStat = (val: number, decimals = 2): string => {
@@ -84,19 +85,17 @@ export const BoxPlotChart: React.FC<BoxPlotChartProps> = ({
   staggerFrames = 8,
   delayFrames = 0,
   ariaLabel = 'Box and whisker quartile distribution chart',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
 
   const resolvedGroups = useMemo(() => {
-    const palette = [
-      theme.colors.accent,
-      theme.colors.success,
-      theme.colors.warning,
-      '#a78bfa',
-      '#f472b6',
-    ];
+    const palette =
+      theme.colors.seriesPalette.length > 0
+        ? theme.colors.seriesPalette
+        : [theme.colors.accent, theme.colors.success, theme.colors.warning];
     return groups.map((g, idx) => {
       const summary: QuartileSummary = g.stats
         ? {
@@ -168,6 +167,7 @@ export const BoxPlotChart: React.FC<BoxPlotChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {title && (

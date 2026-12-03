@@ -1,6 +1,14 @@
 import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
-import {computePolylineLength, mapDomainToSvg, Point2D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {
+  computePolylineLength,
+  mapDomainToSvg,
+  MotionTimingProps,
+  Point2D,
+  SvgLatex,
+  useSafeFrame,
+  useVideoTheme,
+} from '@lib/core';
 
 export interface EnergyIntermediateStep {
   energy: number;
@@ -8,7 +16,7 @@ export interface EnergyIntermediateStep {
   label?: string;
 }
 
-export interface EnergyProfileProps {
+export interface EnergyProfileProps extends MotionTimingProps {
   reactantEnergy: number;
   activationPeak: number;
   productEnergy: number;
@@ -20,6 +28,7 @@ export interface EnergyProfileProps {
   unit?: string;
   width?: number;
   height?: number;
+  /** @deprecated Use `durationFrames` instead. */
   drawDuration?: number;
   showLabels?: boolean;
   labels?: {
@@ -28,8 +37,8 @@ export interface EnergyProfileProps {
     reactants?: string;
     products?: string;
   };
-  delayFrames?: number;
   curveColor?: string;
+  style?: React.CSSProperties;
 }
 
 const buildMultiNodeCurve = (
@@ -70,12 +79,15 @@ export const EnergyProfile: React.FC<EnergyProfileProps> = ({
   unit = 'kJ/mol',
   width = 960,
   height = 640,
+  durationFrames,
   drawDuration = 45,
   showLabels = true,
   labels,
   delayFrames = 0,
   curveColor,
+  style,
 }) => {
+  const resolvedDuration = durationFrames ?? drawDuration;
   const theme = useVideoTheme();
   const resolvedCurveColor = curveColor ?? theme.colors.accent;
   const resolvedLabels = {
@@ -209,8 +221,8 @@ export const EnergyProfile: React.FC<EnergyProfileProps> = ({
 
   const localFrame = frame - delayFrames;
   const curveProgress =
-    drawDuration > 0
-      ? interpolate(localFrame, [0, drawDuration], [0, 1], {
+    resolvedDuration > 0
+      ? interpolate(localFrame, [0, resolvedDuration], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
@@ -218,7 +230,7 @@ export const EnergyProfile: React.FC<EnergyProfileProps> = ({
         ? 1
         : 0;
 
-  const labelOpacity = interpolate(localFrame, [drawDuration, drawDuration + 16], [0, 1], {
+  const labelOpacity = interpolate(localFrame, [resolvedDuration, resolvedDuration + 16], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -241,6 +253,7 @@ export const EnergyProfile: React.FC<EnergyProfileProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Axes */}

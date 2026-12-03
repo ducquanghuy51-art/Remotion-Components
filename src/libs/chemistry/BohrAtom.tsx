@@ -23,6 +23,7 @@ export interface BohrAtomProps {
   ionCharge?: number;
   /** Optional quantum jump between shells accompanied by photon emission/absorption */
   electronTransition?: BohrAtomElectronTransition;
+  style?: React.CSSProperties;
 }
 
 export const BohrAtom: React.FC<BohrAtomProps> = ({
@@ -37,6 +38,7 @@ export const BohrAtom: React.FC<BohrAtomProps> = ({
   highlightValenceShell = false,
   ionCharge = 0,
   electronTransition,
+  style,
 }) => {
   const theme = useVideoTheme();
   const resolvedNucleusColor = nucleusColor ?? theme.colors.accent;
@@ -89,6 +91,7 @@ export const BohrAtom: React.FC<BohrAtomProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <g transform={`translate(${cx}, ${cy}) scale(${enterScale.toFixed(3)})`}>

@@ -1,9 +1,9 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {Point3D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, Point3D, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {normalizePoint3D, useSpace3D} from './Space3DContext';
 
-export interface DihedralAngleMarkerProps {
+export interface DihedralAngleMarkerProps extends MotionTimingProps {
   apex: Point3D | [number, number, number];
   ray1: Point3D | [number, number, number];
   ray2: Point3D | [number, number, number];
@@ -11,8 +11,6 @@ export interface DihedralAngleMarkerProps {
   showRays?: boolean;
   color?: string;
   label?: string;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const DihedralAngleMarker: React.FC<DihedralAngleMarkerProps> = ({

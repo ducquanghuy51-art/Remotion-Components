@@ -1,6 +1,6 @@
-import React, {useId} from 'react';
+import React from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {SvgLatex, useSafeFrame, useSvgId, useVideoTheme} from '@lib/core';
 
 export type VariationYPosition = 'top' | 'middle' | 'bottom';
 
@@ -36,6 +36,7 @@ export interface VariationTableProps {
   revealMode?: 'all' | 'sequential';
   delayFrames?: number;
   stepFrames?: number;
+  style?: React.CSSProperties;
 }
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -64,11 +65,11 @@ export const VariationTable: React.FC<VariationTableProps> = ({
   revealMode = 'sequential',
   delayFrames = 0,
   stepFrames = 16,
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
-  const rawId = useId();
-  const hatchId = `bbt-forbidden-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const hatchId = useSvgId('bbt-forbidden');
 
   const [h1, h2, h3] = rowHeights;
   const totalHeight = h1 + h2 + h3;
@@ -155,6 +156,7 @@ export const VariationTable: React.FC<VariationTableProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

@@ -36,6 +36,7 @@ export interface LineHighlighterProps {
   indentSize?: number;
   accentColor?: string;
   tokenizeLine?: CodeTokenizer;
+  style?: React.CSSProperties;
 }
 
 const colorWithAlpha = (hexOrCss: string, alpha: number, fallback: string): string => {
@@ -167,6 +168,7 @@ export const LineHighlighter: React.FC<LineHighlighterProps> = ({
   indentSize = 2,
   accentColor,
   tokenizeLine,
+  style,
 }) => {
   const theme = useVideoTheme();
   const codeCtx = useCodeContext();
@@ -265,6 +267,7 @@ export const LineHighlighter: React.FC<LineHighlighterProps> = ({
         fontSize: resolvedFontSize,
         lineHeight: `${resolvedLineHeight}px`,
         fontFamily: theme.typography.monoFamily,
+        ...style,
       }}
     >
       {/* Primary sliding focus bar */}

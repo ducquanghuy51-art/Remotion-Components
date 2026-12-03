@@ -7,10 +7,12 @@ export {
   tokenizeSql,
   tokenizeHtml,
   tokenizePlain,
+  getSyntaxPalette,
   getTokenizerForLanguage,
   inferCodeLanguage,
   sliceTokensToLength,
 } from './tokenizers';
+export type {SyntaxPalette} from './tokenizers';
 export {CodeContextProvider, useCodeContext} from './CodeContext';
 export type {CodeContextValue, CodeContextProviderProps} from './CodeContext';
 export {CodeReveal} from './CodeReveal';

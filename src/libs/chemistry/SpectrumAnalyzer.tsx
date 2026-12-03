@@ -1,4 +1,4 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
 import {
   mapDomainToSvg,
@@ -6,6 +6,7 @@ import {
   sampleSpectralCurve,
   SvgLatex,
   useSafeFrame,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 
@@ -46,6 +47,7 @@ export interface SpectrumAnalyzerProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const wavelengthToRgb = (nm: number): [number, number, number] => {
@@ -104,13 +106,12 @@ export const SpectrumAnalyzer: React.FC<SpectrumAnalyzerProps> = ({
   width = 1040,
   height = 600,
   ariaLabel,
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
-  const rawId = useId();
-  const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
-  const sweepClipId = `spec-sweep-${safeId}`;
-  const rainbowGradId = `spec-rainbow-${safeId}`;
+  const sweepClipId = useSvgId('spec-sweep');
+  const rainbowGradId = useSvgId('spec-rainbow');
 
   const resolvedAriaLabel =
     ariaLabel ??
@@ -218,6 +219,7 @@ export const SpectrumAnalyzer: React.FC<SpectrumAnalyzerProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

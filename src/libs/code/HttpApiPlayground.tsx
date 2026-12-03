@@ -1,6 +1,6 @@
 import React from 'react';
-import {ClipWipe, Fade, useSafeFrame, useVideoTheme} from '@lib/core';
-import {CodeToken} from './tokenizers';
+import {ClipWipe, Fade, toRgba, useSafeFrame, useVideoTheme, VideoTheme} from '@lib/core';
+import {CodeToken, getSyntaxPalette} from './tokenizers';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -32,17 +32,6 @@ export interface HttpApiPlaygroundProps {
   style?: React.CSSProperties;
 }
 
-const colorWithAlpha = (hexOrCss: string, alpha: number, fallback: string): string => {
-  const hex = hexOrCss.trim().replace('#', '');
-  if (/^[0-9a-fA-F]{6}$/.test(hex)) {
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  }
-  return fallback;
-};
-
 const formatJsonLines = (value: unknown): string[] => {
   if (value === undefined) return [];
   if (typeof value === 'string') return value.split('\n');
@@ -53,25 +42,16 @@ const formatJsonLines = (value: unknown): string[] => {
   }
 };
 
-const tokenizeJsonLine = (line: string, mode: 'dark' | 'light'): CodeToken[] => {
-  const pal =
-    mode === 'light'
-      ? {
-          plain: '#0f172a',
-          key: '#0369a1',
-          string: '#15803d',
-          number: '#b45309',
-          keyword: '#6d28d9',
-          punctuation: '#64748b',
-        }
-      : {
-          plain: '#e2e8f0',
-          key: '#7dd3fc',
-          string: '#86efac',
-          number: '#fbbf24',
-          keyword: '#c4b5fd',
-          punctuation: '#94a3b8',
-        };
+const tokenizeJsonLine = (line: string, theme: VideoTheme): CodeToken[] => {
+  const basePal = getSyntaxPalette(theme.mode);
+  const pal = {
+    plain: theme.colors.textPrimary || basePal.plain,
+    key: theme.colors.accent || basePal.attr,
+    string: theme.colors.success || basePal.string,
+    number: theme.colors.warning || basePal.number,
+    keyword: theme.colors.seriesPalette[1] ?? basePal.type,
+    punctuation: theme.colors.textMuted || basePal.punctuation,
+  };
 
   const tokens: CodeToken[] = [];
   const regex =
@@ -177,7 +157,7 @@ export const HttpApiPlayground: React.FC<HttpApiPlaygroundProps> = ({
       {jsonLines.map((line, idx) => {
         const lineNum = idx + 1;
         const isHighlighted = isResponse && highlightSet.has(lineNum);
-        const tokens = tokenizeJsonLine(line, theme.mode);
+        const tokens = tokenizeJsonLine(line, theme);
         return (
           <div
             key={`json-${isResponse ? 'res' : 'req'}-${idx}`}
@@ -289,7 +269,7 @@ export const HttpApiPlayground: React.FC<HttpApiPlaygroundProps> = ({
                 padding: '3px 10px',
                 borderRadius: 6,
                 backgroundColor: responseReady
-                  ? colorWithAlpha(statusColor, 0.18, theme.colors.accentSoft)
+                  ? toRgba(statusColor, 0.18, theme.colors.accentSoft)
                   : theme.colors.surface,
                 border: `1px solid ${responseReady ? statusColor : theme.colors.border}`,
                 fontFamily: theme.typography.monoFamily,
@@ -334,7 +314,7 @@ export const HttpApiPlayground: React.FC<HttpApiPlaygroundProps> = ({
             style={{
               padding: '3px 10px',
               borderRadius: 6,
-              backgroundColor: colorWithAlpha(methodColor, 0.2, theme.colors.accentSoft),
+              backgroundColor: toRgba(methodColor, 0.2, theme.colors.accentSoft),
               color: methodColor,
               fontFamily: theme.typography.monoFamily,
               fontSize: 15,

@@ -1,10 +1,11 @@
-import React, {useId} from 'react';
+import React from 'react';
 import {random} from 'remotion';
 import {
   Point2D,
   SvgLatex,
   useSafeFrame,
   useSafeVideoConfig,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 
@@ -52,6 +53,7 @@ export interface LabApparatusProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 export interface LabModulePorts {
@@ -130,12 +132,12 @@ export const LabApparatus: React.FC<LabApparatusProps> = ({
   width = 1080,
   height = 640,
   ariaLabel = 'Modular laboratory chemistry apparatus',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const safeId = useSvgId('lab');
 
   const t = Math.max(0, frame - delayFrames) / fps;
 
@@ -876,6 +878,7 @@ export const LabApparatus: React.FC<LabApparatusProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Top Banner */}

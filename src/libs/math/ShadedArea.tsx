@@ -1,9 +1,9 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolate} from 'remotion';
-import {useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, useSafeFrame, useSvgId, useVideoTheme} from '@lib/core';
 import {useCoordinateSystem} from './CoordinateContext';
 
-export interface ShadedAreaProps {
+export interface ShadedAreaProps extends MotionTimingProps {
   fn: (x: number) => number;
   lowerFn?: (x: number) => number;
   fromX: number;
@@ -15,8 +15,6 @@ export interface ShadedAreaProps {
   pattern?: 'solid' | 'hatch' | 'crosshatch';
   hatchAngle?: number;
   hatchSpacing?: number;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const ShadedArea: React.FC<ShadedAreaProps> = ({
@@ -38,10 +36,8 @@ export const ShadedArea: React.FC<ShadedAreaProps> = ({
   const resolvedFill = fill ?? theme.colors.accentSoft;
   const resolvedBoundary = boundaryColor ?? theme.colors.accent;
   const frame = useSafeFrame();
-  const rawId = useId();
-  const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
-  const clipId = `shaded-area-${cleanId}`;
-  const patternId = `shaded-pattern-${cleanId}`;
+  const clipId = useSvgId('shaded-area');
+  const patternId = useSvgId('shaded-pattern');
   const {viewBoxHeight, toSvgX, toSvgY} = useCoordinateSystem();
 
   const minX = Math.min(fromX, toX);

@@ -5,6 +5,7 @@ import {
   computePolylineLength,
   computeQuadraticRegression,
   mapDomainToSvg,
+  MotionTimingProps,
   niceTickValues,
   Point2D,
   sampleCurveSegments,
@@ -38,7 +39,7 @@ export interface ScatterSeries {
   showConfidenceBand?: boolean;
 }
 
-export interface ScatterRegressionChartProps {
+export interface ScatterRegressionChartProps extends MotionTimingProps {
   /** Shorthand single-series point list. */
   points?: ScatterPoint[];
   /** Multi-series experimental or statistical datasets. */
@@ -59,10 +60,14 @@ export interface ScatterRegressionChartProps {
   decimalPlaces?: number;
   width?: number;
   height?: number;
-  delayFrames?: number;
+  /** Stagger interval between scatter points in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   pointStaggerFrames?: number;
+  /** @deprecated Use `durationFrames` instead. */
   regressionDuration?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface ComputedRegression {
@@ -179,10 +184,15 @@ export const ScatterRegressionChart: React.FC<ScatterRegressionChartProps> = ({
   width = 1080,
   height = 660,
   delayFrames = 0,
+  staggerFrames,
   pointStaggerFrames = 3,
+  durationFrames,
   regressionDuration = 30,
   ariaLabel = 'Experimental scatter and regression chart',
+  style,
 }) => {
+  const resolvedStagger = staggerFrames ?? pointStaggerFrames;
+  const resolvedDuration = durationFrames ?? regressionDuration;
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
@@ -192,7 +202,7 @@ export const ScatterRegressionChart: React.FC<ScatterRegressionChartProps> = ({
       theme.colors.accent,
       theme.colors.warning,
       theme.colors.success,
-      '#a78bfa',
+      theme.colors.seriesPalette[1] ?? theme.colors.danger,
     ];
     if (series && series.length > 0) {
       return series.map((s, idx) => ({
@@ -313,10 +323,10 @@ export const ScatterRegressionChart: React.FC<ScatterRegressionChartProps> = ({
   }, [resolvedSeries, resolvedXDomain, resolvedYDomain, decimalPlaces, width, height, padTop, padLeft, padRight, padBottom]);
 
   const maxPointsInSeries = Math.max(0, ...resolvedSeries.map((s) => s.points.length));
-  const regStartFrame = delayFrames + maxPointsInSeries * pointStaggerFrames + 6;
+  const regStartFrame = delayFrames + maxPointsInSeries * resolvedStagger + 6;
   const regProgress =
-    regressionDuration > 0
-      ? interpolate(frame - regStartFrame, [0, regressionDuration], [0, 1], {
+    resolvedDuration > 0
+      ? interpolate(frame - regStartFrame, [0, resolvedDuration], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
@@ -337,6 +347,7 @@ export const ScatterRegressionChart: React.FC<ScatterRegressionChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {title && (
@@ -493,7 +504,7 @@ export const ScatterRegressionChart: React.FC<ScatterRegressionChartProps> = ({
       {/* Experimental Points & Error Bars */}
       {resolvedSeries.map((s) =>
         s.points.map((pt, pIdx) => {
-          const localFrame = Math.max(0, frame - delayFrames - pIdx * pointStaggerFrames);
+          const localFrame = Math.max(0, frame - delayFrames - pIdx * resolvedStagger);
           const pop = Math.max(
             0,
             spring({

@@ -1,10 +1,11 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {
   Point3D,
   projectOrbit3D,
   SvgLatex,
   useSafeFrame,
   useSafeVideoConfig,
+  useSvgId,
   useVideoTheme,
 } from '@lib/core';
 
@@ -21,6 +22,7 @@ export interface CrystalLattice3DProps {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface LatticeAtom {
@@ -346,12 +348,13 @@ export const CrystalLattice3D: React.FC<CrystalLattice3DProps> = ({
   width = 1040,
   height = 640,
   ariaLabel = '3D crystal unit cell lattice visualization',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const gradPrimary = useSvgId('lat-prim');
+  const gradSecondary = useSvgId('lat-sec');
 
   const t = Math.max(0, frame - delayFrames) / fps;
   const activeYaw =
@@ -414,9 +417,6 @@ export const CrystalLattice3D: React.FC<CrystalLattice3DProps> = ({
   }
   drawOps.sort((op1, op2) => op1.depth - op2.depth);
 
-  const gradPrimary = `lat-prim-${safeId}`;
-  const gradSecondary = `lat-sec-${safeId}`;
-
   return (
     <svg
       width={width}
@@ -428,6 +428,7 @@ export const CrystalLattice3D: React.FC<CrystalLattice3DProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

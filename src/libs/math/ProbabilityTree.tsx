@@ -19,7 +19,11 @@ export interface ProbabilityTreeProps {
   width?: number;
   height?: number;
   delayFrames?: number;
+  /** Stagger interval between tree depth levels in frames. */
+  staggerFrames?: number;
+  /** @deprecated Use `staggerFrames` instead. */
   levelStaggerFrames?: number;
+  style?: React.CSSProperties;
 }
 
 interface PositionedNode {
@@ -69,10 +73,13 @@ export const ProbabilityTree: React.FC<ProbabilityTreeProps> = ({
   width = 1120,
   height = 640,
   delayFrames = 0,
+  staggerFrames,
   levelStaggerFrames = 20,
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
+  const resolvedStagger = staggerFrames ?? levelStaggerFrames;
 
   const {nodes, edges} = useMemo(() => {
     const virtualRoot: ProbabilityNode = {
@@ -222,6 +229,7 @@ export const ProbabilityTree: React.FC<ProbabilityTreeProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {/* Branches */}
@@ -229,7 +237,7 @@ export const ProbabilityTree: React.FC<ProbabilityTreeProps> = ({
         if (edge.parentX === undefined || edge.parentY === undefined) {
           return null;
         }
-        const levelDelay = delayFrames + (edge.depth - 1) * levelStaggerFrames;
+        const levelDelay = delayFrames + (edge.depth - 1) * resolvedStagger;
         const p = interpolate(frame - levelDelay, [0, 18], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
@@ -285,7 +293,7 @@ export const ProbabilityTree: React.FC<ProbabilityTreeProps> = ({
       {/* Nodes */}
       {nodes.map((node) => {
         const nodeDelay =
-          node.depth === 0 ? delayFrames : delayFrames + (node.depth - 1) * levelStaggerFrames + 8;
+          node.depth === 0 ? delayFrames : delayFrames + (node.depth - 1) * resolvedStagger + 8;
         const p = interpolate(frame - nodeDelay, [0, 14], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',

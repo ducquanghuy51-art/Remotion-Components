@@ -1,9 +1,9 @@
 import React from 'react';
 import {interpolate} from 'remotion';
-import {SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
+import {MotionTimingProps, SvgLatex, useSafeFrame, useVideoTheme} from '@lib/core';
 import {useGeometryCanvas} from './GeometryContext';
 
-export interface GeoAngleProps {
+export interface GeoAngleProps extends MotionTimingProps {
   vertex: [number, number];
   rayA: [number, number];
   rayB: [number, number];
@@ -14,8 +14,6 @@ export interface GeoAngleProps {
   color?: string;
   label?: string;
   reflex?: boolean;
-  delayFrames?: number;
-  durationFrames?: number;
 }
 
 export const GeoAngle: React.FC<GeoAngleProps> = ({

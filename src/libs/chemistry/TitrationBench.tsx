@@ -1,6 +1,6 @@
-import React, {useId, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import {interpolateColors} from 'remotion';
-import {mapDomainToSvg, niceTickValues, SvgLatex, useSafeFrame, useSafeVideoConfig, useVideoTheme} from '@lib/core';
+import {mapDomainToSvg, niceTickValues, SvgLatex, useSafeFrame, useSafeVideoConfig, useSvgId, useVideoTheme} from '@lib/core';
 
 export interface TitrationBenchProps {
   analyteFormula?: string;
@@ -16,6 +16,7 @@ export interface TitrationBenchProps {
   height?: number;
   delayFrames?: number;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 const computeTitrationPh = (
@@ -93,12 +94,12 @@ export const TitrationBench: React.FC<TitrationBenchProps> = ({
   height = 640,
   delayFrames = 0,
   ariaLabel = 'Acid-base titration bench and pH curve simulation',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
   const {fps} = useSafeVideoConfig();
-  const rawId = useId();
-  const flaskClipId = `flask-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const flaskClipId = useSvgId('flask-clip');
 
   const t = Math.max(0, frame - delayFrames) / fps;
   const maxVol = Math.max(30, ((analyteVolumeMl * analyteMolarity) / Math.max(0.01, titrantMolarity)) * 1.8);
@@ -160,6 +161,7 @@ export const TitrationBench: React.FC<TitrationBenchProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       <defs>

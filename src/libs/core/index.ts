@@ -1,19 +1,55 @@
-export {DEFAULT_THEME, DARK_THEME, LIGHT_THEME} from './tokens';
-export type {VideoTheme, PartialVideoTheme, MotionTimingProps} from './tokens';
+export {
+  DEFAULT_THEME,
+  DARK_THEME,
+  LIGHT_THEME,
+  ACADEMIC_PAPER_THEME,
+  HIGH_CONTRAST_THEME,
+} from './tokens';
+export type {
+  VideoTheme,
+  PartialVideoTheme,
+  VideoThemeEffects,
+  VideoThemeLayout,
+  MotionTimingProps,
+} from './tokens';
 export {VideoThemeProvider, useVideoTheme} from './ThemeContext';
 export type {VideoThemeProviderProps} from './ThemeContext';
+export {SeedProvider, useDeterministicSeed} from './SeedContext';
+export type {SeedProviderProps, SeedContextValue} from './SeedContext';
+export {
+  RenderCapabilitiesProvider,
+  useRenderCapabilities,
+} from './RenderCapabilitiesContext';
+export type {
+  RenderCapabilitiesProviderProps,
+  RenderCapabilitiesContextValue,
+  RenderEnvironment,
+} from './RenderCapabilitiesContext';
 export {
   StaticFrameProvider,
   useSafeFrame,
   useSafeVideoConfig,
+  useSafeTime,
+  resolveTimingFrames,
   DEFAULT_STATIC_FRAME,
   DEFAULT_STATIC_VIDEO_CONFIG,
-} from './TimelineContext';
+  useMotionProgress,
+  EASING_PRESETS,
+  applyEasing,
+} from './timeline';
 export type {
   StaticFrameProviderProps,
   StaticFrameContextValue,
   SafeVideoConfig,
-} from './TimelineContext';
+  SafeTimeInfo,
+  ResolveTimingFramesOptions,
+  EasingPreset,
+  EffectQuality,
+  StaticBehavior,
+  BaseEffectProps,
+  UseMotionProgressOptions,
+  MotionProgressResult,
+} from './timeline';
 export {
   mapDomainToSvg,
   computePolylineLength,
@@ -49,13 +85,82 @@ export type {
   LinearRegressionResult,
   QuadraticRegressionResult,
 } from './geometry';
-export {Fade} from './Fade';
-export type {FadeProps} from './Fade';
-export {SpringSlide} from './SpringSlide';
-export type {SpringSlideProps} from './SpringSlide';
-export {ClipWipe} from './ClipWipe';
-export type {ClipWipeProps, WipeDirection} from './ClipWipe';
-export {StageLayout} from './StageLayout';
-export type {StageLayoutProps} from './StageLayout';
+export {
+  Fade,
+  SpringSlide,
+  ClipWipe,
+  ScalePop,
+  StaggerGroup,
+} from './motion';
+export type {
+  FadeProps,
+  SpringSlideProps,
+  ClipWipeProps,
+  WipeDirection,
+  ScalePopProps,
+  StaggerGroupProps,
+  StaggerEffect,
+  StaggerOrder,
+  StaggerLayout,
+} from './motion';
+export {
+  SpotlightMask,
+  HighlighterSweep,
+  PulseWave,
+  SvgPulseWave,
+  AuroraMeshBackdrop,
+  DotGridBackdrop,
+  ParticleField,
+  FilmGrainOverlay,
+  TiltCard3D,
+  MotionBlurTrail,
+} from './effects';
+export type {
+  SpotlightMaskProps,
+  SpotlightTarget,
+  SpotlightShape,
+  HighlighterSweepProps,
+  HighlightVariant,
+  PulseWaveProps,
+  SvgPulseWaveProps,
+  PulseWaveMode,
+  AuroraMeshBackdropProps,
+  DotGridBackdropProps,
+  DotGridVariant,
+  DotGridShape,
+  ParticleFieldProps,
+  ParticlePreset,
+  FilmGrainOverlayProps,
+  TiltCard3DProps,
+  TiltCardMode,
+  MotionBlurTrailProps,
+} from './effects';
+export {
+  StageLayout,
+  STAGE_Z_LAYERS,
+  computeStageSafeInsets,
+  deriveStageContextValue,
+  useStageContext,
+} from './StageLayout';
+export type {
+  StageLayoutProps,
+  StageOrientation,
+  StageSafeAreaPreset,
+  StageSafeInsets,
+  StageContextValue,
+} from './StageLayout';
+export {SafeAreaBox} from './SafeAreaBox';
+export type {SafeAreaBoxProps} from './SafeAreaBox';
 export {Latex, SvgLatex} from './Latex';
 export type {LatexProps, SvgLatexProps} from './Latex';
+export {useSvgId} from './useSvgId';
+export {
+  parseHexRgb,
+  parseRgbColor,
+  toRgba,
+  lerpRgbColor,
+  isBrightColor,
+  getRelativeLuminance,
+  getContrastRatio,
+  pickReadableTextColor,
+} from './colorUtils';

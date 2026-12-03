@@ -40,6 +40,7 @@ export interface WaterfallChartProps {
   positiveColor?: string;
   negativeColor?: string;
   ariaLabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface ComputedWaterfallBar {
@@ -79,6 +80,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
   positiveColor,
   negativeColor,
   ariaLabel = 'Cumulative waterfall bridge chart',
+  style,
 }) => {
   const theme = useVideoTheme();
   const frame = useSafeFrame();
@@ -189,6 +191,7 @@ export const WaterfallChart: React.FC<WaterfallChartProps> = ({
         maxWidth: '100%',
         height: 'auto',
         fontFamily: theme.typography.fontFamily,
+        ...style,
       }}
     >
       {title && (
